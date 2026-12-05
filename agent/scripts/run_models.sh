@@ -2,7 +2,7 @@
 # Starts the AI PC's model servers (localhost only). See docs/runbook.md and ADR-29.
 #   System 1 judges: llama.cpp on the RTX 3060 (ports 8182, 8183).
 #   System 2 / Digest: Qwen4-35B-A3B on Strata, alone on the RTX 4070 Ti (port 8181), 256K context,
-#   2 slots, shared with the owner's own local agent. QWEN4_BACKEND=llamacpp falls back to llama.cpp.
+#   3 slots, shared with the owner's own local agent. QWEN4_BACKEND=llamacpp falls back to llama.cpp.
 # Paths/ports come from env so another machine is a config change.
 set -euo pipefail
 
@@ -40,9 +40,16 @@ elif [ "${QWEN4_BACKEND:-strata}" = strata ]; then
   # Strata's launcher numbers cards like nvidia-smi: --gpu 0 = 4070 Ti. Sharing that card with the judges
   # cut long-prompt reading from ~3,800 to ~240 tok/s, so it gets the card alone (measured, ADR-29).
   # 512K does not fit next to the desktop's VRAM use; 256K does. --no-tui returns once it serves.
-  (cd "$STRATA_DIR" && .venv/bin/python strata.py launch \
+  # 3 slots + STRATA_YIELDS_MAX=64: a long prompt from the owner's agent keeps giving way to AEGIS's short
+  # System 2 calls, and the 3rd slot gives the paused read somewhere to wait. Measured (ADR-29): calls over the
+  # 7 s deadline in 1 of 4 runs instead of 5 of 5. STRATA_YIELDS_MAX needs a one-line local patch to Strata
+  # (scripts/strata-yields-max.patch); a Strata update can drop it.
+  if ! grep -q STRATA_YIELDS_MAX "$STRATA_DIR/serve/server.py"; then
+    echo "WARNING: Strata's yield patch is missing; reapply: git -C \"$STRATA_DIR/..\" apply $(dirname "$0")/strata-yields-max.patch" >&2
+  fi
+  (cd "$STRATA_DIR" && STRATA_YIELDS_MAX="${STRATA_YIELDS_MAX:-64}" .venv/bin/python strata.py launch \
     --model-path "$QWEN4_DIR" --model ud-q5_k_xl --family qwen4-35b-a3b \
-    --context "${QWEN4_CONTEXT:-256k}" --vision off --tune skip --gpu "${STRATA_GPU:-0}" --parallel 2 \
+    --context "${QWEN4_CONTEXT:-256k}" --vision off --tune skip --gpu "${STRATA_GPU:-0}" --parallel "${STRATA_SLOTS:-3}" \
     --access local --port "$QWEN4_PORT" --no-tui)
 else
   # Old layout: llama.cpp, experts of 24 of 41 layers in RAM, split over both cards.

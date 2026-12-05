@@ -123,7 +123,17 @@ Strata v0.2.28, engine 0.1.74 (CUDA 13), same UD-Q5_K_XL files, `--context 256k 
   | 2 | 0.97–1.15 s | 10.4–18.5 s | 1 per run | ~12 GB |
   | 3 | 1.17 s | 9.3 s | 1 | ~8.7 GB |
 
-  A third slot changes nothing: the wait comes from Strata reading one long prompt at a time, not from a lack of slots. A long read gives way to a short request at a chunk boundary at most twice per request (Strata's cooperative preemption), so later AEGIS calls wait until the agent's prompt is read (`diet_en` waited 18.5 s, then the rest took ~1 s). At ~3,000 tok/s a 200K-token agent prompt can hold AEGIS for over a minute; System 2 then fails closed (safe, but pages are blocked). Kept at 2 slots, which saves ~3.3 GB of RAM.
+  **Yield tuning** (Hany asked; Strata's `YIELDS_MAX = 2` made env-tunable with a one-line local patch, `agent/scripts/strata-yields-max.patch`). Same test, fresh agent prompts each run:
+
+  | Strata setting | Runs | Runs with an AEGIS call over 7 s | Slowest AEGIS call | AEGIS p50 | Agent request time |
+  |---|---|---|---|---|---|
+  | defaults: 2 slots, 2 yields | 5 | 5 of 5 | 10–19 s | 0.7–1.2 s | 25–33 s |
+  | 2 slots, 64 yields | 2 | 2 of 2 | 18–19 s | ~3 s | 24–30 s |
+  | **3 slots, 64 yields (adopted)** | 4 | 1 of 4 | 5–7 s (16 s once) | 2.5–3.2 s | 27–36 s |
+
+  More yields help only with the 3rd slot: a paused read is parked in a slot, and with two agent requests parked in 2 slots nothing is left for AEGIS. Each yield waits for the current chunk (1–2.5 s), so AEGIS's typical call gets slower while the worst case shrinks. A read never yields in its last chunk ("BYIELD not taken at 32768 of 34691"), which is the remaining failure. Cost: ~3.3 GB more RAM (~8 GB available with everything up) and ~10% on the agent's long requests.
+
+  Before tuning: a third slot alone changes nothing: the wait comes from Strata reading one long prompt at a time, not from a lack of slots. A long read gives way to a short request at a chunk boundary at most twice per request (Strata's cooperative preemption), so later AEGIS calls wait until the agent's prompt is read (`diet_en` waited 18.5 s, then the rest took ~1 s). At ~3,000 tok/s a 200K-token agent prompt can hold AEGIS for over a minute; System 2 then fails closed (safe, but pages are blocked). See the yield tuning above for the setting now used.
 
 ## To measure next
 

@@ -1,0 +1,13 @@
+diff --git a/terminal/serve/server.py b/terminal/serve/server.py
+index 1091a016c..e6e3334c5 100644
+--- a/terminal/serve/server.py
++++ b/terminal/serve/server.py
+@@ -2045,7 +2045,7 @@ class StrataEngine:
+             self.slot_cv.notify_all()
+         return freed
+ 
+-    YIELDS_MAX = 2   # #656: how often one request's prompt read gives way to a shorter waiting one
++    YIELDS_MAX = max(0, int(os.environ.get("STRATA_YIELDS_MAX", "2")))   # #656: how often one request's prompt read gives way to a shorter waiting one (local patch: env-tunable)
+ 
+     def _take_control(self, cancel, plen: int, after_epoch: int | None = None, new: bool = False, prompt=None):
+         """Waits for the control lines (one prompt read at a time), yielding None heartbeats; False when cancelled.
