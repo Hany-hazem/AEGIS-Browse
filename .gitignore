@@ -1,0 +1,21 @@
+# secrets
+.env
+*.env
+!.env.example
+keys.txt
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+# local data
+agent/data/
+*.db
+*.sqlite
+# models never go in git
+*.gguf
+*.safetensors
+# os/editor
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,32 @@
+# AEGIS-Browse
+
+A safety browser for Egyptian children and teens that **protects without spying**. Each unknown page is checked by AI **before it opens**; the system keeps **only labels and counts**; parents get a **calm daily or weekly digest** in Egyptian Arabic or English. Specific evidence reaches a parent **only in a logged emergency, and the teen can see exactly what was shared**.
+
+Three AI agents (Context Evaluator, Digest, Escalation) on deterministic guardrails (Sentinel rules, redaction code). AOU Egypt AI Hackathon 2026, Track 2: Agentic AI. Supports UN SDG 3, 4 and 16.2.
+
+## Repo layout
+
+| Folder | What | Owner |
+|---|---|---|
+| [`agent/`](agent/) | Agent API (FastAPI), the three agents, guardrails, model router, AI-PC worker | Task 1 |
+| [`contracts/`](contracts/) | Example payloads + JSON Schemas for every endpoint (the API contract) | Task 1, reviewed by Tasks 2 and 4 |
+| [`docs/`](docs/) | Architecture, decisions, contracts, measurements, runbook | everyone |
+| `dashboard/` | Parent dashboard, login, settings | Task 2 |
+| `browser/` | AEGIS browser front end (Firefox build: branding, prefs, build scripts; no Mozilla source) | Task 3 |
+| `extension/` | Built-in extension: Sentinel rules, page extraction, NSFWJS, event log, vault | Task 4 |
+
+Each team creates its own folder when it starts.
+
+## Read first
+
+1. [docs/architecture.md](docs/architecture.md): how it fits together (diagrams).
+2. [docs/contracts.md](docs/contracts.md): the API between the browser, the dashboard and the agent. **Tasks 2 and 4: please review.**
+3. [docs/decisions.md](docs/decisions.md): what we decided and why.
+4. [docs/runbook.md](docs/runbook.md): how to run it.
+
+## Rules for this repo
+
+- **Never commit secrets.** `.env` files are gitignored; copy `.env.example`. CI runs gitleaks. If a key ever lands in git, tell the team and rotate it.
+- **Never commit models** (`*.gguf`, `*.safetensors`) or real browsing data.
+- Work on a branch, open a PR, keep CI green. Changes to `contracts/` need a reviewer from the team that consumes them.
+- Privacy is the product: no code path may send a query string, raw HTML, form input or URL to storage or to the parent outside `redaction.publish()` or a break-glass release.

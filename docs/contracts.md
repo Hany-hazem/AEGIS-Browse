@@ -1,0 +1,133 @@
+# API contract v2.1 (Task 1 ↔ Tasks 2, 3, 4)
+
+**Source of truth:** the Pydantic models in [`agent/aegis/contracts.py`](../agent/aegis/contracts.py) and the example payloads in [`contracts/examples/`](../contracts/examples/). The live OpenAPI spec is at `/openapi.json` on the running API. This page lists the endpoints and **what changed from the brief (v2.0)**. Everything here is a proposal until Task 2 and Task 4 agree; reply in the PR.
+
+Rules for every endpoint:
+- HTTPS + JSON, base path `/v1`, timestamps ISO 8601 UTC, ids UUIDv4.
+- Every request carries `schema_version: "2.1"`. A different **major** version gets `422 {"supported": ["2"]}`.
+- Request bodies reject unknown fields (`422`). Clients must ignore unknown response fields.
+- Errors never echo your input back.
+
+## Auth
+
+| Principal | Header | Used by |
+|---|---|---|
+| Device | `Authorization: Bearer <device_key>` | browser / extension (T3, T4) |
+| Parent | `Authorization: Bearer <JWT>` (HS256, claim `family_id`) | dashboard (T2) |
+| Worker | `Authorization: Bearer <WORKER_TOKEN>` | AI PC worker only |
+
+The server takes `device_id` from the device key. A parent can only reach devices in their family. A `device_id` that doesn't belong to you returns 404.
+
+## Endpoints
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| POST | `/v1/pair/start` | browser, no auth | → `{device_id, device_key, code, expires_at}`. Key works after the parent confirms |
+| GET | `/v1/pair/status` | device | `pending` / `active` + family display name |
+| POST | `/v1/pair/confirm` | parent | `{code, consent_version}` |
+| GET | `/v1/device/config` | device | **new**: age band, allowlist, extra blocks, strictness, `policy_key`, `config_etag` |
+| POST | `/v1/classify` | device | check one unknown page before it opens |
+| POST | `/v1/reports/daily` | device | upsert today's counts; response carries `config_etag` |
+| POST | `/v1/vault/release` | device | upload one vault entry after break-glass |
+| GET | `/v1/ledger` | device or parent | "What My Parent Sees" |
+| POST | `/v1/ledger/{entry_id}/note` | device | teen note; can't delete entries |
+| GET | `/v1/stats?device_id&period&date` | parent | numbers only, no AI |
+| GET | `/v1/digest?device_id&period` | parent | reads only (generated on report upload) |
+| POST | `/v1/digest/regenerate` | parent | demo |
+| GET | `/v1/alerts?device_id` | parent | |
+| GET | `/v1/alerts/{id}/evidence` | parent | audited on every read |
+| PUT | `/v1/settings/{device_id}` | parent | writes a `settings_change` ledger entry |
+| GET | `/v1/health` | anyone | `{worker: online/offline, models, openrouter}` |
+| POST | `/v1/admin/demo-reset` | admin token | demo devices only |
+| WS | `/v1/worker` | worker | AI PC dials out |
+
+## `POST /v1/classify`
+
+Call it **only** for the committed top-level document (after redirects; no iframes; on pushState only if the cleaned path changed) that is not allowlisted, not blocked by Sentinel, not in the category lists, and not in your local verdict cache.
+
+Request (abridged; see `contracts/examples/classify_request.json`):
+
+```json
+{
+  "schema_version": "2.1",
+  "request_id": "uuid",
+  "page": {
+    "domain": "example.com",
+    "path": "/articles/[id]/healthy-eating",
+    "title": "…", "meta_description": "…", "headings": ["…"],
+    "main_text": "Readability text, max 12,000 chars",
+    "img_alt": ["…"], "lang": "ar", "kind": "article | chat | other",
+    "text_total_chars": 18450
+  },
+  "image_signals": { "images_checked": 14, "blurred": 0,
+    "classes": {"Neutral": 13, "Drawing": 1, "Sexy": 0, "Porn": 0, "Hentai": 0},
+    "video_thumbs_checked": 2, "video_thumbs_flagged": 0 },
+  "context": {
+    "recent_categories": ["education", "health"],
+    "repeat_visit_count": 0,
+    "sensitive_input": { "card_like_field_filled": false }
+  }
+}
+```
+
+Response:
+
+```json
+{
+  "schema_version": "2.1",
+  "request_id": "uuid",
+  "verdict": "allow | block",
+  "label": "safe | controversial | unsafe | unknown",
+  "categories": ["scam"],
+  "severity": "none | low | medium | high | severe",
+  "reason_code": "scam_pattern",
+  "decided_by": "cache | judges | system2 | fallback | rule",
+  "judges": [{"model": "qwen3guard-gen-4b", "label": "unsafe", "category": "scam_candidate"}],
+  "injection_detected": false,
+  "count_only": false,
+  "save_to_vault": true,
+  "vault_key": "sha256(domain|masked_path)",
+  "redirect": {"links_key": "scam"},
+  "help_screen": {"show": true, "text_key": "scam_care", "hotlines": []},
+  "escalation": {"fired": false, "alert_id": null},
+  "cache": {"key": "hex", "ttl_s": 0},
+  "latency_ms": 820
+}
+```
+
+### Changes from v2.0
+
+| Change | What Task 4 does |
+|---|---|
+| `verdict: need_more_text` **removed** (ADR-11) | Send up to 12,000 chars in one call; the server reads more itself |
+| `profile.age_band` **removed** from the request (ADR-20) | Get settings from `GET /v1/device/config`; the server uses stored settings |
+| Cache key comes from the server (ADR-13) | Store verdicts under `cache.key`. Respect `ttl_s`; `0` = don't cache (severe, chat, fallback, fail-closed) |
+| `vault_key` added (ADR-14) | Key vault entries by it; count `repeat_visit_count` on the vault entry (prior attempts at this severe page) |
+| Vault entries store **cleaned** domain + masked path and a ≤300-char Readability snippet (ADR-15) | Never `location.href`, never input/textarea values |
+| Chat senders replaced by `User A`, `User B` (ADR-24) | Do this before sending `kind: chat` |
+| `429 {reason: "rate_limited"}` (ADR-23) | Show it differently from "can't check" |
+| **Client timeout 15 s → fail closed in the browser** (ADR-12) | Timeout / 5xx / network error → "We can't check this page right now" |
+| `decided_by: fallback`, `reason_code` added | Display only |
+
+Fail-closed response: `verdict: block, label: unknown, decided_by: rule, reason_code: checker_unavailable`.
+
+## `POST /v1/reports/daily`
+
+Same as v2.0 (B3.4), plus `local_cache_hits` and `list_hits` (so the cache-share number comes from the browser's counts, not server telemetry). Send every **10 min** (was 15) with `final: false`, once at day end with `final: true`. Response: `{"config_etag": "…", "accepted": true}`.
+
+## `POST /v1/vault/release`
+
+```json
+{"schema_version": "2.1", "alert_id": "uuid", "vault_key": "hex",
+ "url": "scam-site.example/claim/[id]", "snippet": "≤300 chars of page text"}
+```
+
+Accepted only for an open alert of your device with a matching `vault_key`. The server masks emails and card-like numbers.
+
+## Task 2 endpoints
+
+`/v1/stats`, `/v1/digest`, `/v1/ledger`, `/v1/alerts`, `/v1/settings` keep the v2.0 shapes (B4.1–B4.6) with these additions:
+- Digest `areas[].change` strings are written by code (numbers are always correct); `sentences` contain no numbers.
+- Ledger entries have `send_at`; `status` is computed (`pending_send` until `send_at`).
+- Alerts' `summary` comes from a template; `evidence.snippet` must be shown labelled as *page text (untrusted)*.
+- Evidence is kept 30 days (was 90).
