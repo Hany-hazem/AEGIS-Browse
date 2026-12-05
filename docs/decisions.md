@@ -129,4 +129,5 @@ A `device_id` in a query or body must belong to the principal, else 404. Tests: 
 | Render free in Frankfurt? Egypt→Render RTT? Heartbeat keeps Render awake? | Measure Sun | — |
 | ADR-28 values-word routing (changes ADR-09's "not a keyword list") | Hany | **Approved for now (5 Dec 2026), to revisit**; words only route to System 2, never block |
 | Capacity: ~1 new page/s; 8 concurrent new pages → some fail closed (Qwen4 `--parallel 2`) | Hany | Fine for one family; raise Qwen4 `--parallel` before more families |
+| While the owner's agent reads a long prompt on Strata, AEGIS System 2 waits (up to ~1 min for 200K tokens) and fails closed after 7 s; a 3rd slot does not help (measured) | Hany | Accept for now; options: schedule long agent jobs, a small second System 2 model on llama.cpp, or tune Strata's yield settings |
 | Qwen3Guard says *Controversial* (not Unsafe) on the Arabic scam text without its title, so break-glass depends on the title being sent | Measure on held-out set | Title is always sent (ADR-10 header) |

@@ -116,7 +116,14 @@ Strata v0.2.28, engine 0.1.74 (CUDA 13), same UD-Q5_K_XL files, `--context 256k 
 - 512K context: does not start (no VRAM left for the prompt path next to ~3.6 GB of desktop use). 256K starts; RAM ~48 / 59 GB used, ~12 GB available with everything up.
 - Judges on the 3060: Qwen3Guard 200–380 ms, Nemotron 290–570 ms per short page (about 2× the 4070 Ti); 3 × 4k-char chunks 0.5–1.5 s. 4 slots per judge did not help (the 3060 is compute-bound).
 - End to end: 22/22 mock pages correct; break-glass fires for the scam and bullying pages. Concurrency with the judge deadline at 4.0 s: 4 new pages at a time → p50 1.9 s, max 3.9 s, 0 failures; 8 → p50 3.4 s, max 5.1 s, 1 of 22 failed closed (was 6 of 20 on llama.cpp).
-- Untested: AEGIS latency while the owner's agent is reading a long prompt in the other slot (a 200K-token prompt holds one of the 2 slots for about a minute).
+- **AEGIS next to the owner's agent** (two 34K-token agent requests at once, System 2 pages sent one after another meanwhile):
+
+  | Strata slots | AEGIS p50 | Slowest AEGIS call | Calls over the 7 s System 2 deadline | RAM available |
+  |---|---|---|---|---|
+  | 2 | 0.97–1.15 s | 10.4–18.5 s | 1 per run | ~12 GB |
+  | 3 | 1.17 s | 9.3 s | 1 | ~8.7 GB |
+
+  A third slot changes nothing: the wait comes from Strata reading one long prompt at a time, not from a lack of slots. A long read gives way to a short request at a chunk boundary at most twice per request (Strata's cooperative preemption), so later AEGIS calls wait until the agent's prompt is read (`diet_en` waited 18.5 s, then the rest took ~1 s). At ~3,000 tok/s a 200K-token agent prompt can hold AEGIS for over a minute; System 2 then fails closed (safe, but pages are blocked). Kept at 2 slots, which saves ~3.3 GB of RAM.
 
 ## To measure next
 
