@@ -19,6 +19,7 @@ Each team creates its own folder when it starts.
 
 ## Read first
 
+0. **Teammates on Tasks 2–4:** start with [docs/team.md](docs/team.md) (who builds what), then your brief: [Task 2](docs/brief_task2.md) · [Task 3](docs/brief_task3.md) · [Task 4](docs/brief_task4.md).
 1. [docs/architecture.md](docs/architecture.md): how it fits together (diagrams).
 2. [docs/contracts.md](docs/contracts.md): the API between the browser, the dashboard and the agent. **Tasks 2 and 4: please review.**
 3. [docs/decisions.md](docs/decisions.md): what we decided and why.
