@@ -1,0 +1,360 @@
+"""Agent API (brief B3/B4, contract v2.1). Run with exactly one process (ADR-01):
+    uvicorn aegis.api.main:app --port 8200 --no-access-log"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+import logging
+import secrets
+import time
+from collections import defaultdict, deque
+from contextlib import asynccontextmanager
+from datetime import timedelta
+
+from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from sqlalchemy import delete, select
+
+from aegis.agents import escalation, evaluator
+from aegis.api import auth
+from aegis.contracts import (SCHEMA_MAJOR, ClassifyRequest, ClassifyResponse, DailyReport, DeviceConfig, Health,
+                             Ledger, LedgerEntry, LedgerNote, ReportAck, Settings, TeenNote, VaultRelease)
+from aegis.guardrails import policy
+from aegis.guardrails.publish import publish
+from aegis.guardrails.redaction import Cleaner
+from aegis.models import router
+from aegis.models.registry import registry
+from aegis.settings import get_settings
+from aegis.store import cache
+from aegis.store.db import (AlertRow, AuditRow, DailyReportRow, Device, Family, LedgerNoteRow, LedgerRow, PairCode,
+                            VerdictCacheRow, engine, new_id, now, session)
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+log = logging.getLogger("aegis.api")
+
+
+def _bootstrap_dev_device() -> None:
+    """Local dev only: a pre-paired demo device so mocks work without the pairing UI."""
+    s_ = get_settings()
+    if not s_.dev_device_key:
+        return
+    with session() as s:
+        if s.get(Family, s_.dev_family_id) is None:
+            s.add(Family(family_id=s_.dev_family_id, display_name="Dev family"))
+        d = s.get(Device, s_.dev_device_id)
+        if d is None:
+            s.add(Device(device_id=s_.dev_device_id, key_hash=auth.key_hash(s_.dev_device_key), family_id=s_.dev_family_id,
+                         active=True, is_demo=True, settings=Settings().model_dump(), teen_notice_shown=True))
+        s.commit()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    engine()
+    _bootstrap_dev_device()
+    yield
+
+
+app = FastAPI(title="AEGIS-Browse Agent API", version="2.1", lifespan=lifespan)
+
+
+# ---------------------------------------------------------------- errors never echo input (ADR-19)
+
+@app.exception_handler(RequestValidationError)
+async def _validation(request: Request, exc: RequestValidationError):
+    errs = [{"loc": [str(x) for x in e.get("loc", ())], "type": e.get("type")} for e in exc.errors()]
+    if any("schema_version" in e["loc"] for e in errs):
+        return JSONResponse({"detail": "unsupported schema_version", "supported": [SCHEMA_MAJOR]}, status_code=422)
+    log.info("422 on %s: %s", request.url.path, [(".".join(e["loc"]), e["type"]) for e in errs])
+    return JSONResponse({"detail": errs}, status_code=422)
+
+
+@app.exception_handler(Exception)
+async def _crash(request: Request, exc: Exception):
+    log.error("500 on %s: %s", request.url.path, type(exc).__name__)  # class only, no args/traceback locals
+    return JSONResponse({"detail": "internal error"}, status_code=500)
+
+
+# ---------------------------------------------------------------- rate limit (ADR-23)
+
+_hits: dict[str, deque] = defaultdict(deque)
+_day_hits: dict[tuple[str, str], int] = defaultdict(int)
+
+
+def _rate_limit(device_id: str) -> None:
+    s = get_settings()
+    if device_id in {x.strip() for x in s.rate_exempt_devices.split(",") if x.strip()}:
+        return
+    t = time.monotonic()
+    q = _hits[device_id]
+    while q and t - q[0] > 60:
+        q.popleft()
+    day = now().date().isoformat()
+    if len(q) >= s.rate_per_min or _day_hits[(device_id, day)] >= s.rate_per_day:
+        raise HTTPException(429, detail={"reason": "rate_limited"})
+    q.append(t)
+    _day_hits[(device_id, day)] += 1
+
+
+# ---------------------------------------------------------------- health + worker socket
+
+@app.get("/v1/health", response_model=Health)
+def health() -> Health:
+    st = registry.status()
+    return Health(worker=st["worker"], models=st["models"], openrouter=router.fallback_state())
+
+
+@app.websocket("/v1/worker")
+async def worker_socket(ws: WebSocket):
+    if not auth.worker_token_ok(ws.headers.get("authorization")):
+        await ws.close(code=4401)  # reject before accept (ADR-05)
+        return
+    await ws.accept()
+    try:
+        hello = json.loads(await ws.receive_text())
+        if hello.get("type") != "hello":
+            await ws.close(code=4400)
+            return
+        worker_id = str(hello.get("worker_id", "worker"))[:40]
+        log.info("worker %s connected, models=%s", worker_id, hello.get("models"))
+        await registry.serve(ws, worker_id, hello)
+    except WebSocketDisconnect:
+        log.info("worker disconnected")
+
+
+# ---------------------------------------------------------------- classify (Context Evaluator)
+
+@app.post("/v1/classify", response_model=ClassifyResponse, response_model_exclude_none=False)
+async def classify(req: ClassifyRequest, dev: auth.DevicePrincipal = Depends(auth.device)) -> ClassifyResponse:
+    _rate_limit(dev.device_id)
+    t0 = time.monotonic()
+    settings = {**Settings().model_dump(), **dev.settings}  # stored settings win; client age_band ignored (ADR-20)
+    pr = evaluator.prepare(req, settings)
+    core = await evaluator.core_verdict(pr, t0, allow_fallback=get_settings().allow_third_party_fallback)
+    if "fail_closed" in core:
+        return evaluator.fail_closed(req, pr.key, core["fail_closed"], t0)
+    esc, help_override = escalation.check_and_fire(core, dev.device_id, pr.vault_key, req.context.repeat_visit_count,
+                                                   req.context.sensitive_input.card_like_field_filled)
+    return evaluator.build_response(pr, core, t0, esc, help_override)
+
+
+# ---------------------------------------------------------------- device config + settings (ADR-20)
+
+def _etag(settings: dict) -> str:
+    return hashlib.sha256(json.dumps(settings, sort_keys=True).encode()).hexdigest()[:12]
+
+
+@app.get("/v1/device/config", response_model=DeviceConfig)
+def device_config(dev: auth.DevicePrincipal = Depends(auth.device)) -> DeviceConfig:
+    st = Settings(**dev.settings) if dev.settings else Settings()
+    return DeviceConfig(age_band=st.age_band, allowlist_domains=st.allowlist_domains,
+                        extra_blocked_categories=st.extra_blocked_categories, values_strictness=st.values_strictness,
+                        agent_data_level=st.agent_data_level, policy_key=policy.policy_key(st.model_dump()),
+                        config_etag=_etag(st.model_dump()) + policy.policy_version()[:4])
+
+
+@app.put("/v1/settings/{device_id}")
+def put_settings(body: Settings, device_id: str = Depends(auth.parent_owns)) -> dict:
+    with session() as s:
+        d = s.get(Device, device_id)
+        assert d is not None
+        old = Settings(**(d.settings or {}))
+        # parents may make the values layer stricter, never looser than team defaults (brief B4.6)
+        d.settings = body.model_dump()
+        d.settings_etag = _etag(d.settings)
+        changed = sorted(k for k, v in body.model_dump().items() if old.model_dump().get(k) != v)
+        publish(s, device_id=device_id, kind="settings_change", payload={"changed": changed}, actor="parent",
+                reason="Settings changed: " + ", ".join(changed)[:150], immediate=True)
+        s.commit()
+    return {"ok": True, "changed": changed}
+
+
+# ---------------------------------------------------------------- daily reports (Flow 2)
+
+@app.post("/v1/reports/daily", response_model=ReportAck)
+def daily_report(rep: DailyReport, dev: auth.DevicePrincipal = Depends(auth.device)) -> ReportAck:
+    with session() as s:
+        s.merge(DailyReportRow(device_id=dev.device_id, date=rep.date, tz=rep.tz, final=rep.final,
+                               report=rep.model_dump(mode="json", exclude={"schema_version"})))
+        s.commit()
+    # TODO(Mon): trigger the Digest agent on the first report after a period ends (ADR-17)
+    st = {**Settings().model_dump(), **dev.settings}
+    return ReportAck(config_etag=_etag(st) + policy.policy_version()[:4])
+
+
+# ---------------------------------------------------------------- ledger ("What My Parent Sees")
+
+def _ledger(device_id: str) -> Ledger:
+    with session() as s:
+        rows = s.scalars(select(LedgerRow).where(LedgerRow.device_id == device_id).order_by(LedgerRow.ts.desc())).all()
+        notes = s.scalars(select(LedgerNoteRow).where(LedgerNoteRow.entry_id.in_([r.entry_id for r in rows]))).all()
+    by_entry: dict[str, list[LedgerNote]] = defaultdict(list)
+    for n in notes:
+        by_entry[n.entry_id].append(LedgerNote(ts=n.ts, text=n.text))
+    t = now()
+    out = []
+    for r in rows:
+        send_at = r.send_at if r.send_at.tzinfo else r.send_at.replace(tzinfo=t.tzinfo)
+        out.append(LedgerEntry(entry_id=r.entry_id, ts=r.ts, kind=r.kind, send_at=send_at, payload=r.payload,
+                               reason=r.reason, status="sent" if send_at <= t else "pending_send",
+                               teen_notes=by_entry[r.entry_id]))
+    return Ledger(entries=out)
+
+
+@app.get("/v1/ledger", response_model=Ledger)
+def ledger_for_device(dev: auth.DevicePrincipal = Depends(auth.device)) -> Ledger:
+    return _ledger(dev.device_id)
+
+
+@app.get("/v1/parent/ledger", response_model=Ledger)
+def ledger_for_parent(device_id: str = Depends(auth.parent_owns)) -> Ledger:
+    """Same entries, word for word, as the teen sees (brief B4.3)."""
+    return _ledger(device_id)
+
+
+@app.post("/v1/ledger/{entry_id}/note")
+def add_note(entry_id: str, note: TeenNote, dev: auth.DevicePrincipal = Depends(auth.device)) -> dict:
+    with session() as s:
+        row = s.get(LedgerRow, entry_id)
+        if row is None or row.device_id != dev.device_id:
+            raise HTTPException(404, "not found")
+        s.add(LedgerNoteRow(entry_id=entry_id, text=Cleaner().text(note.text)))
+        s.commit()
+    return {"ok": True}
+
+
+# ---------------------------------------------------------------- pairing (ADR-04)
+
+_CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
+
+
+@app.post("/v1/pair/start")
+def pair_start() -> dict:
+    key = secrets.token_urlsafe(32)
+    code = "".join(secrets.choice(_CROCKFORD) for _ in range(8))
+    with session() as s:
+        d = Device(key_hash=auth.key_hash(key), active=False, settings=Settings().model_dump(), teen_notice_shown=True)
+        s.add(d)
+        s.flush()
+        exp = now() + timedelta(minutes=10)
+        s.add(PairCode(code=code, device_id=d.device_id, expires_at=exp))
+        s.commit()
+        return {"device_id": d.device_id, "device_key": key, "code": code, "expires_at": exp.isoformat()}
+
+
+@app.get("/v1/pair/status")
+def pair_status(device_id: str = Depends(auth.device_any_state)) -> dict:
+    with session() as s:
+        d = s.get(Device, device_id)
+        fam = s.get(Family, d.family_id) if d and d.family_id else None
+        return {"status": "active" if d and d.active else "pending", "family": fam.display_name if fam else None}
+
+
+@app.post("/v1/pair/confirm")
+def pair_confirm(body: dict, p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
+    code, consent = str(body.get("code", "")).upper()[:8], str(body.get("consent_version", ""))[:20]
+    if not consent:
+        raise HTTPException(422, "consent_version required")
+    with session() as s:
+        pc = s.get(PairCode, code)
+        exp = pc.expires_at if pc and pc.expires_at.tzinfo else (pc.expires_at.replace(tzinfo=now().tzinfo) if pc else None)
+        if pc is None or pc.used or exp <= now():
+            raise HTTPException(404, "invalid or expired code")
+        if s.get(Family, p.family_id) is None:
+            s.add(Family(family_id=p.family_id))
+        d = s.get(Device, pc.device_id)
+        assert d is not None
+        d.family_id, d.active, d.consented_at, d.consent_version = p.family_id, True, now(), consent
+        pc.used = True
+        publish(s, device_id=d.device_id, kind="settings_change", payload={"event": "device_paired"},
+                reason="Device paired with a parent account", immediate=True, actor="parent")
+        s.commit()
+        return {"device_id": d.device_id}
+
+
+# ---------------------------------------------------------------- alerts + evidence (ADR-15)
+
+def _fernet():
+    from cryptography.fernet import Fernet
+    k = get_settings().evidence_key
+    if not k:
+        raise HTTPException(503, "evidence storage not configured")
+    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(k.encode()).digest()))
+
+
+@app.post("/v1/vault/release")
+def vault_release(body: VaultRelease, dev: auth.DevicePrincipal = Depends(auth.device)) -> dict:
+    with session() as s:
+        a = s.get(AlertRow, str(body.alert_id))
+        if a is None or a.device_id != dev.device_id or a.vault_key != body.vault_key:
+            raise HTTPException(404, "not found")
+        if a.evidence_status == "released":
+            return {"ok": True, "status": "released"}
+        cl = Cleaner()
+        domain, _, path = body.url.partition("/")
+        url = domain.lower() + cl.path("/" + path)
+        snippet = cl.text(body.snippet)  # masks [email]/[card]/[phone], never rejects (ADR-15)
+        cl.report("vault_release")
+        a.evidence_enc = _fernet().encrypt(json.dumps({"url": url, "snippet": snippet}).encode())
+        a.evidence_status = "released"
+        publish(s, device_id=dev.device_id, kind="breakglass_release", immediate=True,
+                payload={"alert_id": a.alert_id, "category": a.category, "shared": ["web address", "short page text"]},
+                reason="Evidence released to your parent for a safety alert", actor="device")
+        s.commit()
+    return {"ok": True, "status": "released"}
+
+
+@app.get("/v1/alerts")
+def list_alerts(device_id: str = Depends(auth.parent_owns)) -> dict:
+    with session() as s:
+        rows = s.scalars(select(AlertRow).where(AlertRow.device_id == device_id).order_by(AlertRow.ts.desc())).all()
+        texts = policy.load("help_texts.yaml")
+        return {"alerts": [{"alert_id": a.alert_id, "ts": a.ts.isoformat(), "category": a.category,
+                            "summary_key": a.summary_key, "trigger": a.trigger,
+                            "evidence": {"status": a.evidence_status}, "audit": "every evidence view is logged"}
+                           for a in rows], "_texts_version": bool(texts)}
+
+
+@app.get("/v1/alerts/{alert_id}/evidence")
+def alert_evidence(alert_id: str, p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
+    with session() as s:
+        a = s.get(AlertRow, alert_id)
+        d = s.get(Device, a.device_id) if a else None
+        if a is None or d is None or d.family_id != p.family_id:
+            raise HTTPException(404, "not found")
+        s.add(AuditRow(device_id=a.device_id, actor="parent", action="evidence_viewed", detail={"alert_id": alert_id}))
+        s.commit()
+        if a.evidence_enc is None:
+            return {"status": a.evidence_status}
+        ev = json.loads(_fernet().decrypt(a.evidence_enc))
+        return {"status": "released", "url": ev["url"], "snippet_untrusted_page_text": ev["snippet"]}
+
+
+# ---------------------------------------------------------------- not built yet (Mon milestone)
+
+@app.get("/v1/stats")
+@app.get("/v1/digest")
+@app.post("/v1/digest/regenerate")
+def not_yet(device_id: str = Depends(auth.parent_owns)) -> JSONResponse:
+    return JSONResponse({"detail": "not implemented yet (Mon 7 Dec milestone)"}, status_code=501)
+
+
+# ---------------------------------------------------------------- demo reset (ADR-14)
+
+@app.post("/v1/admin/demo-reset/{device_id}")
+def demo_reset(device_id: str, _: None = Depends(auth.admin)) -> dict:
+    with session() as s:
+        d = s.get(Device, device_id)
+        if d is None or not d.is_demo:
+            raise HTTPException(404, "not a demo device")
+        entry_ids = list(s.scalars(select(LedgerRow.entry_id).where(LedgerRow.device_id == device_id)))
+        s.execute(delete(LedgerNoteRow).where(LedgerNoteRow.entry_id.in_(entry_ids)))
+        for model in (AlertRow, LedgerRow, DailyReportRow):
+            s.execute(delete(model).where(model.device_id == device_id))
+        s.execute(delete(VerdictCacheRow))
+        s.add(AuditRow(device_id=device_id, actor="system", action="demo_reset", detail={"id": new_id()}))
+        s.commit()
+    cache.clear_memory()
+    return {"ok": True}

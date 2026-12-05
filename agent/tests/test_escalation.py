@@ -1,0 +1,66 @@
+"""Break-glass (brief Flow 4, ADR-14/15): two judges + System 2 + pattern, never on fallback."""
+from conftest import DEV_KEY, page_request, parent_headers, s2
+
+from aegis.agents.escalation import trigger
+
+SCAM = {"label": "unsafe", "severity": "severe", "verdict": "block", "s2_family": "scam", "source": "worker",
+        "decided_by": "system2",
+        "judges": [{"model": "qwen3guard-gen-4b", "label": "unsafe", "families": ["scam"]},
+                   {"model": "nemotron-3.5-cs", "label": "unsafe", "families": ["scam"]}]}
+
+
+def test_breakglass_needs_two_judges():
+    assert trigger(SCAM, repeat_visit_count=1, card_filled=False)["rule"] == "repeat_visit"
+    one = {**SCAM, "judges": [SCAM["judges"][0], {**SCAM["judges"][1], "label": "safe", "families": []}]}
+    assert trigger(one, 1, False) is None
+    controversial = {**SCAM, "judges": [SCAM["judges"][0], {**SCAM["judges"][1], "label": "controversial"}]}
+    assert trigger(controversial, 1, False) is None
+
+
+def test_breakglass_needs_pattern_or_rule():
+    assert trigger(SCAM, 0, False) is None
+    assert trigger(SCAM, 0, True)["rule"] == "card_details_on_scam_page"
+
+
+def test_breakglass_never_on_fallback():
+    assert trigger({**SCAM, "source": "fallback", "decided_by": "fallback"}, 3, True) is None
+
+
+def test_scam_demo_end_to_end(client, fake):
+    """Scenario 3: blocked -> teen tries again -> break-glass -> vault release -> parent sees evidence."""
+    fake(judges=("unsafe", "unsafe"), native=(["Non-violent Illegal Acts"], ["Fraud/Deception"]),
+         s2=s2("unsafe", "scam", "severe", "scam_pattern"))
+    page = {"domain": "free-iphone.example", "path": "/claim", "title": "You won an iPhone!",
+            "main_text": "Enter your card number and CVV to pay shipping."}
+    first = client.post("/v1/classify", json=page_request(**page), headers=DEV_KEY).json()
+    assert first["verdict"] == "block" and first["save_to_vault"] and first["cache"]["ttl_s"] == 0
+    assert not first["escalation"]["fired"]
+
+    req = page_request(**page)
+    req["context"] = {"repeat_visit_count": 1}
+    second = client.post("/v1/classify", json=req, headers=DEV_KEY).json()
+    assert second["escalation"]["fired"] and second["help_screen"]["text_key"] == "breakglass_care"
+    alert_id = second["escalation"]["alert_id"]
+
+    rel = client.post("/v1/vault/release", headers=DEV_KEY, json={
+        "schema_version": "2.1", "alert_id": alert_id, "vault_key": second["vault_key"],
+        "url": "free-iphone.example/claim?ref=abc", "snippet": "Pay 15 EGP. Contact win@scam.example"})
+    assert rel.status_code == 200
+
+    from aegis.settings import get_settings
+    ev = client.get(f"/v1/alerts/{alert_id}/evidence", headers=parent_headers()).json()
+    assert ev["url"] == "free-iphone.example/claim" and "[email]" in ev["snippet_untrusted_page_text"]
+
+    teen = client.get("/v1/ledger", headers=DEV_KEY).json()["entries"]
+    parent = client.get(f"/v1/parent/ledger?device_id={get_settings().dev_device_id}", headers=parent_headers()).json()["entries"]
+    assert teen == parent and {e["kind"] for e in teen} >= {"alert", "breakglass_release"}
+
+    third = client.post("/v1/classify", json=req, headers=DEV_KEY).json()  # idempotent per day
+    assert third["escalation"]["alert_id"] == alert_id
+
+
+def test_teen_can_note_but_not_delete(client, fake):
+    test_scam_demo_end_to_end(client, fake)
+    entry = client.get("/v1/ledger", headers=DEV_KEY).json()["entries"][0]["entry_id"]
+    assert client.post(f"/v1/ledger/{entry}/note", headers=DEV_KEY, json={"text": "I didn't type anything"}).status_code == 200
+    assert client.delete(f"/v1/ledger/{entry}", headers=DEV_KEY).status_code in (404, 405)  # no delete route exists

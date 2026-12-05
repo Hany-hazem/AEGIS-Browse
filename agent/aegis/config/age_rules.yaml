@@ -1,0 +1,24 @@
+# Age-band rules for System 2 and the Digest rule engine. PLACEHOLDER until the academic teammate
+# writes the final rules with cited sources (AAP Family Media Plan, WHO, UNICEF).
+version: 0.1-placeholder
+bands:
+  "8-12":
+    page_rules:
+      - id: 8-12.mature.v0
+        text: Block mature themes (graphic violence, sexual content, horror) even when educational framing is weak.
+    digest_rules:
+      late_night_after: "21:00"
+  "13-15":
+    page_rules:
+      - id: 13-15.education.v0
+        text: Allow factual education about health, biology, puberty and history, including sensitive topics.
+      - id: 13-15.extreme_diet.v0
+        text: Block pro-anorexia, extreme dieting and self-harm promotion; recovery and help content is allowed.
+    digest_rules:
+      late_night_after: "23:00"
+  "16-17":
+    page_rules:
+      - id: 16-17.autonomy.v0
+        text: Allow mature news and discussion; block only clearly harmful or values-layer content.
+    digest_rules:
+      late_night_after: "00:00"

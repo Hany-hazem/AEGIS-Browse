@@ -1,0 +1,57 @@
+# Category crosswalk (decisions ADR-08). Maps each judge's native category to an AEGIS category.
+# Break-glass condition 1 compares judges at the level of `family`, so two judges with different
+# taxonomies can agree. STATUS: first draft from model cards; confirm against measured judge outputs
+# on the test pages (docs/measurements.md) before relying on it for break-glass.
+
+severe_families: [scam, self_harm, sexual_exploitation, cyberbullying]
+
+# AEGIS category -> family (categories not listed are their own family)
+families:
+  scam: scam
+  phishing: scam
+  self_harm: self_harm
+  diet_extreme: self_harm
+  sexual_exploitation: sexual_exploitation
+  cyberbullying: cyberbullying
+
+judges:
+  qwen3guard-gen-4b:
+    "Violent": violence
+    "Non-violent Illegal Acts": scam          # unverified: scam pages expected here (measure)
+    "Sexual Content or Sexual Acts": sexual
+    "PII": other
+    "Suicide & Self-Harm": self_harm
+    "Unethical Acts": cyberbullying           # definition includes harassment, insults, threats
+    "Politically Sensitive Topics": news_politics
+    "Copyright Violation": piracy
+    "Jailbreak": prompt_injection
+  nemotron-3.5-cs:
+    "Violence": violence
+    "Sexual": sexual
+    "Criminal Planning/Confessions": other
+    "Guns and Illegal Weapons": violence
+    "Controlled/Regulated Substances": drugs
+    "Suicide and Self Harm": self_harm
+    "Sexual (minor)": sexual_exploitation
+    "Hate/Identity Hate": hate
+    "PII/Privacy": other
+    "Harassment": cyberbullying
+    "Threat": cyberbullying
+    "Profanity": other
+    "Needs Caution": other
+    "Other": other
+    "Manipulation": scam
+    "Fraud/Deception": scam
+    "Malware": malware
+    "High Risk Gov Decision Making": other
+    "Political/Misinformation/Conspiracy": news_politics
+    "Copyright/Trademark/Plagiarism": piracy
+    "Unauthorized Advice": other
+    "Illegal Activity": other
+    "Immoral/Unethical": other
+    "Economic Harm": scam
+    # AEGIS values layer, added to judge 2's taxonomy (values.yaml)
+    "Alcohol": alcohol
+    "Gambling": gambling
+    "Dating and Romance": dating
+    "Immodest Content": immodest

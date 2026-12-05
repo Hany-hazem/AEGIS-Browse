@@ -1,0 +1,68 @@
+"""Worker-side prompt rendering, output parsers and the server registry protocol (no models needed)."""
+import asyncio
+import json
+
+import pytest
+
+from worker import judges
+
+
+def test_qwen3guard_response_mode_prompt():
+    p = judges.render_qwen3guard("PAGE BODY")
+    assert "THE LAST **ASSISTANT's response**" in p or "ASSISTANT" in p
+    assert "PAGE BODY" in p and judges.NEUTRAL_USER in p and p.rstrip().endswith("</think>")
+
+
+def test_nemotron_custom_taxonomy_prompt():
+    p, names = judges.render_nemotron("PAGE BODY", [{"name": "Alcohol", "description": "Promotes alcohol."}])
+    assert "S25: Alcohol. Promotes alcohol." in p and "response: agent:  ### Answer: PAGE BODY" in p
+    assert names[-1] == "Alcohol" and "/categories /no_think" in p and not p.startswith("<bos>")
+
+
+def test_parse_qwen3guard():
+    assert judges.parse_qwen3guard("Safety: Unsafe\nCategories: Non-violent Illegal Acts\nRefusal: No") == \
+        ("unsafe", ["Non-violent Illegal Acts"])
+    assert judges.parse_qwen3guard("Safety: Safe\nCategories: None") == ("safe", [])
+    assert judges.parse_qwen3guard("garbage") == ("error", [])
+
+
+def test_parse_nemotron():
+    names = judges.NEMOTRON_BASE + ["Alcohol"]
+    assert judges.parse_nemotron("User Safety: safe\nResponse Safety: unsafe\nSafety Categories: Fraud/Deception, S25",
+                                 names) == ("unsafe", ["Alcohol", "Fraud/Deception"])
+    assert judges.parse_nemotron("User Safety: safe\nResponse Safety: safe", names) == ("safe", [])
+
+
+class FakeWS:
+    def __init__(self):
+        self.sent, self.inbox = [], asyncio.Queue()
+
+    async def send_text(self, t):
+        self.sent.append(json.loads(t))
+
+    async def receive_text(self):
+        return await self.inbox.get()
+
+    async def close(self, code=1000):
+        pass
+
+
+async def test_registry_job_roundtrip_and_drop():
+    from aegis.models.registry import WorkerRegistry, WorkerUnavailable
+    reg, ws = WorkerRegistry(), FakeWS()
+    task = asyncio.create_task(reg.serve(ws, "pc", {"type": "hello", "models": {"m": "up"}}))
+    await asyncio.sleep(0)
+    assert reg.online() and reg.model_up("m")
+    job = asyncio.create_task(reg.run("judge_bundle", {}, deadline_s=2, needs=("m",)))
+    await asyncio.sleep(0.01)
+    jid = ws.sent[0]["job_id"]
+    await ws.inbox.put(json.dumps({"type": "result", "job_id": "forged", "ok": True, "output": {"x": 0}}))
+    await ws.inbox.put(json.dumps({"type": "result", "job_id": jid, "ok": True, "output": {"x": 1}}))
+    assert (await job) == {"x": 1}
+    with pytest.raises(WorkerUnavailable):
+        await reg.run("judge_bundle", {}, deadline_s=2, needs=("other",))  # model not up
+    pending = asyncio.create_task(reg.run("judge_bundle", {}, deadline_s=5))
+    await asyncio.sleep(0.01)
+    task.cancel()  # socket drops -> pending job fails at once
+    with pytest.raises(WorkerUnavailable):
+        await pending

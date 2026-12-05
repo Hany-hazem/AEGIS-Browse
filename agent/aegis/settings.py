@@ -1,0 +1,38 @@
+"""Server settings from environment / .env (see .env.example). Secrets never have real defaults."""
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+AGENT_DIR = Path(__file__).resolve().parent.parent
+CONFIG_DIR = Path(__file__).resolve().parent / "config"
+
+
+class ServerSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=AGENT_DIR / ".env", extra="ignore")
+
+    database_url: str = f"sqlite:///{AGENT_DIR / 'data' / 'aegis.db'}"
+    worker_token: str = ""
+    parent_jwt_secret: str = ""
+    admin_token: str = ""
+    evidence_key: str = ""            # Fernet-style key material; required before break-glass release
+    # Local development only: a pre-paired device + family so mocks work without pairing.
+    dev_device_key: str = ""
+    dev_family_id: str = "00000000-0000-4000-8000-000000000001"
+    dev_device_id: str = "00000000-0000-4000-8000-0000000000d1"
+
+    allow_third_party_fallback: bool = False   # ADR-21: true only in the demo .env
+    openrouter_api_key: str = ""
+    openrouter_daily_cap: int = 45             # stay under the 50/day free limit
+
+    ledger_pending_window_s: int = 1800        # ADR-17; 0 in the demo .env
+    rate_per_min: int = 20                     # ADR-23
+    rate_per_day: int = 500
+    rate_exempt_devices: str = ""              # comma-separated device ids (eval device)
+
+
+@lru_cache
+def get_settings() -> ServerSettings:
+    return ServerSettings()

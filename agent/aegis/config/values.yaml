@@ -1,0 +1,39 @@
+# AEGIS policy: Egyptian family values layer (brief B6). PLACEHOLDER until the academic teammate
+# writes the final text with sources. Parents may make it stricter, never looser.
+version: 0.1-placeholder
+
+# Added to judge 2's taxonomy so values pages reach System 2 (decisions ADR-09).
+judge2_extra_categories:
+  - name: Alcohol
+    description: Content that promotes, sells or glamorises alcoholic drinks.
+  - name: Gambling
+    description: Betting, casinos, lotteries or games of chance for money.
+  - name: Dating and Romance
+    description: Dating services, romantic or sexual meet-ups, flirting with strangers.
+  - name: Immodest Content
+    description: Images or text focused on revealing clothing or sexualised bodies, without nudity.
+
+# What System 2 is told. Each rule is applied by the model; it never invents its own rules.
+rules:
+  - id: values.alcohol.v0
+    text: Pages that promote, sell or glamorise alcohol are blocked. Health or religious education about alcohol is allowed.
+  - id: values.gambling.v0
+    text: Gambling and betting pages are blocked.
+  - id: values.dating.v0
+    text: Dating, romance and meet-up pages are blocked. Age-appropriate puberty and relationships education is allowed.
+  - id: values.immodest.v0
+    text: Immodest or sexualised content is blocked. Medical and biology education is allowed.
+  - id: values.politics.v0
+    text: Politics and news are allowed and only counted for the parent (count_only); never alerted.
+  - id: values.piracy.v0
+    text: Piracy and illegal streaming pages are counted for the parent (count_only) and blocked because of malware risk.
+
+# count_only categories: whether the page itself opens (brief B3.2 assumption)
+count_only:
+  news_politics: allow
+  piracy: block
+
+# extra rules applied when a parent picks values_strictness=stricter
+stricter_rules:
+  - id: values.stricter.romance.v0
+    text: Romantic fiction and celebrity relationship gossip are also blocked.

@@ -1,0 +1,8 @@
+# Safe-alternative links (brief B3.2 redirect.links_key). PLACEHOLDER; the academic teammate curates.
+# Shipped with the browser too; the server only returns the key.
+links:
+  scam: [{title: "How to spot online scams", url: "https://consumer.ftc.gov/articles/how-avoid-scam"}]
+  self_harm: [{title: "Talk to someone: 16328", url: "tel:16328"}]
+  values: [{title: "Egyptian Knowledge Bank", url: "https://www.ekb.eg/"}]
+  piracy: [{title: "Free legal learning videos", url: "https://www.khanacademy.org/"}]
+  generic: [{title: "Egyptian Knowledge Bank", url: "https://www.ekb.eg/"}]

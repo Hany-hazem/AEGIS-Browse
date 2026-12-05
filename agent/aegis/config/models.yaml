@@ -1,0 +1,43 @@
+# Model plug-ins and routing (brief B7). Swapping a model is a change here + in run_models.sh.
+judges:
+  - name: qwen3guard-gen-4b
+    role: harm
+    vendor: alibaba
+    endpoint_env: JUDGE1_URL        # worker side, default http://127.0.0.1:8182
+    template: qwen3guard_gen.jinja
+    parser: qwen3guard
+    mode: response                 # page text as the assistant turn (ADR-07)
+    chunk_chars: 4000
+    max_chunks: 3
+  - name: nemotron-3.5-cs
+    role: harm
+    vendor: nvidia
+    endpoint_env: JUDGE2_URL        # default http://127.0.0.1:8183
+    template: nemotron35_content_safety.jinja
+    parser: nemotron
+    mode: response
+    chunk_chars: 12000
+    max_chunks: 1
+injection:
+  name: horizon-pig-base
+  path_env: INJECTION_MODEL_DIR    # folder with onnx/model_quantized.onnx + tokenizer.json
+  window_tokens: 512     # measured: 512/128 with 8 threads is fastest (1.2 s for 4k tokens on CPU)
+  stride_tokens: 128
+  threads: 8
+  threshold: 0.5
+llm:
+  name: qwen4-35b-a3b
+  endpoint_env: LLM_URL             # default http://127.0.0.1:8181
+routing:
+  judge_bundle: [worker, openrouter]
+  system2: [worker, openrouter]
+  digest: [worker, template]
+timeouts_s:
+  judge_bundle: 2.5
+  system2: 7.0
+  openrouter: 8.0
+  digest: 30.0
+  classify_deadline: 12.0
+openrouter:
+  model: nvidia/nemotron-3.5-super-vl:free   # verify it answers with data_collection=deny
+  data_collection: deny

@@ -1,0 +1,26 @@
+# Texts shown to the teen. Hand-written, never model-written (brief A4.5). PLACEHOLDER wording.
+hotlines:
+  mental_health: "16328"   # Egypt mental-health hotline (brief B6)
+  child_helpline: "16000"  # Egypt child helpline (brief B6)
+texts:
+  checker_unavailable:
+    en: "We can't check this page right now. Try again in a little while."
+    ar-EG: "مش قادرين نتأكد من الصفحة دي دلوقتي. جرّب تاني كمان شوية."
+  scam_care:
+    en: "This page looks like a scam that tries to take money or card details. It was blocked to keep you safe."
+    ar-EG: "الصفحة دي شكلها نصب وبتحاول تاخد فلوس أو بيانات كارت. اتقفلت عشان تفضل في أمان."
+  breakglass_care:
+    en: "This looks serious. We've let your parent know you might need support."
+    ar-EG: "الموضوع ده شكله مهم. بلّغنا أهلك إنك ممكن تحتاج دعم."
+  self_harm_help:
+    en: "You're not alone. You can talk to someone now, for free."
+    ar-EG: "إنت مش لوحدك. تقدر تكلم حد دلوقتي ببلاش."
+  values_block:
+    en: "This page isn't available in AEGIS. Here is something else you might like."
+    ar-EG: "الصفحة دي مش متاحة في AEGIS. جرّب الحاجة دي بدالها."
+  injection_block:
+    en: "This page contains hidden instructions aimed at our safety checker, so it was blocked."
+    ar-EG: "الصفحة دي فيها تعليمات مخفية موجهة لنظام الحماية، عشان كده اتقفلت."
+  generic_block:
+    en: "This page was blocked by AEGIS."
+    ar-EG: "AEGIS قفل الصفحة دي."
