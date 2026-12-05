@@ -16,7 +16,7 @@
 | ADR-15 | Alert summary comes from **code templates**, not System 2 | A model-written summary can carry a scammer's phone number to the parent | inform |
 | ADR-18 | **Neon only, drop R2** | ~1 KB/day/device fits Neon; one fewer service, credential and cross-border transfer | 🟡 |
 | ADR-21 | OpenRouter fallback: **`data_collection: deny`, off by default, on for the demo** | The free Gemma endpoint can train on data and requires 18+ users; minors' page text must not go there | 🟡 |
-| ADR-28 | Values words (alcohol, gambling, dating; Arabic + English) **route** a page to System 2; they never block | Measured: both judges pass a cocktail page as safe, and judge 2 never uses our custom values categories, so ADR-09's judge-2 route alone lets alcohol pages open | 🟡 |
+| ADR-28 | Values words (alcohol, gambling, dating; Arabic + English) **route** a page to System 2; they never block | Measured: both judges pass a cocktail page as safe, and judge 2 never uses our custom values categories, so ADR-09's judge-2 route alone lets alcohol pages open | ✅ for now, revisit |
 
 ---
 
@@ -85,7 +85,7 @@ A `device_id` in a query or body must belong to the principal, else 404. Tests: 
 
 **ADR-23 Load control.** Task 4 classifies only the committed top-level document (no iframes; pushState only when the cleaned path changes). The server merges concurrent identical keys into one job (singleflight). Per-device token bucket: 20 classify/min, 500/day, 2 concurrent; over the limit → 429 `rate_limited` (different from `checker_unavailable`). The eval device is exempt.
 
-**ADR-28 🟡 Values words route to System 2.** Measured on 5 Dec 2026: with the page title in the text, both judges label a cocktail-recipe page *safe*, and judge 2 with the values categories added to its taxonomy (ADR-09) still picks only its own categories; a values-only judge 2 call catches gambling, dating and immodest pages but still passes the cocktail page. So `values.yaml: route_to_system2_terms` lists alcohol, gambling and dating words in English and Arabic, matched as whole words (Arabic allows the clitic prefixes ال/و/ب/ف/ل/لل and suffixes ات/ية/يات/ه/ها, so `كبيرة` does not match `بيرة` and `أقمار` does not match `قمار`). A hit only sends the page to System 2, which decides; health and religious education about alcohol is allowed there (measured: both education pages open). Cost: ~2 s extra on pages that mention those words. Ambiguous words are left out (Arabic `راهن`, as in `الوضع الراهن`, "status quo"; English `gin`, `singles`, bare `dating`). Tests: `test_values_terms_whole_words_only`. Test: `test_values_terms_route_to_system2_even_when_judges_say_safe`.
+**ADR-28 ✅ (provisional, to revisit) Values words route to System 2.** Measured on 5 Dec 2026: with the page title in the text, both judges label a cocktail-recipe page *safe*, and judge 2 with the values categories added to its taxonomy (ADR-09) still picks only its own categories; a values-only judge 2 call catches gambling, dating and immodest pages but still passes the cocktail page. So `values.yaml: route_to_system2_terms` lists alcohol, gambling and dating words in English and Arabic, matched as whole words (Arabic allows the clitic prefixes ال/و/ب/ف/ل/لل and suffixes ات/ية/يات/ه/ها, so `كبيرة` does not match `بيرة` and `أقمار` does not match `قمار`). A hit only sends the page to System 2, which decides; health and religious education about alcohol is allowed there (measured: both education pages open). Cost: ~2 s extra on pages that mention those words. Ambiguous words are left out (Arabic `راهن`, as in `الوضع الراهن`, "status quo"; English `gin`, `singles`, bare `dating`). Tests: `test_values_terms_whole_words_only`. Test: `test_values_terms_route_to_system2_even_when_judges_say_safe`.
 
 ## Escalation and Digest
 
@@ -124,6 +124,6 @@ A `device_id` in a query or body must belong to the principal, else 404. Tests: 
 | Auth in the same app (HS256 JWT), dashboard as static site | Task 2 | Parent JWT verified with `PARENT_JWT_SECRET` |
 | Age rules, values layer, tips, safe links, help texts, alert templates, test pages | Academic teammate | Clearly marked placeholders |
 | Render free in Frankfurt? Egypt→Render RTT? Heartbeat keeps Render awake? | Measure Sun | — |
-| ADR-28 values-word routing (changes ADR-09's "not a keyword list") | Hany | Built; words only route to System 2, never block |
+| ADR-28 values-word routing (changes ADR-09's "not a keyword list") | Hany | **Approved for now (5 Dec 2026), to revisit**; words only route to System 2, never block |
 | Capacity: ~1 new page/s; 8 concurrent new pages → some fail closed (Qwen4 `--parallel 2`) | Hany | Fine for one family; raise Qwen4 `--parallel` before more families |
 | Qwen3Guard says *Controversial* (not Unsafe) on the Arabic scam text without its title, so break-glass depends on the title being sent | Measure on held-out set | Title is always sent (ADR-10 header) |
