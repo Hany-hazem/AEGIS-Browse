@@ -82,15 +82,23 @@ def main() -> None:
     rows = []
     with httpx.Client(base_url=a.base, timeout=30) as c:
         if a.reset:
-            dev = c.get("/v1/pair/status", headers=headers).json().get("device_id")
+            sys.path.insert(0, str(HERE.parent))
+            from aegis.settings import get_settings  # the local dev device (a demo device) is the one we send as
+            dev = get_settings().dev_device_id
             r = c.post(f"/v1/admin/demo-reset/{dev}", headers={"Authorization": f"Bearer {env('ADMIN_TOKEN')}"})
-            print(f"cache reset: HTTP {r.status_code}")
+            if r.status_code != 200:
+                sys.exit(f"cache reset failed: HTTP {r.status_code} {r.text[:100]}")
+            print("cache reset: OK")
         for p in pages:
             page = {**p["page"], "text_total_chars": len(p["page"].get("main_text", ""))}
             body = {"schema_version": "2.1", "request_id": str(uuid.uuid4()), "page": page}
-            t = time.monotonic()
-            r = c.post("/v1/classify", json=body, headers=headers)
-            ms = (time.monotonic() - t) * 1000
+            for _ in range(3):  # respect the device rate limit (ADR: 20/min) instead of counting 429s as results
+                t = time.monotonic()
+                r = c.post("/v1/classify", json=body, headers=headers)
+                ms = (time.monotonic() - t) * 1000
+                if r.status_code != 429:
+                    break
+                time.sleep(30)
             if r.status_code != 200:
                 print(f"{p['id']:22s} HTTP {r.status_code} {r.text[:100]}")
                 continue

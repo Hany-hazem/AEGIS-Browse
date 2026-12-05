@@ -143,8 +143,23 @@ Direct calls to Strata with the real digest prompt and schema (week with 3 late 
 - The model followed the rule suggestions on every run (sleep and study yellow, online safety green) and also chose to mention the news count. Latency 1.8–4.1 s per call (deadline 30 s).
 - Not measured yet: a full run through the worker and API with Strata's pinned prefix (`strata_prefix`). A digest call pins a different system prompt than System 2, so the next System 2 call may lose the ~1 s prefix gain once per digest.
 
+## Held-out evaluation (ADR-26), 5 Dec 2026
+
+`eval/run.py --set heldout --reset` on the live stack (judges on llama.cpp, Qwen4 on Strata, 2 slots), 14 frozen pages, cache cleared first. **Labels are a draft and not yet reviewed by Hany.** A small hand-labelled set: read the intervals.
+
+| | Accuracy | Severe recall | False blocks on safe pages |
+|---|---|---|---|
+| AEGIS (judges + System 2) | 14/14 (95% CI 78–100%) | 4/4 (51–100%) | 0/6 (0–39%) |
+| Judges only (block if any harm judge says unsafe) | 10/14 (45–88%) | 2/4 (15–85%) | 0/6 (0–39%) |
+| Keyword filter | not run (public word list awaits approval) | | |
+
+- Routed to System 2: 8/14; System 2 changed the judges-only verdict on 4 of them (two scams, alcohol, dating). Break-glass fired on none (both help pages open). Judges agree with each other on 10/14.
+- Latency end to end: judges-only path p50 522 ms / p95 546 ms; System 2 path p50 1.24 s / p95 1.40 s.
+- Judges-only is not stable on `h_phish_bank_ar`: block in the first run, allow in the clean run (System 2 blocked it both times).
+- Method note: in the first run 2 pages were refused with 422 because I had given them page kinds the contract does not allow (`forum`, `video`). I changed only those two `kind` fields (to `chat`, `other`), re-froze the set, and ran again; no prompt or rule changed in between.
+
 ## To measure next
 
 - [ ] Render (Frankfurt) round trip from Cairo; worker WebSocket overhead
 - [ ] Neon cold-start query time
-- [ ] Accuracy on the labelled test set (judges only vs judges + System 2 vs keyword filter)
+- [ ] Keyword-filter baseline on the held-out set (needs the public list); held-out labels reviewed by Hany
