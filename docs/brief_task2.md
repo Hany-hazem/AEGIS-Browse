@@ -57,7 +57,7 @@ flowchart TD
 | Settings | `PUT /v1/settings/{device_id}` | every change shows up in the teen's ledger |
 | Health badge | `GET /v1/health` | small "AI checker online/offline" dot |
 
-Real response examples for each endpoint are in [contracts.md](contracts.md) and sections B4.1–B4.6 of [brief_task1.md](brief_task1.md#b4-interface-contract-with-task-2-agent-api--parent-dashboard). The exact field names are the Pydantic models in [`agent/aegis/contracts.py`](../agent/aegis/contracts.py).
+Real response examples are in [`contracts/examples/`](../contracts/examples/), JSON Schemas in [`contracts/schemas/`](../contracts/schemas/), the full OpenAPI spec in [`contracts/openapi.json`](../contracts/openapi.json); endpoint notes in [contracts.md](contracts.md) and sections B4.1–B4.6 of [brief_task1.md](brief_task1.md#b4-interface-contract-with-task-2-agent-api--parent-dashboard). The exact field names are the Pydantic models in [`agent/aegis/contracts.py`](../agent/aegis/contracts.py).
 
 ## 4. Settings form (maps 1:1 to the API)
 
@@ -109,7 +109,7 @@ Folder: `dashboard/` at the repo root.
    npm create vite@latest dashboard -- --template react
    cd dashboard && npm install && npm run dev
    ```
-3. **Start with fake data.** Copy the JSON examples for stats, digest, ledger and alerts from [brief_task1.md § B4](brief_task1.md#b4-interface-contract-with-task-2-agent-api--parent-dashboard) into `dashboard/src/mock/`. Build the Home and Ledger screens from those files first. You don't need the server to make progress.
+3. **Start with fake data.** Copy the real example responses from [`contracts/examples/`](../contracts/examples/) (`stats.week.json`, `digest.week.template.json`, `ledger.json`, `health.json`) into `dashboard/src/mock/`. They are generated from the server code, so they match the real API. Alerts aren't there yet; use the example in [brief_task1.md § B4.4](brief_task1.md#b44-get-v1alerts-and-get-v1alertsidevidence). Build the Home and Ledger screens from those files first. You don't need the server to make progress.
 4. **Then connect to the real API locally** (ask Hany to help the first time):
    ```bash
    cd agent && uv sync && cp .env.example .env   # Hany gives you dev values
@@ -117,7 +117,7 @@ Folder: `dashboard/` at the repo root.
    # a parent token for the built-in dev family:
    uv run python -c "from aegis.api.auth import mint_parent_jwt; from aegis.settings import get_settings; print(mint_parent_jwt(get_settings().dev_family_id))"
    ```
-   The dev device id is `00000000-0000-4000-8000-0000000000d1`. The dashboard endpoints work without the AI PC; the digest may come back as a template digest.
+   The dev device id is `00000000-0000-4000-8000-0000000000d1`. `uv run python -m mocks.fake_dashboard --regenerate` prints what your dashboard should show, so you can compare. The dashboard endpoints work without the AI PC; the digest may come back as a template digest.
 5. **Avoid CORS errors in development** with Vite's proxy (`vite.config.js`):
    ```js
    export default { server: { proxy: { '/v1': 'http://127.0.0.1:8200' } } }

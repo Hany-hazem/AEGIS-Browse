@@ -43,7 +43,7 @@ flowchart LR
 
 | From → To | What passes | Where it is written down |
 |---|---|---|
-| T4 → T1 | page checks (`/v1/classify`), daily counts (`/v1/reports/daily`), vault release | [contracts.md](contracts.md), `agent/aegis/contracts.py` |
+| T4 → T1 | page checks (`/v1/classify`), daily counts (`/v1/reports/daily`), vault release | [contracts.md](contracts.md), [`contracts/examples/`](../contracts/examples/) |
 | T1 → T4 | verdict, label, keys for texts and links, device config | same |
 | T3 ↔ T4 | UI asks the extension's background to do things (get ledger, show blocked page) | [brief_task4.md § messages](brief_task4.md#5-messages-between-the-ui-t3-and-the-background-t4) |
 | T2 → T1 | parent JWT, pairing confirm, settings | [brief_task2.md](brief_task2.md), [contracts.md](contracts.md) |

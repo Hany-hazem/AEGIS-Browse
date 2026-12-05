@@ -101,7 +101,7 @@ Declare the sidebar in `manifest.json` with `sidebar_action` (Firefox only, whic
 1. **Install:** Git, Node.js LTS, Firefox, VS Code. Clone the repo, branch `git switch -c task3/ui`.
 2. **Design first, in plain files:** make `extension/ui/blocked.html`, `help.html`, `cant-check.html` as normal HTML pages and open them directly in Firefox. Use fake values in the URL (`blocked.html?reason=scam_pattern&links=scam`). No server needed.
 3. **Arabic:** add the RTL version of each page and check it looks right.
-4. **Sidebar with fake data:** build `ui/sidebar.html` from a JSON file copied from the ledger example. Load the extension with `web-ext run` (or `about:debugging` → "Load Temporary Add-on") to see it in the sidebar.
+4. **Sidebar with fake data:** build `ui/sidebar.html` from [`contracts/examples/ledger.json`](../contracts/examples/ledger.json) (a real server response). Load the extension with `web-ext run` (or `about:debugging` → "Load Temporary Add-on") to see it in the sidebar.
 5. **Then wire messages:** replace the fake JSON with `browser.runtime.sendMessage({type: "ledger.get"})` once Task 4's background answers it. Until then, a tiny fake background that returns the example JSON lets you keep going.
 6. Commit, push, open a draft PR.
 
