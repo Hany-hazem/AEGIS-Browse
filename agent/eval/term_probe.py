@@ -100,7 +100,7 @@ async def probe(c: httpx.AsyncClient, t: dict, sem_j: asyncio.Semaphore, sem_s: 
     js, inj = evaluator.parse_judges({"judges": [j1, j2], "injection": {"model": "none", "flagged": False, "score": 0}})
     body = {"messages": evaluator.system2_messages(pr, 0, 0), "temperature": 0, "max_tokens": 120,
             "response_format": {"type": "json_schema", "json_schema": {"name": "out", "schema": router.SYSTEM2_SCHEMA}},
-            "chat_template_kwargs": {"enable_thinking": False}, "cache_prompt": True, "strata_prefix": {"messages": 1}}
+            "chat_template_kwargs": {"enable_thinking": False}, "strata_prefix": {"messages": 1}}  # no cache_prompt: every term is a new prompt; caching them only grows host RAM
     s2, err = None, None
     async with sem_s:
         t1 = time.monotonic()
@@ -140,7 +140,7 @@ async def run(terms: list[dict], out: Path) -> None:
     print(f"{len(done)} done, {len(todo)} to go", flush=True)
     key = env_file("STRATA_API_KEY")
     sem_j, sem_s = asyncio.Semaphore(2), asyncio.Semaphore(2)  # judges --parallel 2; Strata 2 slots
-    t0, n = time.monotonic(), 0
+    t0, n, fails = time.monotonic(), 0, 0
     q: asyncio.Queue = asyncio.Queue()
     for t in todo:
         q.put_nowait(t)
@@ -148,7 +148,7 @@ async def run(terms: list[dict], out: Path) -> None:
     async with httpx.AsyncClient(limits=limits) as c:
         with out.open("a", encoding="utf-8") as f:
             async def worker() -> None:  # a pool, so the judge and System 2 stages overlap across terms
-                nonlocal n
+                nonlocal n, fails
                 while not q.empty():
                     t = q.get_nowait()
                     try:
@@ -156,13 +156,21 @@ async def run(terms: list[dict], out: Path) -> None:
                     except Exception as e:  # noqa: BLE001  (one bad term must not stop the run)
                         print(f"skip {t['lang']} term: {type(e).__name__}", flush=True)
                         continue
+                    if res["s2"] is None or "error" in (res["j1"]["label"], res["j2"]["label"]):
+                        fails += 1  # a model is down: record nothing, so a resume retries this term
+                        if fails >= 20:
+                            print("20 model failures in a row: models down, stopping", flush=True)
+                            while not q.empty():
+                                q.get_nowait()
+                        continue
+                    fails = 0
                     f.write(json.dumps(res, ensure_ascii=False) + "\n")
                     f.flush()
                     n += 1
                     if n % 250 == 0:
                         rate = n / (time.monotonic() - t0)
                         print(f"{n}/{len(todo)}  {rate:.2f} terms/s  eta {(len(todo) - n) / rate / 60:.0f} min", flush=True)
-            await asyncio.gather(*(worker() for _ in range(6)))
+            await asyncio.gather(*(worker() for _ in range(4)))
 
 
 def main() -> None:
