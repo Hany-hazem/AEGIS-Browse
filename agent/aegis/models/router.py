@@ -39,9 +39,11 @@ SYSTEM2_SCHEMA: dict[str, Any] = {
 
 
 async def judge_bundle(payload: dict[str, Any], *, deadline_s: float) -> dict[str, Any]:
-    """Both harm judges + injection detector as ONE worker job (ADR-07). Raises WorkerUnavailable."""
-    return await registry.run("judge_bundle", payload, deadline_s=min(deadline_s, TIMEOUTS["judge_bundle"]),
-                              needs=JUDGE_NAMES)
+    """Both harm judges + injection detector as ONE worker job (ADR-07). Raises WorkerUnavailable.
+    Needs only one judge up: the worker labels a down judge "error", which ADR-09 rule 1 sends to System 2."""
+    if not any(registry.model_up(n) for n in JUDGE_NAMES):
+        raise WorkerUnavailable("no judge up")
+    return await registry.run("judge_bundle", payload, deadline_s=min(deadline_s, TIMEOUTS["judge_bundle"]))
 
 
 async def system2(messages: list[dict], *, deadline_s: float, allow_fallback: bool) -> tuple[dict[str, Any], str]:

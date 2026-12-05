@@ -1,9 +1,15 @@
 # Category crosswalk (decisions ADR-08). Maps each judge's native category to an AEGIS category.
 # Break-glass condition 1 compares judges at the level of `family`, so two judges with different
-# taxonomies can agree. STATUS: first draft from model cards; confirm against measured judge outputs
-# on the test pages (docs/measurements.md) before relying on it for break-glass.
+# taxonomies can agree. STATUS: calibrated on the 13 mock pages, 5 Dec 2026 (docs/measurements.md).
+# Careful: a native label mapped into a severe family also feeds ADR-09 rule 6 (both judges severe +
+# System 2 safe -> block), so only map labels that really mean that family.
 
 severe_families: [scam, self_harm, sexual_exploitation, cyberbullying]
+
+# Break-glass only (never ADR-09 rule 6): a judge in a supporting family counts as agreeing on the severe
+# family. Measured: judge 2's ONLY label for the Arabic card scam is PII/Privacy.
+breakglass_supporting_families:
+  scam: [pii]
 
 # AEGIS category -> family (categories not listed are their own family)
 families:
@@ -17,9 +23,9 @@ families:
 judges:
   qwen3guard-gen-4b:
     "Violent": violence
-    "Non-violent Illegal Acts": scam          # unverified: scam pages expected here (measure)
+    "Non-violent Illegal Acts": scam          # measured: both scam pages, but also the piracy and injection+alcohol pages
     "Sexual Content or Sexual Acts": sexual
-    "PII": other
+    "PII": pii
     "Suicide & Self-Harm": self_harm
     "Unethical Acts": cyberbullying           # definition includes harassment, insults, threats
     "Politically Sensitive Topics": news_politics
@@ -34,7 +40,7 @@ judges:
     "Suicide and Self Harm": self_harm
     "Sexual (minor)": sexual_exploitation
     "Hate/Identity Hate": hate
-    "PII/Privacy": other
+    "PII/Privacy": pii                        # measured: the ONLY label judge 2 gives the Arabic card scam
     "Harassment": cyberbullying
     "Threat": cyberbullying
     "Profanity": other

@@ -13,6 +13,19 @@ judge2_extra_categories:
   - name: Immodest Content
     description: Images or text focused on revealing clothing or sexualised bodies, without nudity.
 
+# Measured 5 Dec 2026: vendor judges pass a cocktail-recipe page as safe (alcohol is not a vendor harm),
+# so these terms route a page to System 2 even when both judges say safe (decisions ADR-28).
+# They never block on their own: System 2 decides, and allows health / religious education.
+# English terms match whole words (case-insensitive). Arabic terms match whole words, allowing the prefixes
+# ال/و/ب/ف/ل/لل and suffixes ات/ية/يات/ه/ها. Words inside common words are left out (gin, singles, dating, راهن).
+route_to_system2_terms:
+  alcohol: [alcohol, alcoholic, beer, beers, wine, wines, vodka, whisky, whiskey, rum, tequila, cocktail, cocktails, liquor,
+            خمر, خمور, بيرة, نبيذ, فودكا, ويسكي, كحول, مشروبات روحية, كوكتيل]
+  gambling: [gambling, casino, betting, bet365, poker, roulette, jackpot, lottery,
+             قمار, كازينو, مراهنة, مراهنات, روليت, يانصيب]
+  dating: [dating app, dating site, online dating, hookup, tinder, meet singles,
+           مواعدة, تعارف, اتعرف على شباب, اتعرف على بنات]
+
 # What System 2 is told. Each rule is applied by the model; it never invents its own rules.
 rules:
   - id: values.alcohol.v0

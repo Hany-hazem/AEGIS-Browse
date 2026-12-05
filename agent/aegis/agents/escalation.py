@@ -31,7 +31,8 @@ def trigger(core: dict[str, Any], repeat_visit_count: int, card_filled: bool) ->
             or core.get("severity") != "severe" or core.get("verdict") != "block":
         return None
     judges = core.get("judges") or []
-    if len(judges) < 2 or not all(j["label"] == "unsafe" and fam in j.get("families", []) for j in judges):
+    agree = policy.breakglass_families(fam)
+    if len(judges) < 2 or not all(j["label"] == "unsafe" and agree & set(j.get("families", [])) for j in judges):
         return None
     if repeat_visit_count >= REPEAT_MIN:
         rule = "repeat_visit"

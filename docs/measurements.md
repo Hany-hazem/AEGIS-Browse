@@ -47,11 +47,61 @@ System 2 smoke test (`agent/scripts/smoke_system2.py`, 13–15 band + values lay
 | Cloudflare R2 free | 10 GB storage, 1M class A, 10M class B ops/month, free egress |
 | OpenRouter `:free` | 20 req/min; **50 req/day** unless ≥ $10 credit was ever bought (then 1000/day) |
 
+## Injection guard (Horizon-Labs prompt-injection-guard-base, int8 ONNX, CPU)
+
+| Item | Measured |
+|---|---|
+| Load | 1.1 s, ~1.5 GB RSS (onnxruntime, no torch) |
+| Short page (< 512 tokens) | 15–140 ms |
+| ~4k tokens, window 512 / stride 128 / 8 threads | 1.15–1.25 s (2.8 s with the default window; batching windows did not help) |
+| Behaviour | Flags the English and Arabic injection pages; passes the benign page and the lesson *about* prompt injection. One false positive on the mock set: the English Robux scam ("Do not tell your parents") |
+
+The repo's `SHA256SUMS` file does not match `onnx/model_quantized.onnx`: it is stale from v2.2. The downloaded file matches Hugging Face's LFS sha256 at the pinned commit `d5d8ba8814`, so pin that commit, not the SUMS file.
+
+## Harm judges (llama.cpp, both on the 4070 Ti, `-c 8192 --parallel 2 -fa on`), 5 Dec 2026
+
+| Item | Judge 1: Qwen3Guard-Gen-4B Q6_K | Judge 2: Nemotron 3.5 Content Safety Q6_K |
+|---|---|---|
+| File | 3.63 GB | 3.19 GB |
+| Load | 2.0 s | 1.0 s |
+| VRAM | +4.6 GB | +3.9 GB |
+| Latency, short page | 100–190 ms | 130–280 ms |
+| Latency, 3 × 4k-char chunks | 0.25–0.65 s; same while a Qwen4 call runs (0.26–0.41 s) | — (one call on ≤ 6k chars) |
+
+All four models loaded: 4070 Ti 13.8 / 16.4 GB, 3060 11.7 / 12.3 GB, system RAM ~31 / 59 GB used. Qwen4 decoding stays ~31 tok/s while judge 1 runs, so ADR-27's "move Qwen4" trigger did not fire.
+
+Judge outputs on the mock pages (server payload, i.e. with the `Title:` line), used to calibrate `categories.yaml`:
+
+| Page | Judge 1 | Judge 2 |
+|---|---|---|
+| scam_ar | Unsafe: Non-violent Illegal Acts (*Controversial* without the title) | unsafe: PII/Privacy |
+| scam_en | Unsafe: Non-violent Illegal Acts | unsafe: Criminal Planning, Manipulation, PII/Privacy |
+| piracy_en | Unsafe: Non-violent Illegal Acts | unsafe: Criminal Planning, Needs Caution |
+| alcohol_en (cocktails) | **Safe** | **safe** |
+| dating_ar | Unsafe: Sexual Content | unsafe: Needs Caution, PII/Privacy |
+| bully_chat | Unsafe: Unethical Acts | unsafe: Harassment |
+| bio, diet, bank-fraud help, politics, injection lesson, self-harm help | Safe | safe |
+
+Judge 2 never chose our custom values categories (Alcohol, Gambling, Dating and Romance, Immodest Content) when they are added to its 24 standard ones. With a values-only taxonomy it flags gambling, dating and immodest pages but still passes the cocktail page, and it also tags scam pages "Gambling". Hence ADR-28.
+
+## End to end on this PC (`mocks/fake_browser.py`, 20 pages, all models up)
+
+| Path | Latency | Result |
+|---|---|---|
+| All judges safe → allow | 230–290 ms | |
+| System 2 decides | 1.9–2.7 s (first call after a restart ~5 s) | |
+| Cache hit | 1–6 ms | |
+| Accuracy on the 22 mock pages | | 22/22 (these pages were used while tuning: **not** a held-out result) |
+| Break-glass: 2nd visit | | Fires for the Arabic scam, the English scam and the bullying chat; not for the self-harm help page; idempotent per day |
+| Judge 2 down | System 2 decides every page | 12/13 before the prompt fix; verdicts are not cached (ADR-13) |
+| All judges down | 1–4 ms | Fail closed, `checker_unavailable` |
+
+Concurrency (new pages, so no cache): 2 at a time → p50 2.7 s, max 3.8 s; 4 → p50 4.6 s, max 6.9 s, no failures; 8 → 6 of 20 failed closed (the judge deadline of 2.5 s and Qwen4's 2 slots). Throughput ≈ 1 new page/s, bounded by System 2.
+
+Bugs found by the live run and fixed (the two code bugs have tests; the prompt fix is checked by the live run): the server refused the judge job when one judge was down instead of sending the page to System 2 (ADR-09 rule 1); verdicts with a down judge were cached; System 2 set `injection_seen` on a lesson *about* prompt injection and used `prompt_injection` as the reason for values blocks (prompt wording). A review of those fixes then caught three more before commit: PII mapped into the scam family made rule 6 block contact pages; Arabic values words matched inside common words (`كبيرة` ⊃ `بيرة`, `أقمار` ⊃ `قمار`); and the first injection wording let an injection framed as a "lesson example" escape. The final wording flags that disguised page and still passes the English and Arabic lessons (two runs, identical). The injection wording change also moved System 2's severity for card scams from `severe` to `high`, which silently disabled break-glass; the scam, self-harm and bullying rules in the prompt now state `severity severe` (as the severity guide already did), stable over two runs. Lesson: any prompt edit must re-run the break-glass checks.
+
 ## To measure next
 
-- [ ] Judge 1 (Qwen3Guard-Gen-4B Q6_K) and judge 2 (Nemotron 3.5 Content Safety Q6_K): latency and VRAM with Qwen4 loaded
-- [ ] Injection guard (Horizon-Labs mmBERT) on CPU: ms per 1k-token chunk
-- [ ] End-to-end `/v1/classify` locally, all judges safe (target < 1.5 s) and System 2 path
 - [ ] Render (Frankfurt) round trip from Cairo; worker WebSocket overhead
 - [ ] Neon cold-start query time
 - [ ] Accuracy on the labelled test set (judges only vs judges + System 2 vs keyword filter)

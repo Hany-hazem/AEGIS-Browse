@@ -66,3 +66,22 @@ async def test_registry_job_roundtrip_and_drop():
     task.cancel()  # socket drops -> pending job fails at once
     with pytest.raises(WorkerUnavailable):
         await pending
+
+
+async def test_judge_bundle_runs_with_one_judge_down(monkeypatch):
+    """ADR-09 rule 1: a down judge is 'error' (not safe) and goes to System 2; only all-judges-down fails closed."""
+    from aegis.models import router
+    from aegis.models.registry import WorkerUnavailable
+    sent = []
+
+    async def run(task, payload, *, deadline_s, needs=()):
+        sent.append(task)
+        return {"judges": []}
+
+    monkeypatch.setattr(router.registry, "run", run)
+    monkeypatch.setattr(router.registry, "model_up", lambda n: n == router.JUDGE_NAMES[0])
+    assert await router.judge_bundle({}, deadline_s=2) == {"judges": []}
+    monkeypatch.setattr(router.registry, "model_up", lambda n: False)
+    with pytest.raises(WorkerUnavailable):
+        await router.judge_bundle({}, deadline_s=2)
+    assert sent == ["judge_bundle"]

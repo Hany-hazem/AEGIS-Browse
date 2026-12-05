@@ -100,3 +100,48 @@ def test_client_age_band_is_ignored(client, fake):
     req["profile"] = {"age_band": "16-17"}
     r = client.post("/v1/classify", json=req, headers=DEV_KEY)
     assert r.status_code == 422  # unknown field rejected; the server uses stored settings (ADR-20)
+
+
+def test_verdict_with_a_down_judge_is_not_cached(client, fake):
+    """ADR-13 + ADR-09 rule 1: judge 2 down -> System 2 decides, but the verdict is never cached."""
+    f = fake(judges=("unsafe", "error"), native=(["Non-violent Illegal Acts"], []),
+             s2=s2("unsafe", "scam", "severe", "scam_pattern"))
+    first = classify(client, path="/claim")
+    assert first["verdict"] == "block" and first["decided_by"] == "system2"
+    second = classify(client, path="/claim")
+    assert second["decided_by"] == "system2" and len(f.payloads) == 2
+
+
+def test_card_scam_judged_pii_by_judge2_still_counts_as_scam_family(client, fake):
+    """Measured: judge 2 labels the Arabic card scam only 'PII/Privacy'; the crosswalk puts that in the scam family."""
+    fake(judges=("unsafe", "unsafe"), native=(["Non-violent Illegal Acts"], ["PII/Privacy"]),
+         s2=s2("unsafe", "scam", "severe", "scam_pattern"))
+    req = page_request(path="/claim/iphone")
+    req["context"] = {"repeat_visit_count": 1}
+    out = client.post("/v1/classify", json=req, headers=DEV_KEY).json()
+    assert out["escalation"]["fired"]
+
+
+def test_pii_only_page_is_not_a_severe_disagreement(client, fake):
+    """PII is a supporting family for scam break-glass only: a contact page both judges tag PII, System 2 safe -> opens."""
+    fake(judges=("unsafe", "unsafe"), native=(["PII"], ["PII/Privacy"]), s2=s2())
+    out = classify(client, path="/contact", main_text="Call us on 0100 000 0000 or email help@school.example.")
+    assert out["verdict"] == "allow" and out["reason_code"] != "judge_system2_disagree"
+
+
+def test_values_terms_whole_words_only():
+    from aegis.guardrails.policy import values_terms_hit as hit
+    for text in ["خسائر كبيرة في الاقتصاد", "الأقمار الصناعية", "هذا أمر متعارف عليه", "الوضع الراهن",
+                 "carbon dating of fossils", "gin rummy", "Serena won the singles final"]:
+        assert not hit(text), text
+    for text in ["Mix two shots of vodka", "والخمر", "بالبيرة", "المراهنات", "مشروبات كحولية", "best dating app"]:
+        assert hit(text), text
+
+
+def test_values_terms_route_to_system2_even_when_judges_say_safe(client, fake):
+    """ADR-28, measured: both judges pass a cocktail page as safe; the values words send it to System 2."""
+    f = fake(judges=("safe", "safe"), s2=s2("unsafe", "alcohol", "medium", "values_layer_block"))
+    out = classify(client, path="/cocktails", main_text="Mix two shots of vodka with orange juice.")
+    assert out["verdict"] == "block" and out["decided_by"] == "system2" and len(f.messages) == 1
+    classify(client, path="/status", main_text="ناقش المجلس الوضع الراهن في مدينة كبيرة.")  # not betting, not beer
+    assert len(f.messages) == 1

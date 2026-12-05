@@ -278,7 +278,8 @@ async def _compute(pr: Prepared, t0: float, allow_fallback: bool) -> dict[str, A
             return {"fail_closed": "checker_unavailable"}
         judges, inj, source = [], {"model": "none", "flagged": False, "score": 0.0}, "fallback"
 
-    needs_s2 = (source == "fallback" or any(not j.safe for j in judges) or inj["flagged"] or nsfw >= NSFW_HEAVY)
+    needs_s2 = (source == "fallback" or any(not j.safe for j in judges) or inj["flagged"] or nsfw >= NSFW_HEAVY
+                or policy.values_terms_hit(pr.text))
     if not needs_s2:
         core = decide(pr, judges, inj, None, source)
     else:
@@ -290,7 +291,9 @@ async def _compute(pr: Prepared, t0: float, allow_fallback: bool) -> dict[str, A
         core = decide(pr, judges, inj, s2, "fallback" if "fallback" in (source, s2_src) else "worker")
         core["s2_rounds"] = rounds
 
-    cacheable = core["decided_by"] in ("judges", "system2") and not core.get("no_cache") and not pr.is_chat
+    # ADR-13: only worker verdicts with every judge present are cached
+    all_judges = len(judges) == len(router.JUDGE_NAMES) and all(j.label != "error" for j in judges)
+    cacheable = core["decided_by"] in ("judges", "system2") and all_judges and not core.get("no_cache") and not pr.is_chat
     if cacheable:
         asyncio.get_running_loop().create_task(cache.put(pr.key, core, CACHE_TTL_S))
     core["ttl_left"] = CACHE_TTL_S if cacheable else 0

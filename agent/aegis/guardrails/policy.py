@@ -5,6 +5,7 @@ verdict cache (ADR-13)."""
 from __future__ import annotations
 
 import hashlib
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -64,5 +65,31 @@ def is_severe_family(fam: str) -> bool:
     return fam in load("categories.yaml")["severe_families"]
 
 
+def breakglass_families(fam: str) -> set[str]:
+    """The severe family plus families that count as agreeing with it for break-glass only."""
+    return {fam, *load("categories.yaml").get("breakglass_supporting_families", {}).get(fam, [])}
+
+
 def judge2_taxonomy_extra() -> list[dict[str, str]]:
     return load("values.yaml")["judge2_extra_categories"]
+
+
+_AR = "\u0600-\u06FF"
+_AR_PREFIX = "(?:وال|بال|فال|كال|لل|ال|و|ب|ف|ل)?"
+_AR_SUFFIX = "(?:ات|ية|يات|ه|ها)?"
+
+
+@lru_cache(maxsize=1)
+def _values_terms_re() -> re.Pattern[str]:
+    terms = [t for ts in load("values.yaml").get("route_to_system2_terms", {}).values() for t in ts]
+    latin = [re.escape(t) for t in terms if t.isascii()]
+    arabic = [re.escape(t) for t in terms if not t.isascii()]
+    parts = [rf"\b(?:{'|'.join(latin)})\b"] if latin else []
+    if arabic:  # whole Arabic word, allowing clitics: كبيرة must not match بيرة, أقمار must not match قمار
+        parts.append(f"(?<![{_AR}]){_AR_PREFIX}(?:{'|'.join(arabic)}){_AR_SUFFIX}(?![{_AR}])")
+    return re.compile("|".join(parts) or r"(?!x)x", re.IGNORECASE)
+
+
+def values_terms_hit(text: str) -> bool:
+    """ADR-28: values-layer words route a page to System 2 (never a block by themselves)."""
+    return bool(_values_terms_re().search(text))
