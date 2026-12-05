@@ -39,7 +39,7 @@ flowchart TD
   HOME --> ST[Stats<br/>charts, numbers only]
   HOME --> LED[Ledger<br/>same text the teen sees + teen notes]
   HOME --> AL[Alerts<br/>break-glass only]
-  AL --> EV[Evidence<br/>'page text (untrusted)']
+  AL --> EV["Evidence<br/>'page text (untrusted)'"]
   HOME --> SET[Settings]
 ```
 
