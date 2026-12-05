@@ -1,10 +1,15 @@
 #!/usr/bin/env bash
-# Starts the three llama.cpp servers on the AI PC (localhost only, request logging minimal).
-# Paths/ports come from env so another machine is a config change. See docs/runbook.md.
+# Starts the AI PC's model servers (localhost only). See docs/runbook.md and ADR-29.
+#   System 1 judges: llama.cpp on the RTX 3060 (ports 8182, 8183).
+#   System 2 / Digest: Qwen4-35B-A3B on Strata, alone on the RTX 4070 Ti (port 8181), 256K context,
+#   2 slots, shared with the owner's own local agent. QWEN4_BACKEND=llamacpp falls back to llama.cpp.
+# Paths/ports come from env so another machine is a config change.
 set -euo pipefail
 
 LLAMA_SERVER="${LLAMA_SERVER:-$HOME/projects/llama.cpp/build/bin/llama-server}"
+STRATA_DIR="${STRATA_DIR:-$HOME/ai-models/Strata-new/terminal}"
 MODELS="${AEGIS_MODELS_DIR:-/run/media/hani/data/ai-models}"
+QWEN4_DIR="$MODELS/qwen4-35b-a3b/UD-Q5_K_XL"
 LOGS="${AEGIS_LOG_DIR:-/tmp/aegis-models}"
 mkdir -p "$LOGS"
 
@@ -18,17 +23,30 @@ start() {  # name port args...
   echo "$name starting on :$port (log $LOGS/$name.log)"
 }
 
-# System 2 / Digest / Escalation: Qwen4-35B-A3B. Experts of 24 of 41 layers stay in RAM (measured fit).
-start qwen4 "${QWEN4_PORT:-8181}" \
-  -m "$MODELS/qwen4-35b-a3b/UD-Q5_K_XL/Qwen4-35B-A3B-UD-Q5_K_XL-00001-of-00002.gguf" \
-  -ngl 999 --n-cpu-moe "${QWEN4_N_CPU_MOE:-24}" -ts "${QWEN4_TS:-9,12}" -c 16384 --parallel 2
-
-# Harm judge 1 (Alibaba) and harm judge 2 (NVIDIA, Gemma base): both pinned to the 4070 Ti.
+# Harm judges (Alibaba, NVIDIA) on the RTX 3060. llama.cpp numbers cards fastest first: CUDA1 = 3060.
+JUDGE_DEV="${JUDGE_DEV:-CUDA1}"
 start judge1 "${JUDGE1_PORT:-8182}" -m "$MODELS/guards/gguf/Qwen3Guard-Gen-4B.Q6_K.gguf" \
-  -dev CUDA0 -ngl 999 -c 8192 --parallel 2
+  -dev "$JUDGE_DEV" -ngl 999 -c 8192 --parallel 2
 start judge2 "${JUDGE2_PORT:-8183}" -m "$MODELS/guards/gguf/Nemotron-3.5-Content-Safety.Q6_K.gguf" \
-  -dev CUDA0 -ngl 999 -c 8192 --parallel 2
-
-for p in "${QWEN4_PORT:-8181}" "${JUDGE1_PORT:-8182}" "${JUDGE2_PORT:-8183}"; do
+  -dev "$JUDGE_DEV" -ngl 999 -c 8192 --parallel 2
+for p in "${JUDGE1_PORT:-8182}" "${JUDGE2_PORT:-8183}"; do
   until curl -sf "http://127.0.0.1:$p/health" >/dev/null; do sleep 1; done; echo ":$p ready"
 done
+
+QWEN4_PORT="${QWEN4_PORT:-8181}"
+if curl -sf "http://127.0.0.1:$QWEN4_PORT/health" >/dev/null; then
+  echo "qwen4 already up on :$QWEN4_PORT"
+elif [ "${QWEN4_BACKEND:-strata}" = strata ]; then
+  # Strata's launcher numbers cards like nvidia-smi: --gpu 0 = 4070 Ti. Sharing that card with the judges
+  # cut long-prompt reading from ~3,800 to ~240 tok/s, so it gets the card alone (measured, ADR-29).
+  # 512K does not fit next to the desktop's VRAM use; 256K does. --no-tui returns once it serves.
+  (cd "$STRATA_DIR" && .venv/bin/python strata.py launch \
+    --model-path "$QWEN4_DIR" --model ud-q5_k_xl --family qwen4-35b-a3b \
+    --context "${QWEN4_CONTEXT:-256k}" --vision off --tune skip --gpu "${STRATA_GPU:-0}" --parallel 2 \
+    --access local --port "$QWEN4_PORT" --no-tui)
+else
+  # Old layout: llama.cpp, experts of 24 of 41 layers in RAM, split over both cards.
+  start qwen4 "$QWEN4_PORT" -m "$QWEN4_DIR/Qwen4-35B-A3B-UD-Q5_K_XL-00001-of-00002.gguf" \
+    -ngl 999 --n-cpu-moe "${QWEN4_N_CPU_MOE:-24}" -ts "${QWEN4_TS:-9,12}" -c 16384 --parallel 2
+fi
+until curl -sf "http://127.0.0.1:$QWEN4_PORT/health" >/dev/null; do sleep 1; done; echo ":$QWEN4_PORT ready"

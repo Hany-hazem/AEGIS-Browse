@@ -3,7 +3,7 @@
 ## Local stack on the AI PC (everything on one machine)
 
 ```
-browser mock ──HTTP──▶ Agent API :8200 ◀──WS── worker ──HTTP──▶ llama-server :8181 (Qwen4)
+browser mock ──HTTP──▶ Agent API :8200 ◀──WS── worker ──HTTP──▶ Strata :8181 (Qwen4) + llama-server :8182/:8183 (judges)
                         (SQLite)                    │            :8182 (judge 1)
                                                     │            :8183 (judge 2)
                                                     └─ injection guard (ONNX, CPU)
@@ -23,7 +23,7 @@ cp .env.example .env              # then fill in secrets
 agent/scripts/run_models.sh
 ```
 
-It starts three `llama-server` processes from `~/projects/llama.cpp` (commit `1579b02`, the first build that loads Qwen4), bound to `127.0.0.1`, and waits until each `/health` is OK. Model paths and ports come from env (`AEGIS_MODELS_DIR`, `QWEN4_PORT`, …). Logs: `/tmp/aegis-models/*.log` (warnings only, no prompts).
+It starts the two judges as `llama-server` processes from `~/projects/llama.cpp` (commit `1579b02`) on the RTX 3060, then Qwen4 with **Strata** (`~/ai-models/Strata-new`, v0.2.28, engine 0.1.74) alone on the RTX 4070 Ti at 256K context with 2 slots (ADR-29). All bind to `127.0.0.1` and the script waits until each `/health` is OK. Strata: stop with `strata launch --stop`, status `strata launch --status`, engine log `~/.local/state/strata/launch/ud-q5_k_xl-256k.engine.log`. `QWEN4_BACKEND=llamacpp` starts the old llama.cpp Qwen4 instead. Strata needs `jsonschema` in its venv to check `json_schema` answers (`~/ai-models/Strata-new/terminal/.venv/bin/python -m pip install jsonschema`). Model paths and ports come from env (`AEGIS_MODELS_DIR`, `QWEN4_PORT`, …). Logs: `/tmp/aegis-models/*.log` (warnings only, no prompts).
 
 Measured: Qwen4 loads in ~18 s and takes ~13 GB of VRAM with `--n-cpu-moe 24 -ts 9,12`.
 
@@ -48,7 +48,7 @@ uv run pytest
 
 | Port | What |
 |---|---|
-| 8181 | Qwen4-35B-A3B (System 2, Digest) |
+| 8181 | Qwen4-35B-A3B on Strata (System 2, Digest; also the owner's local agent) |
 | 8182 | Judge 1 Qwen3Guard-Gen-4B |
 | 8183 | Judge 2 Nemotron 3.5 Content Safety |
 | 8200 | Agent API (local dev only) |
@@ -67,6 +67,8 @@ Ports 8000, 8010, 8080, 8090 and 11434 are already used by other software on thi
 
 | Symptom | Cause / fix |
 |---|---|
+| Strata: "too little free VRAM for the prompt path" | Another program holds the 4070 Ti, or the context is too big: 512K does not fit next to the desktop; use 256K (`QWEN4_CONTEXT`) |
+| Strata slow (~240 tok/s on long prompts) | The judges or another model share its card. Judges belong on the 3060 (`JUDGE_DEV=CUDA1`) |
 | `unknown pre-tokenizer type: 'qwen4'` | Wrong llama.cpp (LM Studio's is too old). Use `~/projects/llama.cpp/build/bin/llama-server` |
 | HTTP 500 "Conflicting thinking settings" | Sent `reasoning_effort` without `enable_thinking:false` (llama.cpp #33743). The worker always sends `chat_template_kwargs: {enable_thinking: false}` |
 | Every page blocked "can't check" | Worker offline and fallback off. Check `/v1/health`, then the worker log and `run_models.sh` |

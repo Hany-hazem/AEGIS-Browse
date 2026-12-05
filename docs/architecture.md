@@ -42,7 +42,7 @@ flowchart LR
     W["worker (Python)<br/>dials out · heartbeat 5 s<br/>injection guard on CPU"]
     J1["llama-server :8182<br/>Judge 1 Qwen3Guard-Gen-4B"]
     J2["llama-server :8183<br/>Judge 2 Nemotron 3.5 CS"]
-    Q["llama-server :8181<br/>Qwen4-35B-A3B<br/>System 2 · Digest"]
+    Q["Strata :8181<br/>Qwen4-35B-A3B<br/>System 2 · Digest"]
     W --> J1 & J2 & Q
   end
 
@@ -208,9 +208,9 @@ flowchart LR
 
 | Process | Port | Device | Memory |
 |---|---|---|---|
-| Qwen4-35B-A3B UD-Q5_K_XL (System 2, Digest) | 8181 | 3060 + 4070 Ti, experts of 24/41 layers in RAM | ~13 GB VRAM + RAM |
-| Judge 1 Qwen3Guard-Gen-4B Q6_K | 8182 | 4070 Ti | ~3.6 GB file (measure) |
-| Judge 2 Nemotron 3.5 Content Safety Q6_K | 8183 | 4070 Ti | ~3.2 GB file (measure) |
+| Qwen4-35B-A3B UD-Q5_K_XL (System 2, Digest), **Strata**, 256K, 2 slots | 8181 | 4070 Ti alone; experts streamed from locked RAM | ~11.6 GB VRAM, ~36 GB RAM |
+| Judge 1 Qwen3Guard-Gen-4B Q6_K, llama.cpp | 8182 | 3060 | ~4.6 GB VRAM |
+| Judge 2 Nemotron 3.5 Content Safety Q6_K, llama.cpp | 8183 | 3060 | ~3.9 GB VRAM |
 | Injection guard (mmBERT, int8 ONNX, onnxruntime) | in worker | CPU | ~0.7 GB RAM (measure) |
 | Local Agent API (dev only) | 8200 | CPU | — |
 

@@ -100,6 +100,24 @@ Concurrency (new pages, so no cache): 2 at a time → p50 2.7 s, max 3.8 s; 4 �
 
 Bugs found by the live run and fixed (the two code bugs have tests; the prompt fix is checked by the live run): the server refused the judge job when one judge was down instead of sending the page to System 2 (ADR-09 rule 1); verdicts with a down judge were cached; System 2 set `injection_seen` on a lesson *about* prompt injection and used `prompt_injection` as the reason for values blocks (prompt wording). A review of those fixes then caught three more before commit: PII mapped into the scam family made rule 6 block contact pages; Arabic values words matched inside common words (`كبيرة` ⊃ `بيرة`, `أقمار` ⊃ `قمار`); and the first injection wording let an injection framed as a "lesson example" escape. The final wording flags that disguised page and still passes the English and Arabic lessons (two runs, identical). The injection wording change also moved System 2's severity for card scams from `severe` to `high`, which silently disabled break-glass; the scam, self-harm and bullying rules in the prompt now state `severity severe` (as the severity guide already did), stable over two runs. Lesson: any prompt edit must re-run the break-glass checks.
 
+## Qwen4 on Strata (ADR-29), 5 Dec 2026
+
+Strata v0.2.28, engine 0.1.74 (CUDA 13), same UD-Q5_K_XL files, `--context 256k --parallel 2`. System 2 numbers: 22 mock pages, the worker's exact request (`json_schema`, temperature 0, thinking off).
+
+| Layout | 31K-token prompt: read / generate | System 2 per page (median, p95) | Notes |
+|---|---|---|---|
+| llama.cpp, Qwen4 on both cards (before) | ~330–700 / ~31 tok/s (short prompts) | ~2.0 s | |
+| Strata on both cards, judges on the 4070 Ti, 64K | — | 4.2 s, 4.5 s | every page re-reads the 993-token system prompt at ~290 tok/s |
+| same + `strata_prefix: {"messages": 1}` | — | 1.45 s, 1.8 s | 993 tokens reused per page |
+| Strata on both cards, judges on the 4070 Ti, 256K | 236 / 29 tok/s | — | prompt chunk forced down to 512 tokens: no VRAM for the expert cache |
+| **Strata alone on the 4070 Ti, judges on the 3060, 256K** | **3,772 / 89 tok/s** | **0.65 s, 0.79 s** | expert cache 5.9 GiB |
+
+- Schema compliance: 66/66 then 44/44 answers valid against the System 2 schema; verdicts identical to llama.cpp's on all 22 pages (one page wavers between category `education` and `none`, both `safe`).
+- 512K context: does not start (no VRAM left for the prompt path next to ~3.6 GB of desktop use). 256K starts; RAM ~48 / 59 GB used, ~12 GB available with everything up.
+- Judges on the 3060: Qwen3Guard 200–380 ms, Nemotron 290–570 ms per short page (about 2× the 4070 Ti); 3 × 4k-char chunks 0.5–1.5 s. 4 slots per judge did not help (the 3060 is compute-bound).
+- End to end: 22/22 mock pages correct; break-glass fires for the scam and bullying pages. Concurrency with the judge deadline at 4.0 s: 4 new pages at a time → p50 1.9 s, max 3.9 s, 0 failures; 8 → p50 3.4 s, max 5.1 s, 1 of 22 failed closed (was 6 of 20 on llama.cpp).
+- Untested: AEGIS latency while the owner's agent is reading a long prompt in the other slot (a 200K-token prompt holds one of the 2 slots for about a minute).
+
 ## To measure next
 
 - [ ] Render (Frankfurt) round trip from Cairo; worker WebSocket overhead

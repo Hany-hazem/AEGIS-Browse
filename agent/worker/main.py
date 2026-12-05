@@ -108,7 +108,10 @@ class Worker:
         body = {"messages": p["messages"], "temperature": 0, "max_tokens": int(p.get("max_tokens", 160)),
                 "response_format": {"type": "json_schema", "json_schema": {"name": "out", "schema": p["schema"]}},
                 # never send reasoning_effort: llama.cpp #33743 returns HTTP 500 for Qwen4 (ADR-06)
-                "chat_template_kwargs": {"enable_thinking": False}, "cache_prompt": True}
+                "chat_template_kwargs": {"enable_thinking": False}, "cache_prompt": True,
+                # Strata (ADR-29): pin the static system prompt so every page reuses it (~1 s faster per call).
+                # One pinned prefix per Strata engine; llama.cpp ignores the field.
+                "strata_prefix": {"messages": 1}}
         r = await self.http.post(f"{URLS['qwen4-35b-a3b']}/v1/chat/completions", json=body, timeout=timeout)
         r.raise_for_status()
         return json.loads(r.json()["choices"][0]["message"]["content"])

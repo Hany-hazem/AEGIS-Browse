@@ -33,7 +33,7 @@ routing:
   system2: [worker, openrouter]
   digest: [worker, template]
 timeouts_s:
-  judge_bundle: 2.5
+  judge_bundle: 4.0                # measured: judges on the 3060 (ADR-29) need >2.5 s at 8 concurrent pages
   system2: 7.0
   openrouter: 8.0
   digest: 30.0
