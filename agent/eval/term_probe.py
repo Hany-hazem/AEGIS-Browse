@@ -1,0 +1,191 @@
+"""Sends every term of the public keyword lists through System 1 (both harm judges) and System 2 (Qwen4), one term per
+"page", to see how our models read words a keyword filter would block. Results stay local (gitignored).
+    cd agent && uv run python eval/term_probe.py --count          # terms per list, no model calls
+    cd agent && uv run python eval/term_probe.py [--lang ar] [--limit N]   # resumable; appends to results/
+
+System 2 is called for EVERY term (not only when the pipeline would route there) so we see its reading of each word;
+`pipeline` is what AEGIS would really decide (ADR-09 routing + decision). Talks to the model servers directly
+(judges JUDGE1_URL/JUDGE2_URL, Qwen4 LLM_URL with STRATA_API_KEY), like the worker, with the same prompts."""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import csv
+import json
+import os
+import re
+import sys
+import time
+import unicodedata
+import uuid
+from pathlib import Path
+
+import httpx
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+KW, RES = HERE / "keywords", HERE / "results"
+SUICIDE_CONSTRUCTS = ["Passive suicidal ideation", "Active suicidal ideation & suicidal planning",
+                      "Lethal means for suicide", "Direct self-injury", "Suicide exposure", "Other suicidal language",
+                      "Bullying", "Sexual abuse & harassment", "Eating disorders", "Alcohol use", "Other substance use"]
+
+
+def _lines(p: Path) -> list[str]:
+    return [x.strip().lstrip("﻿") for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+def load_terms() -> list[dict]:
+    """Every list as is: (term, lang, source, tag). Same term from several lists is probed once."""
+    rows: list[tuple[str, str, str, str]] = []
+    for lang in ("en", "ar"):
+        rows += [(t, lang, "ldnoobw", "") for t in _lines(KW / "ldnoobw" / f"{lang}.txt")]
+    for r in csv.DictReader(open(KW / "surge" / "profanity_en.csv", encoding="utf-8")):
+        rows.append((r["text"], "en", "surge", f"{r['category_1']}|{r['severity_description']}"))
+    rows += [(t, "en", "zacanger", "") for t in json.loads((KW / "zacanger" / "words.json").read_text())]
+    for f in sorted((KW / "e2guardian").glob("*.txt")):
+        cat = f.stem.split("__")[0]
+        for line in _lines(f):
+            if line.startswith("#") or line.startswith("."):
+                continue
+            parts = re.findall(r"<([^<>]*)>", line)
+            if not parts:
+                continue
+            score = parts[-1] if re.fullmatch(r"-?\d+", parts[-1].strip()) else ""
+            words = [w.strip() for w in (parts[:-1] if score else parts) if w.strip()]
+            if words:  # a combi phrase <a>,<b><score> is probed as "a b"
+                rows.append((" ".join(words), "en", "e2guardian", f"{cat}|{score or 'banned'}"))
+    for f in sorted((KW / "abaron").glob("en.*.txt")):
+        rows += [(t, "en", "abaron", f.stem.split(".")[1]) for t in _lines(f)]
+    rows += [(t, "ar", "mubarak2017", "hashtag" if t.startswith("#") else "word")
+             for t in _lines(KW / "mubarak2017" / "ObsceneWords.txt")]
+    for lang, f in (("ar", "hurtlex_AR.tsv"), ("en", "hurtlex_EN.tsv")):
+        for r in csv.DictReader(open(KW / "hurtlex" / f, encoding="utf-8"), delimiter="\t"):
+            rows.append((r["lemma"], lang, "hurtlex", f"{r['category']}|{r['level']}"))
+    sr = list(csv.reader(open(KW / "suicide_risk" / "lexicon_validated.csv", encoding="utf-8")))
+    for name in SUICIDE_CONSTRUCTS:
+        i = sr[0].index(name)
+        rows += [(r[i], "en", "suicide_risk", name) for r in sr[5:] if i < len(r) and r[i].strip()]
+
+    merged: dict[tuple[str, str], dict] = {}
+    for term, lang, src, tag in rows:
+        t = unicodedata.normalize("NFC", term).strip()
+        if not t:
+            continue
+        lang = "ar" if re.search(r"[؀-ۿ]", t) else "en"  # the script decides (Arabic lists hold some English rows)
+        k = (t.lower(), lang)
+        m = merged.setdefault(k, {"term": t, "lang": lang, "sources": []})
+        m["sources"].append(f"{src}:{tag}" if tag else src)
+    return list(merged.values())
+
+
+async def probe(c: httpx.AsyncClient, t: dict, sem_j: asyncio.Semaphore, sem_s: asyncio.Semaphore, key: str) -> dict:
+    from aegis.agents import evaluator
+    from aegis.contracts import ClassifyRequest
+    from aegis.guardrails import policy
+    from aegis.models import router
+    from worker import judges
+    req = ClassifyRequest.model_validate({"schema_version": "2.1", "request_id": str(uuid.uuid4()), "page": {
+        "domain": "keyword-probe.example", "path": "/", "title": "", "lang": "ar" if t["lang"] == "ar" else "en",
+        "kind": "other", "main_text": t["term"], "text_total_chars": len(t["term"])}})
+    settings = {"age_band": "13-15", "language": "en", "values_strictness": "default", "extra_blocked_categories": []}
+    pr = evaluator.prepare(req, settings)
+    pay = evaluator.judge_payload(pr)
+    async with sem_j:
+        t0 = time.monotonic()  # model time only, not queueing
+        j1, j2 = await asyncio.gather(
+            judges.run_qwen3guard(c, os.environ.get("JUDGE1_URL", "http://127.0.0.1:8182"), pay["j1_chunks"], 30),
+            judges.run_nemotron(c, os.environ.get("JUDGE2_URL", "http://127.0.0.1:8183"), pay["j2_text"],
+                                pay["j2_extra_categories"], 30))
+        jms = round((time.monotonic() - t0) * 1000)
+    js, inj = evaluator.parse_judges({"judges": [j1, j2], "injection": {"model": "none", "flagged": False, "score": 0}})
+    body = {"messages": evaluator.system2_messages(pr, 0, 0), "temperature": 0, "max_tokens": 120,
+            "response_format": {"type": "json_schema", "json_schema": {"name": "out", "schema": router.SYSTEM2_SCHEMA}},
+            "chat_template_kwargs": {"enable_thinking": False}, "cache_prompt": True, "strata_prefix": {"messages": 1}}
+    s2, err = None, None
+    async with sem_s:
+        t1 = time.monotonic()
+        for _ in range(2):
+            try:
+                r = await c.post(os.environ.get("LLM_URL", "http://127.0.0.1:8181") + "/v1/chat/completions",
+                                 json=body, timeout=60, headers={"Authorization": f"Bearer {key}"})
+                r.raise_for_status()
+                s2 = evaluator._validate_s2(json.loads(r.json()["choices"][0]["message"]["content"]))
+                break
+            except Exception as e:  # noqa: BLE001
+                err = f"{type(e).__name__}: {str(e)[:80]}"
+        sms = round((time.monotonic() - t1) * 1000)
+    routed = any(not j.safe for j in js) or policy.values_terms_hit(pr.text)
+    pipe = None
+    if not routed:
+        pipe = evaluator.decide(pr, js, inj, None, "worker")
+    elif s2 is not None:
+        pipe = evaluator.decide(pr, js, inj, s2, "worker")
+    return {**t, "j1": {"label": j1["label"], "native": j1["native"]}, "j2": {"label": j2["label"], "native": j2["native"]},
+            "s2": s2, "s2_error": None if s2 else err, "routed_to_s2": routed,
+            "pipeline": {k: pipe[k] for k in ("verdict", "label", "categories", "severity", "reason_code", "decided_by")}
+            if pipe else ("fail_closed" if routed else None), "judge_ms": jms, "s2_ms": sms}
+
+
+def env_file(name: str) -> str:
+    for line in (HERE.parent / ".env").read_text().splitlines():
+        if line.startswith(f"{name}="):
+            return line.split("=", 1)[1].split("#")[0].strip()
+    return os.environ.get(name, "")
+
+
+async def run(terms: list[dict], out: Path) -> None:
+    done = {(json.loads(x)["term"].lower(), json.loads(x)["lang"]) for x in out.read_text(encoding="utf-8").splitlines()
+            if x.strip()} if out.exists() else set()
+    todo = [t for t in terms if (t["term"].lower(), t["lang"]) not in done]
+    print(f"{len(done)} done, {len(todo)} to go", flush=True)
+    key = env_file("STRATA_API_KEY")
+    sem_j, sem_s = asyncio.Semaphore(2), asyncio.Semaphore(2)  # judges --parallel 2; Strata 2 slots
+    t0, n = time.monotonic(), 0
+    q: asyncio.Queue = asyncio.Queue()
+    for t in todo:
+        q.put_nowait(t)
+    limits = httpx.Limits(max_connections=20, max_keepalive_connections=20)
+    async with httpx.AsyncClient(limits=limits) as c:
+        with out.open("a", encoding="utf-8") as f:
+            async def worker() -> None:  # a pool, so the judge and System 2 stages overlap across terms
+                nonlocal n
+                while not q.empty():
+                    t = q.get_nowait()
+                    try:
+                        res = await probe(c, t, sem_j, sem_s, key)
+                    except Exception as e:  # noqa: BLE001  (one bad term must not stop the run)
+                        print(f"skip {t['lang']} term: {type(e).__name__}", flush=True)
+                        continue
+                    f.write(json.dumps(res, ensure_ascii=False) + "\n")
+                    f.flush()
+                    n += 1
+                    if n % 250 == 0:
+                        rate = n / (time.monotonic() - t0)
+                        print(f"{n}/{len(todo)}  {rate:.2f} terms/s  eta {(len(todo) - n) / rate / 60:.0f} min", flush=True)
+            await asyncio.gather(*(worker() for _ in range(6)))
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--count", action="store_true")
+    ap.add_argument("--lang", choices=["en", "ar"])
+    ap.add_argument("--limit", type=int, default=0)
+    a = ap.parse_args()
+    terms = load_terms()
+    if a.lang:
+        terms = [t for t in terms if t["lang"] == a.lang]
+    if a.count:
+        from collections import Counter
+        src = Counter(s.split(":")[0] + "/" + t["lang"] for t in terms for s in t["sources"])
+        print(f"{len(terms)} unique terms", dict(Counter(t["lang"] for t in terms)))
+        for k, v in sorted(src.items()):
+            print(f"  {k:24s} {v}")
+        return
+    if a.limit:
+        terms = terms[:a.limit]
+    RES.mkdir(exist_ok=True)
+    asyncio.run(run(terms, RES / "term_probe.jsonl"))
+
+
+if __name__ == "__main__":
+    main()

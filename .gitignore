@@ -19,3 +19,7 @@ agent/data/
 .DS_Store
 .idea/
 .vscode/
+# third-party keyword lists and per-term model results: never in git; fetched by agent/eval/fetch_keywords.py,
+# baked only into the browser/demo build (licenses: GPL-2, CC BY-NC-SA, research-only, ...)
+agent/eval/keywords/
+agent/eval/results/
