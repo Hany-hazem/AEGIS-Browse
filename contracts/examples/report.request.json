@@ -1,0 +1,47 @@
+{
+  "schema_version": "2.1",
+  "date": "2026-12-02",
+  "final": true,
+  "screen_time_min_by_hour": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    120,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    45
+  ],
+  "minutes_by_kind": {
+    "study": 60,
+    "leisure": 60
+  },
+  "pages_checked": 10,
+  "verdicts": {
+    "allow": 9,
+    "block": 1
+  },
+  "blocks_by_category": {
+    "scam": 1
+  },
+  "counts_only": {
+    "news_politics": 2
+  },
+  "trackers_blocked": 7
+}

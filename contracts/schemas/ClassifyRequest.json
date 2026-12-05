@@ -1,0 +1,212 @@
+{
+  "$defs": {
+    "Context": {
+      "additionalProperties": false,
+      "properties": {
+        "recent_categories": {
+          "items": {
+            "enum": [
+              "none",
+              "education",
+              "health",
+              "news_politics",
+              "piracy",
+              "scam",
+              "phishing",
+              "malware",
+              "self_harm",
+              "sexual",
+              "sexual_exploitation",
+              "cyberbullying",
+              "violence",
+              "hate",
+              "alcohol",
+              "drugs",
+              "dating",
+              "gambling",
+              "immodest",
+              "diet_extreme",
+              "prompt_injection",
+              "other"
+            ],
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Recent Categories",
+          "type": "array"
+        },
+        "repeat_visit_count": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Repeat Visit Count",
+          "type": "integer"
+        },
+        "sensitive_input": {
+          "$ref": "#/$defs/SensitiveInput"
+        }
+      },
+      "title": "Context",
+      "type": "object"
+    },
+    "ImageSignals": {
+      "additionalProperties": false,
+      "properties": {
+        "images_checked": {
+          "default": 0,
+          "title": "Images Checked",
+          "type": "integer"
+        },
+        "blurred": {
+          "default": 0,
+          "title": "Blurred",
+          "type": "integer"
+        },
+        "classes": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "propertyNames": {
+            "enum": [
+              "Neutral",
+              "Drawing",
+              "Sexy",
+              "Porn",
+              "Hentai"
+            ]
+          },
+          "title": "Classes",
+          "type": "object"
+        },
+        "video_thumbs_checked": {
+          "default": 0,
+          "title": "Video Thumbs Checked",
+          "type": "integer"
+        },
+        "video_thumbs_flagged": {
+          "default": 0,
+          "title": "Video Thumbs Flagged",
+          "type": "integer"
+        }
+      },
+      "title": "ImageSignals",
+      "type": "object"
+    },
+    "Page": {
+      "additionalProperties": false,
+      "properties": {
+        "domain": {
+          "maxLength": 253,
+          "title": "Domain",
+          "type": "string"
+        },
+        "path": {
+          "default": "/",
+          "maxLength": 2048,
+          "title": "Path",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Title",
+          "type": "string"
+        },
+        "meta_description": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Meta Description",
+          "type": "string"
+        },
+        "headings": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Headings",
+          "type": "array"
+        },
+        "main_text": {
+          "default": "",
+          "maxLength": 12000,
+          "title": "Main Text",
+          "type": "string"
+        },
+        "img_alt": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 100,
+          "title": "Img Alt",
+          "type": "array"
+        },
+        "lang": {
+          "default": "und",
+          "maxLength": 12,
+          "title": "Lang",
+          "type": "string"
+        },
+        "kind": {
+          "default": "other",
+          "enum": [
+            "article",
+            "chat",
+            "other"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "text_total_chars": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Text Total Chars",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "domain"
+      ],
+      "title": "Page",
+      "type": "object"
+    },
+    "SensitiveInput": {
+      "additionalProperties": false,
+      "properties": {
+        "card_like_field_filled": {
+          "default": false,
+          "title": "Card Like Field Filled",
+          "type": "boolean"
+        }
+      },
+      "title": "SensitiveInput",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "page": {
+      "$ref": "#/$defs/Page"
+    },
+    "image_signals": {
+      "$ref": "#/$defs/ImageSignals"
+    },
+    "context": {
+      "$ref": "#/$defs/Context"
+    }
+  },
+  "required": [
+    "schema_version",
+    "request_id",
+    "page"
+  ],
+  "title": "ClassifyRequest",
+  "type": "object"
+}

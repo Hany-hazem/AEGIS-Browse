@@ -1,0 +1,72 @@
+# Conversation-tip library for the Digest agent (brief Flow 3, ADR-16). The model may only PICK a tip_id;
+# the parent sees the library text below, never model-written advice.
+# PLACEHOLDER: the academic teammate replaces these with 30-50 tips based on UNICEF and WHO parenting
+# guidance, each with a real citation in `source`. Until then `source` says so; do not present these as cited.
+version: 0.1-placeholder
+tips:
+  - tip_id: late_night_01
+    area: sleep_late_night
+    bands: ["8-12", "13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Agree together on a time when phones and laptops go to charge outside the bedroom, and keep to it yourself too.
+    ar-EG: اتفقوا مع بعض على معاد التليفونات واللابتوب تتشحن فيه برّه أوضة النوم، والتزم إنت كمان بنفس المعاد.
+  - tip_id: late_night_02
+    area: sleep_late_night
+    bands: ["13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Ask what keeps them up late (a game, friends, worry about school) before setting any rule; listen first.
+    ar-EG: اسأله إيه اللي مسهّره (لعبة، صحابه، قلق من المذاكرة) قبل ما تحط أي قاعدة؛ اسمع الأول.
+  - tip_id: study_01
+    area: study_leisure
+    bands: ["8-12", "13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Notice and praise the effort they put into studying, not only the marks.
+    ar-EG: لاحظ المجهود اللي بيعمله في المذاكرة وشجّعه عليه، مش الدرجات بس.
+  - tip_id: study_02
+    area: study_leisure
+    bands: ["13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Plan the week together, with study blocks and free time both written in, so leisure is not a reward to fight over.
+    ar-EG: خطّطوا للأسبوع سوا، وحطّوا وقت للمذاكرة ووقت للترفيه، عشان الترفيه ما يبقاش حاجة تتخانقوا عليها.
+  - tip_id: screen_time_01
+    area: screen_time
+    bands: ["8-12", "13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Plan one screen-free activity this week that you both enjoy, such as a walk, cooking or a visit.
+    ar-EG: خطّط لنشاط واحد الأسبوع ده من غير شاشات تحبّوه انتوا الاتنين، زي مشوار أو طبخة أو زيارة.
+  - tip_id: screen_time_02
+    area: screen_time
+    bands: ["13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Ask them to show you something they enjoyed online this week; interest opens more doors than limits.
+    ar-EG: اطلب منه يوريك حاجة عجبته على النت الأسبوع ده؛ الاهتمام بيفتح كلام أكتر من المنع.
+  - tip_id: safety_01
+    area: online_safety
+    bands: ["8-12", "13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Remind them that real prizes never ask for card numbers or passwords, and that they can always ask you first without getting into trouble.
+    ar-EG: فكّره إن الجوايز الحقيقية عمرها ما بتطلب رقم الكارت أو الباسورد، وإنه يقدر يسألك الأول من غير ما يتعاقب.
+  - tip_id: safety_02
+    area: online_safety
+    bands: ["13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Talk about a scam you heard about recently and ask how they would spot it.
+    ar-EG: احكي له عن نصباية سمعت عنها قريب واسأله إزاي كان هيكتشفها.
+  - tip_id: values_01
+    area: values_layer
+    bands: ["8-12", "13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Share why your family's values matter to you, calmly and without lecturing, and ask what they think.
+    ar-EG: احكي له بهدوء ومن غير محاضرات ليه قيم عيلتكم مهمة بالنسبالك، واسمع رأيه.
+  - tip_id: wellbeing_01
+    area: severe_pattern
+    bands: ["8-12", "13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Find a quiet moment to ask how they are really doing; let them know they can come to you about anything online.
+    ar-EG: اختار وقت هادي واسأله هو عامل إيه بجد؛ وطمّنه إنه يقدر ييجي لك في أي حاجة حصلت على النت.
+  - tip_id: general_01
+    area: general
+    bands: ["8-12", "13-15", "16-17"]
+    source: placeholder (to be cited by the academic teammate)
+    en: Keep it a conversation, not an inspection; ask open questions about their week.
+    ar-EG: خليها دردشة مش تفتيش؛ اسأل أسئلة مفتوحة عن أسبوعه.

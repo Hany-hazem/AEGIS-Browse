@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "LedgerEntry": {
+      "properties": {
+        "entry_id": {
+          "format": "uuid",
+          "title": "Entry Id",
+          "type": "string"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "digest",
+            "alert",
+            "breakglass_release",
+            "manual_unlock",
+            "settings_change"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pending_send",
+            "sent"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "send_at": {
+          "format": "date-time",
+          "title": "Send At",
+          "type": "string"
+        },
+        "payload": {
+          "additionalProperties": true,
+          "title": "Payload",
+          "type": "object"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "teen_notes": {
+          "items": {
+            "$ref": "#/$defs/LedgerNote"
+          },
+          "title": "Teen Notes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "entry_id",
+        "ts",
+        "kind",
+        "status",
+        "send_at",
+        "payload",
+        "reason"
+      ],
+      "title": "LedgerEntry",
+      "type": "object"
+    },
+    "LedgerNote": {
+      "properties": {
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ts",
+        "text"
+      ],
+      "title": "LedgerNote",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "entries": {
+      "items": {
+        "$ref": "#/$defs/LedgerEntry"
+      },
+      "title": "Entries",
+      "type": "array"
+    }
+  },
+  "required": [
+    "entries"
+  ],
+  "title": "Ledger",
+  "type": "object"
+}

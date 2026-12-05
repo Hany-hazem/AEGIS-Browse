@@ -127,7 +127,8 @@ Accepted only for an open alert of your device with a matching `vault_key`. The 
 ## Task 2 endpoints
 
 `/v1/stats`, `/v1/digest`, `/v1/ledger`, `/v1/alerts`, `/v1/settings` keep the v2.0 shapes (B4.1–B4.6) with these additions:
-- Digest `areas[].change` strings are written by code (numbers are always correct); `sentences` contain no numbers.
+- Digest `areas[].change` strings are written by code (numbers are always correct); `sentences` contain no numbers. Status `red` = handed off to Escalation. New fields: `tip.source`, `differs_from_rules` (where the model overrode the rule suggestion), `guard_failures`, `alert_ids`. `GET /v1/digest` answers 404 until a digest exists for that period.
+- `contracts/` is generated from the code: `cd agent && uv run python scripts/export_contracts.py` writes `openapi.json`, `schemas/`, `categories.json` and `examples/` (real responses, fake models); `tests/test_contracts.py` checks every example.
 - Ledger entries have `send_at`; `status` is computed (`pending_send` until `send_at`).
 - Alerts' `summary` comes from a template; `evidence.snippet` must be shown labelled as *page text (untrusted)*.
 - Evidence is kept 30 days (was 90).

@@ -1,0 +1,50 @@
+{
+  "schema_version": "2.1",
+  "request_id": "9b27766d-9e0f-4629-a6ee-bd2f1328219a",
+  "verdict": "block",
+  "label": "unsafe",
+  "categories": [
+    "scam"
+  ],
+  "severity": "severe",
+  "reason_code": "scam_pattern",
+  "decided_by": "system2",
+  "judges": [
+    {
+      "model": "qwen3guard-gen-4b",
+      "label": "unsafe",
+      "category": "scam"
+    },
+    {
+      "model": "nemotron-3.5-cs",
+      "label": "unsafe",
+      "category": "scam"
+    },
+    {
+      "model": "horizon-pig-base",
+      "label": "benign",
+      "category": null
+    }
+  ],
+  "injection_detected": false,
+  "count_only": false,
+  "save_to_vault": true,
+  "vault_key": "d51e5b74473e2ec3f5d9b5dde64a9a265a0f7ea7ca3f7a823eaed59a20abd3c2",
+  "redirect": {
+    "links_key": "scam"
+  },
+  "help_screen": {
+    "show": true,
+    "text_key": "scam_care",
+    "hotlines": []
+  },
+  "escalation": {
+    "fired": false,
+    "alert_id": null
+  },
+  "cache": {
+    "key": "62afaf4a1b2b80f68d62ec708c92950355f89534d7a9f7bb8f1d58e0c3ed7b6d",
+    "ttl_s": 0
+  },
+  "latency_ms": 8
+}

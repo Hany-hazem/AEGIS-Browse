@@ -1,0 +1,38 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "alert_id": {
+      "format": "uuid",
+      "title": "Alert Id",
+      "type": "string"
+    },
+    "vault_key": {
+      "maxLength": 64,
+      "title": "Vault Key",
+      "type": "string"
+    },
+    "url": {
+      "maxLength": 2300,
+      "title": "Url",
+      "type": "string"
+    },
+    "snippet": {
+      "maxLength": 300,
+      "title": "Snippet",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "alert_id",
+    "vault_key",
+    "url",
+    "snippet"
+  ],
+  "title": "VaultRelease",
+  "type": "object"
+}

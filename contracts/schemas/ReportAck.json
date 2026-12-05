@@ -1,0 +1,18 @@
+{
+  "properties": {
+    "accepted": {
+      "default": true,
+      "title": "Accepted",
+      "type": "boolean"
+    },
+    "config_etag": {
+      "title": "Config Etag",
+      "type": "string"
+    }
+  },
+  "required": [
+    "config_etag"
+  ],
+  "title": "ReportAck",
+  "type": "object"
+}

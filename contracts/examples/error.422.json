@@ -1,0 +1,25 @@
+{
+  "detail": [
+    {
+      "loc": [
+        "body",
+        "request_id"
+      ],
+      "type": "missing"
+    },
+    {
+      "loc": [
+        "body",
+        "page"
+      ],
+      "type": "missing"
+    },
+    {
+      "loc": [
+        "body",
+        "x"
+      ],
+      "type": "extra_forbidden"
+    }
+  ]
+}

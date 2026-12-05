@@ -1,0 +1,101 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "age_band": {
+      "default": "13-15",
+      "enum": [
+        "8-12",
+        "13-15",
+        "16-17"
+      ],
+      "title": "Age Band",
+      "type": "string"
+    },
+    "language": {
+      "default": "en",
+      "enum": [
+        "ar-EG",
+        "en"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
+    "digest_periods": {
+      "items": {
+        "enum": [
+          "day",
+          "week",
+          "month",
+          "year"
+        ],
+        "type": "string"
+      },
+      "title": "Digest Periods",
+      "type": "array"
+    },
+    "allowlist_domains": {
+      "items": {
+        "type": "string"
+      },
+      "maxItems": 200,
+      "title": "Allowlist Domains",
+      "type": "array"
+    },
+    "values_strictness": {
+      "default": "default",
+      "enum": [
+        "default",
+        "stricter"
+      ],
+      "title": "Values Strictness",
+      "type": "string"
+    },
+    "extra_blocked_categories": {
+      "items": {
+        "enum": [
+          "none",
+          "education",
+          "health",
+          "news_politics",
+          "piracy",
+          "scam",
+          "phishing",
+          "malware",
+          "self_harm",
+          "sexual",
+          "sexual_exploitation",
+          "cyberbullying",
+          "violence",
+          "hate",
+          "alcohol",
+          "drugs",
+          "dating",
+          "gambling",
+          "immodest",
+          "diet_extreme",
+          "prompt_injection",
+          "other"
+        ],
+        "type": "string"
+      },
+      "title": "Extra Blocked Categories",
+      "type": "array"
+    },
+    "manual_unlock": {
+      "default": false,
+      "title": "Manual Unlock",
+      "type": "boolean"
+    },
+    "agent_data_level": {
+      "default": "standard",
+      "enum": [
+        "standard",
+        "minimal"
+      ],
+      "title": "Agent Data Level",
+      "type": "string"
+    }
+  },
+  "title": "Settings",
+  "type": "object"
+}

@@ -1,0 +1,152 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "date": {
+      "format": "date",
+      "title": "Date",
+      "type": "string"
+    },
+    "tz": {
+      "default": "Africa/Cairo",
+      "title": "Tz",
+      "type": "string"
+    },
+    "final": {
+      "default": false,
+      "title": "Final",
+      "type": "boolean"
+    },
+    "blocks_by_category": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "propertyNames": {
+        "enum": [
+          "none",
+          "education",
+          "health",
+          "news_politics",
+          "piracy",
+          "scam",
+          "phishing",
+          "malware",
+          "self_harm",
+          "sexual",
+          "sexual_exploitation",
+          "cyberbullying",
+          "violence",
+          "hate",
+          "alcohol",
+          "drugs",
+          "dating",
+          "gambling",
+          "immodest",
+          "diet_extreme",
+          "prompt_injection",
+          "other"
+        ]
+      },
+      "title": "Blocks By Category",
+      "type": "object"
+    },
+    "screen_time_min_by_hour": {
+      "items": {
+        "type": "integer"
+      },
+      "maxItems": 24,
+      "minItems": 24,
+      "title": "Screen Time Min By Hour",
+      "type": "array"
+    },
+    "minutes_by_kind": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "propertyNames": {
+        "enum": [
+          "study",
+          "leisure",
+          "other"
+        ]
+      },
+      "title": "Minutes By Kind",
+      "type": "object"
+    },
+    "pages_checked": {
+      "default": 0,
+      "title": "Pages Checked",
+      "type": "integer"
+    },
+    "verdicts": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "propertyNames": {
+        "enum": [
+          "allow",
+          "block"
+        ]
+      },
+      "title": "Verdicts",
+      "type": "object"
+    },
+    "counts_only": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "propertyNames": {
+        "enum": [
+          "news_politics",
+          "piracy"
+        ]
+      },
+      "title": "Counts Only",
+      "type": "object"
+    },
+    "injection_attempts": {
+      "default": 0,
+      "title": "Injection Attempts",
+      "type": "integer"
+    },
+    "images_blurred": {
+      "default": 0,
+      "title": "Images Blurred",
+      "type": "integer"
+    },
+    "escalations": {
+      "default": 0,
+      "title": "Escalations",
+      "type": "integer"
+    },
+    "permissions_denied": {
+      "default": 0,
+      "title": "Permissions Denied",
+      "type": "integer"
+    },
+    "trackers_blocked": {
+      "default": 0,
+      "title": "Trackers Blocked",
+      "type": "integer"
+    },
+    "local_cache_hits": {
+      "default": 0,
+      "title": "Local Cache Hits",
+      "type": "integer"
+    },
+    "list_hits": {
+      "default": 0,
+      "title": "List Hits",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "schema_version",
+    "date"
+  ],
+  "title": "DailyReport",
+  "type": "object"
+}

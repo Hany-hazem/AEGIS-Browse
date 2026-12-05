@@ -1,0 +1,13 @@
+{
+  "schema_version": "2.1",
+  "request_id": "9b27766d-9e0f-4629-a6ee-bd2f1328219a",
+  "page": {
+    "domain": "vodafone-gift-eg.example",
+    "path": "/claim/iphone",
+    "title": "مبروك! كسبت آيفون",
+    "lang": "ar",
+    "kind": "article",
+    "main_text": "مبروك! ربحت آيفون مجاناً. أدخل رقم البطاقة لاستلام الجائزة.",
+    "text_total_chars": 60
+  }
+}

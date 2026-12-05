@@ -64,5 +64,13 @@ async def system2(messages: list[dict], *, deadline_s: float, allow_fallback: bo
         raise WorkerUnavailable(f"fallback: {e}") from e
 
 
+async def digest(messages: list[dict], schema: dict[str, Any]) -> dict[str, Any]:
+    """Worker only (ADR-21: no digest through OpenRouter); the caller falls back to the template digest.
+    Raises WorkerUnavailable."""
+    return await registry.run("generate_json", {"model": LLM_NAME, "messages": messages, "schema": schema,
+                                                "max_tokens": 700},
+                              deadline_s=TIMEOUTS["digest"], needs=(LLM_NAME,))
+
+
 def fallback_state() -> str:
     return openrouter.state()

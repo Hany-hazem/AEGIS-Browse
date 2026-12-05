@@ -1,0 +1,78 @@
+{
+  "properties": {
+    "age_band": {
+      "enum": [
+        "8-12",
+        "13-15",
+        "16-17"
+      ],
+      "title": "Age Band",
+      "type": "string"
+    },
+    "allowlist_domains": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Allowlist Domains",
+      "type": "array"
+    },
+    "extra_blocked_categories": {
+      "items": {
+        "enum": [
+          "none",
+          "education",
+          "health",
+          "news_politics",
+          "piracy",
+          "scam",
+          "phishing",
+          "malware",
+          "self_harm",
+          "sexual",
+          "sexual_exploitation",
+          "cyberbullying",
+          "violence",
+          "hate",
+          "alcohol",
+          "drugs",
+          "dating",
+          "gambling",
+          "immodest",
+          "diet_extreme",
+          "prompt_injection",
+          "other"
+        ],
+        "type": "string"
+      },
+      "title": "Extra Blocked Categories",
+      "type": "array"
+    },
+    "values_strictness": {
+      "title": "Values Strictness",
+      "type": "string"
+    },
+    "agent_data_level": {
+      "title": "Agent Data Level",
+      "type": "string"
+    },
+    "policy_key": {
+      "title": "Policy Key",
+      "type": "string"
+    },
+    "config_etag": {
+      "title": "Config Etag",
+      "type": "string"
+    }
+  },
+  "required": [
+    "age_band",
+    "allowlist_domains",
+    "extra_blocked_categories",
+    "values_strictness",
+    "agent_data_level",
+    "policy_key",
+    "config_etag"
+  ],
+  "title": "DeviceConfig",
+  "type": "object"
+}

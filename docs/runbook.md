@@ -44,6 +44,8 @@ uv run python -m mocks.fake_browser   # replays test pages through /v1/classify
 uv run pytest
 ```
 
+Parent view without Task 2 (local only, mints a dev parent token): `uv run python -m mocks.fake_dashboard --regenerate` prints stats, the digest, alerts and the ledger. Held-out evaluation (ADR-26): `uv run python eval/run.py --set heldout --reset` (see `agent/eval/README.md`). Regenerate the shared contract files after changing `contracts.py`: `uv run python scripts/export_contracts.py`.
+
 ## Ports used on the AI PC
 
 | Port | What |

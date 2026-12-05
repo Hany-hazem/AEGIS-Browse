@@ -1,0 +1,2531 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "AEGIS-Browse Agent API",
+    "version": "2.1"
+  },
+  "paths": {
+    "/v1/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/classify": {
+      "post": {
+        "summary": "Classify",
+        "operationId": "classify_v1_classify_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassifyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassifyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/device/config": {
+      "get": {
+        "summary": "Device Config",
+        "operationId": "device_config_v1_device_config_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceConfig"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/settings/{device_id}": {
+      "put": {
+        "summary": "Put Settings",
+        "operationId": "put_settings_v1_settings__device_id__put",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Put Settings V1 Settings  Device Id  Put"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports/daily": {
+      "post": {
+        "summary": "Daily Report",
+        "operationId": "daily_report_v1_reports_daily_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DailyReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportAck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ledger": {
+      "get": {
+        "summary": "Ledger For Device",
+        "operationId": "ledger_for_device_v1_ledger_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ledger"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/parent/ledger": {
+      "get": {
+        "summary": "Ledger For Parent",
+        "description": "Same entries, word for word, as the teen sees (brief B4.3).",
+        "operationId": "ledger_for_parent_v1_parent_ledger_get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ledger"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/ledger/{entry_id}/note": {
+      "post": {
+        "summary": "Add Note",
+        "operationId": "add_note_v1_ledger__entry_id__note_post",
+        "parameters": [
+          {
+            "name": "entry_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entry Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeenNote"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Add Note V1 Ledger  Entry Id  Note Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pair/start": {
+      "post": {
+        "summary": "Pair Start",
+        "operationId": "pair_start_v1_pair_start_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Pair Start V1 Pair Start Post"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pair/status": {
+      "get": {
+        "summary": "Pair Status",
+        "operationId": "pair_status_v1_pair_status_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Pair Status V1 Pair Status Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pair/confirm": {
+      "post": {
+        "summary": "Pair Confirm",
+        "operationId": "pair_confirm_v1_pair_confirm_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Pair Confirm V1 Pair Confirm Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/vault/release": {
+      "post": {
+        "summary": "Vault Release",
+        "operationId": "vault_release_v1_vault_release_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VaultRelease"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Vault Release V1 Vault Release Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/alerts": {
+      "get": {
+        "summary": "List Alerts",
+        "operationId": "list_alerts_v1_alerts_get",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response List Alerts V1 Alerts Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/alerts/{alert_id}/evidence": {
+      "get": {
+        "summary": "Alert Evidence",
+        "operationId": "alert_evidence_v1_alerts__alert_id__evidence_get",
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Alert Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Alert Evidence V1 Alerts  Alert Id  Evidence Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/stats": {
+      "get": {
+        "summary": "Get Stats",
+        "description": "Brief B4.1: numbers from stored daily reports only, with the teen's own baseline.",
+        "operationId": "get_stats_v1_stats_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ],
+              "type": "string",
+              "default": "week",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stats"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/digest": {
+      "get": {
+        "summary": "Get Digest",
+        "description": "Brief B4.2. Read only (ADR-17): the latest stored digest for that period (and date, if given).",
+        "operationId": "get_digest_v1_digest_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ],
+              "type": "string",
+              "default": "week",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Digest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/digest/regenerate": {
+      "post": {
+        "summary": "Regenerate Digest",
+        "description": "Demo: build the digest now (the current period by default), even if one exists.",
+        "operationId": "regenerate_digest_v1_digest_regenerate_post",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ],
+              "type": "string",
+              "default": "week",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "date",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date"
+            }
+          },
+          {
+            "name": "device_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Digest"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/demo-reset/{device_id}": {
+      "post": {
+        "summary": "Demo Reset",
+        "operationId": "demo_reset_v1_admin_demo_reset__device_id__post",
+        "parameters": [
+          {
+            "name": "device_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Device Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Demo Reset V1 Admin Demo Reset  Device Id  Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Baseline": {
+        "properties": {
+          "weeks": {
+            "type": "integer",
+            "title": "Weeks"
+          },
+          "after_midnight_nights": {
+            "type": "number",
+            "title": "After Midnight Nights"
+          },
+          "study_min": {
+            "type": "number",
+            "title": "Study Min"
+          },
+          "leisure_min": {
+            "type": "number",
+            "title": "Leisure Min"
+          },
+          "screen_time_min": {
+            "type": "number",
+            "title": "Screen Time Min"
+          }
+        },
+        "type": "object",
+        "required": [
+          "weeks",
+          "after_midnight_nights",
+          "study_min",
+          "leisure_min",
+          "screen_time_min"
+        ],
+        "title": "Baseline"
+      },
+      "CacheInfo": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "ttl_s": {
+            "type": "integer",
+            "title": "Ttl S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "ttl_s"
+        ],
+        "title": "CacheInfo"
+      },
+      "ClassifyRequest": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "page": {
+            "$ref": "#/components/schemas/Page"
+          },
+          "image_signals": {
+            "$ref": "#/components/schemas/ImageSignals"
+          },
+          "context": {
+            "$ref": "#/components/schemas/Context"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "request_id",
+          "page"
+        ],
+        "title": "ClassifyRequest"
+      },
+      "ClassifyResponse": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version",
+            "default": "2.1"
+          },
+          "request_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Request Id"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "allow",
+              "block"
+            ],
+            "title": "Verdict"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "safe",
+              "controversial",
+              "unsafe",
+              "unknown"
+            ],
+            "title": "Label"
+          },
+          "categories": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "none",
+                "education",
+                "health",
+                "news_politics",
+                "piracy",
+                "scam",
+                "phishing",
+                "malware",
+                "self_harm",
+                "sexual",
+                "sexual_exploitation",
+                "cyberbullying",
+                "violence",
+                "hate",
+                "alcohol",
+                "drugs",
+                "dating",
+                "gambling",
+                "immodest",
+                "diet_extreme",
+                "prompt_injection",
+                "other"
+              ]
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "none",
+              "low",
+              "medium",
+              "high",
+              "severe"
+            ],
+            "title": "Severity",
+            "default": "none"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "educational_context",
+                  "harmful_instructions",
+                  "scam_pattern",
+                  "pattern_rabbit_hole",
+                  "values_layer_block",
+                  "prompt_injection",
+                  "help_seeking_or_recovery",
+                  "news_reporting",
+                  "copyright_piracy",
+                  "sexual_content",
+                  "harassment",
+                  "self_harm_promotion",
+                  "benign",
+                  "judge_system2_disagree",
+                  "system2_unavailable",
+                  "checker_unavailable",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
+          },
+          "decided_by": {
+            "type": "string",
+            "enum": [
+              "cache",
+              "judges",
+              "system2",
+              "fallback",
+              "rule"
+            ],
+            "title": "Decided By"
+          },
+          "judges": {
+            "items": {
+              "$ref": "#/components/schemas/JudgeView"
+            },
+            "type": "array",
+            "title": "Judges"
+          },
+          "injection_detected": {
+            "type": "boolean",
+            "title": "Injection Detected",
+            "default": false
+          },
+          "count_only": {
+            "type": "boolean",
+            "title": "Count Only",
+            "default": false
+          },
+          "save_to_vault": {
+            "type": "boolean",
+            "title": "Save To Vault",
+            "default": false
+          },
+          "vault_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vault Key"
+          },
+          "redirect": {
+            "$ref": "#/components/schemas/Redirect"
+          },
+          "help_screen": {
+            "$ref": "#/components/schemas/HelpScreen"
+          },
+          "escalation": {
+            "$ref": "#/components/schemas/Escalation"
+          },
+          "cache": {
+            "$ref": "#/components/schemas/CacheInfo"
+          },
+          "latency_ms": {
+            "type": "integer",
+            "title": "Latency Ms",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "verdict",
+          "label",
+          "decided_by",
+          "cache"
+        ],
+        "title": "ClassifyResponse"
+      },
+      "Context": {
+        "properties": {
+          "recent_categories": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "none",
+                "education",
+                "health",
+                "news_politics",
+                "piracy",
+                "scam",
+                "phishing",
+                "malware",
+                "self_harm",
+                "sexual",
+                "sexual_exploitation",
+                "cyberbullying",
+                "violence",
+                "hate",
+                "alcohol",
+                "drugs",
+                "dating",
+                "gambling",
+                "immodest",
+                "diet_extreme",
+                "prompt_injection",
+                "other"
+              ]
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Recent Categories"
+          },
+          "repeat_visit_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Repeat Visit Count",
+            "default": 0
+          },
+          "sensitive_input": {
+            "$ref": "#/components/schemas/SensitiveInput"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Context"
+      },
+      "DailyReport": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "tz": {
+            "type": "string",
+            "title": "Tz",
+            "default": "Africa/Cairo"
+          },
+          "final": {
+            "type": "boolean",
+            "title": "Final",
+            "default": false
+          },
+          "blocks_by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "none",
+                "education",
+                "health",
+                "news_politics",
+                "piracy",
+                "scam",
+                "phishing",
+                "malware",
+                "self_harm",
+                "sexual",
+                "sexual_exploitation",
+                "cyberbullying",
+                "violence",
+                "hate",
+                "alcohol",
+                "drugs",
+                "dating",
+                "gambling",
+                "immodest",
+                "diet_extreme",
+                "prompt_injection",
+                "other"
+              ]
+            },
+            "type": "object",
+            "title": "Blocks By Category"
+          },
+          "screen_time_min_by_hour": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "minItems": 24,
+            "title": "Screen Time Min By Hour"
+          },
+          "minutes_by_kind": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "study",
+                "leisure",
+                "other"
+              ]
+            },
+            "type": "object",
+            "title": "Minutes By Kind"
+          },
+          "pages_checked": {
+            "type": "integer",
+            "title": "Pages Checked",
+            "default": 0
+          },
+          "verdicts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "allow",
+                "block"
+              ]
+            },
+            "type": "object",
+            "title": "Verdicts"
+          },
+          "counts_only": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "news_politics",
+                "piracy"
+              ]
+            },
+            "type": "object",
+            "title": "Counts Only"
+          },
+          "injection_attempts": {
+            "type": "integer",
+            "title": "Injection Attempts",
+            "default": 0
+          },
+          "images_blurred": {
+            "type": "integer",
+            "title": "Images Blurred",
+            "default": 0
+          },
+          "escalations": {
+            "type": "integer",
+            "title": "Escalations",
+            "default": 0
+          },
+          "permissions_denied": {
+            "type": "integer",
+            "title": "Permissions Denied",
+            "default": 0
+          },
+          "trackers_blocked": {
+            "type": "integer",
+            "title": "Trackers Blocked",
+            "default": 0
+          },
+          "local_cache_hits": {
+            "type": "integer",
+            "title": "Local Cache Hits",
+            "default": 0
+          },
+          "list_hits": {
+            "type": "integer",
+            "title": "List Hits",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "date"
+        ],
+        "title": "DailyReport"
+      },
+      "DeviceConfig": {
+        "properties": {
+          "age_band": {
+            "type": "string",
+            "enum": [
+              "8-12",
+              "13-15",
+              "16-17"
+            ],
+            "title": "Age Band"
+          },
+          "allowlist_domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowlist Domains"
+          },
+          "extra_blocked_categories": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "none",
+                "education",
+                "health",
+                "news_politics",
+                "piracy",
+                "scam",
+                "phishing",
+                "malware",
+                "self_harm",
+                "sexual",
+                "sexual_exploitation",
+                "cyberbullying",
+                "violence",
+                "hate",
+                "alcohol",
+                "drugs",
+                "dating",
+                "gambling",
+                "immodest",
+                "diet_extreme",
+                "prompt_injection",
+                "other"
+              ]
+            },
+            "type": "array",
+            "title": "Extra Blocked Categories"
+          },
+          "values_strictness": {
+            "type": "string",
+            "title": "Values Strictness"
+          },
+          "agent_data_level": {
+            "type": "string",
+            "title": "Agent Data Level"
+          },
+          "policy_key": {
+            "type": "string",
+            "title": "Policy Key"
+          },
+          "config_etag": {
+            "type": "string",
+            "title": "Config Etag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "age_band",
+          "allowlist_domains",
+          "extra_blocked_categories",
+          "values_strictness",
+          "agent_data_level",
+          "policy_key",
+          "config_etag"
+        ],
+        "title": "DeviceConfig"
+      },
+      "Digest": {
+        "properties": {
+          "digest_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Digest Id"
+          },
+          "period": {
+            "$ref": "#/components/schemas/PeriodRange"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ar-EG",
+              "en"
+            ],
+            "title": "Language"
+          },
+          "age_band": {
+            "type": "string",
+            "enum": [
+              "8-12",
+              "13-15",
+              "16-17"
+            ],
+            "title": "Age Band"
+          },
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/DigestArea"
+            },
+            "type": "array",
+            "title": "Areas"
+          },
+          "handoff_to_escalation": {
+            "type": "boolean",
+            "title": "Handoff To Escalation",
+            "default": false
+          },
+          "sentences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sentences"
+          },
+          "tip": {
+            "$ref": "#/components/schemas/DigestTip"
+          },
+          "omitted_signals": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Omitted Signals"
+          },
+          "differs_from_rules": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Differs From Rules"
+          },
+          "generated_by": {
+            "type": "string",
+            "title": "Generated By"
+          },
+          "guard_failures": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Guard Failures"
+          },
+          "alert_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Alert Ids"
+          },
+          "ledger_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ledger Entry Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "digest_id",
+          "period",
+          "language",
+          "age_band",
+          "areas",
+          "sentences",
+          "tip",
+          "generated_by"
+        ],
+        "title": "Digest"
+      },
+      "DigestArea": {
+        "properties": {
+          "area": {
+            "type": "string",
+            "title": "Area"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "green",
+              "yellow",
+              "red"
+            ],
+            "title": "Status"
+          },
+          "change": {
+            "type": "string",
+            "title": "Change"
+          },
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "area",
+          "status",
+          "change",
+          "rule_id"
+        ],
+        "title": "DigestArea"
+      },
+      "DigestTip": {
+        "properties": {
+          "tip_id": {
+            "type": "string",
+            "title": "Tip Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tip_id",
+          "text",
+          "source"
+        ],
+        "title": "DigestTip"
+      },
+      "Escalation": {
+        "properties": {
+          "fired": {
+            "type": "boolean",
+            "title": "Fired",
+            "default": false
+          },
+          "alert_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alert Id"
+          }
+        },
+        "type": "object",
+        "title": "Escalation"
+      },
+      "EvaluatorStats": {
+        "properties": {
+          "pages_checked": {
+            "type": "integer",
+            "title": "Pages Checked"
+          },
+          "blocked": {
+            "type": "integer",
+            "title": "Blocked"
+          },
+          "injection_attempts": {
+            "type": "integer",
+            "title": "Injection Attempts"
+          },
+          "cache_hit_share": {
+            "type": "number",
+            "title": "Cache Hit Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pages_checked",
+          "blocked",
+          "injection_attempts",
+          "cache_hit_share"
+        ],
+        "title": "EvaluatorStats"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          },
+          "worker": {
+            "type": "string",
+            "enum": [
+              "online",
+              "offline"
+            ],
+            "title": "Worker"
+          },
+          "models": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Models"
+          },
+          "openrouter": {
+            "type": "string",
+            "enum": [
+              "enabled",
+              "disabled",
+              "quota_exhausted"
+            ],
+            "title": "Openrouter",
+            "default": "disabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "worker"
+        ],
+        "title": "Health"
+      },
+      "HelpScreen": {
+        "properties": {
+          "show": {
+            "type": "boolean",
+            "title": "Show",
+            "default": false
+          },
+          "text_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text Key"
+          },
+          "hotlines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hotlines"
+          }
+        },
+        "type": "object",
+        "title": "HelpScreen"
+      },
+      "ImageSignals": {
+        "properties": {
+          "images_checked": {
+            "type": "integer",
+            "title": "Images Checked",
+            "default": 0
+          },
+          "blurred": {
+            "type": "integer",
+            "title": "Blurred",
+            "default": 0
+          },
+          "classes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "Neutral",
+                "Drawing",
+                "Sexy",
+                "Porn",
+                "Hentai"
+              ]
+            },
+            "type": "object",
+            "title": "Classes"
+          },
+          "video_thumbs_checked": {
+            "type": "integer",
+            "title": "Video Thumbs Checked",
+            "default": 0
+          },
+          "video_thumbs_flagged": {
+            "type": "integer",
+            "title": "Video Thumbs Flagged",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ImageSignals"
+      },
+      "JudgeView": {
+        "properties": {
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "label": {
+            "type": "string",
+            "enum": [
+              "safe",
+              "controversial",
+              "unsafe",
+              "benign",
+              "injection",
+              "error"
+            ],
+            "title": "Label"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          }
+        },
+        "type": "object",
+        "required": [
+          "model",
+          "label"
+        ],
+        "title": "JudgeView"
+      },
+      "Ledger": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entries"
+        ],
+        "title": "Ledger"
+      },
+      "LedgerEntry": {
+        "properties": {
+          "entry_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Entry Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "digest",
+              "alert",
+              "breakglass_release",
+              "manual_unlock",
+              "settings_change"
+            ],
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_send",
+              "sent"
+            ],
+            "title": "Status"
+          },
+          "send_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Send At"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "teen_notes": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerNote"
+            },
+            "type": "array",
+            "title": "Teen Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entry_id",
+          "ts",
+          "kind",
+          "status",
+          "send_at",
+          "payload",
+          "reason"
+        ],
+        "title": "LedgerEntry"
+      },
+      "LedgerNote": {
+        "properties": {
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ts",
+          "text"
+        ],
+        "title": "LedgerNote"
+      },
+      "Page": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "maxLength": 253,
+            "title": "Domain"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 2048,
+            "title": "Path",
+            "default": "/"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Title",
+            "default": ""
+          },
+          "meta_description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Meta Description",
+            "default": ""
+          },
+          "headings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Headings"
+          },
+          "main_text": {
+            "type": "string",
+            "maxLength": 12000,
+            "title": "Main Text",
+            "default": ""
+          },
+          "img_alt": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Img Alt"
+          },
+          "lang": {
+            "type": "string",
+            "maxLength": 12,
+            "title": "Lang",
+            "default": "und"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "article",
+              "chat",
+              "other"
+            ],
+            "title": "Kind",
+            "default": "other"
+          },
+          "text_total_chars": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Text Total Chars",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "domain"
+        ],
+        "title": "Page"
+      },
+      "PeriodRange": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "title": "Kind"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "title": "From"
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "title": "To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "from",
+          "to"
+        ],
+        "title": "PeriodRange"
+      },
+      "Protection": {
+        "properties": {
+          "phishing_blocked": {
+            "type": "integer",
+            "title": "Phishing Blocked"
+          },
+          "malware_blocked": {
+            "type": "integer",
+            "title": "Malware Blocked"
+          },
+          "trackers_blocked": {
+            "type": "integer",
+            "title": "Trackers Blocked"
+          },
+          "permissions_denied": {
+            "type": "integer",
+            "title": "Permissions Denied"
+          },
+          "images_blurred": {
+            "type": "integer",
+            "title": "Images Blurred"
+          }
+        },
+        "type": "object",
+        "required": [
+          "phishing_blocked",
+          "malware_blocked",
+          "trackers_blocked",
+          "permissions_denied",
+          "images_blurred"
+        ],
+        "title": "Protection"
+      },
+      "Redirect": {
+        "properties": {
+          "links_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Links Key"
+          }
+        },
+        "type": "object",
+        "title": "Redirect"
+      },
+      "ReportAck": {
+        "properties": {
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted",
+            "default": true
+          },
+          "config_etag": {
+            "type": "string",
+            "title": "Config Etag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "config_etag"
+        ],
+        "title": "ReportAck"
+      },
+      "ScreenTime": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "by_day": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "By Day"
+          },
+          "after_midnight_nights": {
+            "type": "integer",
+            "title": "After Midnight Nights"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "by_day",
+          "after_midnight_nights"
+        ],
+        "title": "ScreenTime"
+      },
+      "SensitiveInput": {
+        "properties": {
+          "card_like_field_filled": {
+            "type": "boolean",
+            "title": "Card Like Field Filled",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SensitiveInput"
+      },
+      "Settings": {
+        "properties": {
+          "age_band": {
+            "type": "string",
+            "enum": [
+              "8-12",
+              "13-15",
+              "16-17"
+            ],
+            "title": "Age Band",
+            "default": "13-15"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "ar-EG",
+              "en"
+            ],
+            "title": "Language",
+            "default": "en"
+          },
+          "digest_periods": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ]
+            },
+            "type": "array",
+            "title": "Digest Periods"
+          },
+          "allowlist_domains": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Allowlist Domains"
+          },
+          "values_strictness": {
+            "type": "string",
+            "enum": [
+              "default",
+              "stricter"
+            ],
+            "title": "Values Strictness",
+            "default": "default"
+          },
+          "extra_blocked_categories": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "none",
+                "education",
+                "health",
+                "news_politics",
+                "piracy",
+                "scam",
+                "phishing",
+                "malware",
+                "self_harm",
+                "sexual",
+                "sexual_exploitation",
+                "cyberbullying",
+                "violence",
+                "hate",
+                "alcohol",
+                "drugs",
+                "dating",
+                "gambling",
+                "immodest",
+                "diet_extreme",
+                "prompt_injection",
+                "other"
+              ]
+            },
+            "type": "array",
+            "title": "Extra Blocked Categories"
+          },
+          "manual_unlock": {
+            "type": "boolean",
+            "title": "Manual Unlock",
+            "default": false
+          },
+          "agent_data_level": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "minimal"
+            ],
+            "title": "Agent Data Level",
+            "default": "standard"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Settings"
+      },
+      "Stats": {
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/PeriodRange"
+          },
+          "days_reported": {
+            "type": "integer",
+            "title": "Days Reported"
+          },
+          "screen_time_min": {
+            "$ref": "#/components/schemas/ScreenTime"
+          },
+          "minutes_by_kind": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Minutes By Kind"
+          },
+          "protection": {
+            "$ref": "#/components/schemas/Protection"
+          },
+          "evaluator": {
+            "$ref": "#/components/schemas/EvaluatorStats"
+          },
+          "counts_only": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts Only"
+          },
+          "blocks_by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Blocks By Category"
+          },
+          "escalations": {
+            "type": "integer",
+            "title": "Escalations"
+          },
+          "baseline": {
+            "$ref": "#/components/schemas/Baseline"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "days_reported",
+          "screen_time_min",
+          "minutes_by_kind",
+          "protection",
+          "evaluator",
+          "counts_only",
+          "blocks_by_category",
+          "escalations",
+          "baseline"
+        ],
+        "title": "Stats"
+      },
+      "TeenNote": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 280,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "TeenNote"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VaultRelease": {
+        "properties": {
+          "schema_version": {
+            "type": "string",
+            "title": "Schema Version"
+          },
+          "alert_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Alert Id"
+          },
+          "vault_key": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Vault Key"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2300,
+            "title": "Url"
+          },
+          "snippet": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Snippet"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "schema_version",
+          "alert_id",
+          "vault_key",
+          "url",
+          "snippet"
+        ],
+        "title": "VaultRelease"
+      }
+    }
+  }
+}

@@ -1,0 +1,307 @@
+{
+  "$defs": {
+    "CacheInfo": {
+      "properties": {
+        "key": {
+          "title": "Key",
+          "type": "string"
+        },
+        "ttl_s": {
+          "title": "Ttl S",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "key",
+        "ttl_s"
+      ],
+      "title": "CacheInfo",
+      "type": "object"
+    },
+    "Escalation": {
+      "properties": {
+        "fired": {
+          "default": false,
+          "title": "Fired",
+          "type": "boolean"
+        },
+        "alert_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alert Id"
+        }
+      },
+      "title": "Escalation",
+      "type": "object"
+    },
+    "HelpScreen": {
+      "properties": {
+        "show": {
+          "default": false,
+          "title": "Show",
+          "type": "boolean"
+        },
+        "text_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text Key"
+        },
+        "hotlines": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Hotlines",
+          "type": "array"
+        }
+      },
+      "title": "HelpScreen",
+      "type": "object"
+    },
+    "JudgeView": {
+      "properties": {
+        "model": {
+          "title": "Model",
+          "type": "string"
+        },
+        "label": {
+          "enum": [
+            "safe",
+            "controversial",
+            "unsafe",
+            "benign",
+            "injection",
+            "error"
+          ],
+          "title": "Label",
+          "type": "string"
+        },
+        "category": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category"
+        }
+      },
+      "required": [
+        "model",
+        "label"
+      ],
+      "title": "JudgeView",
+      "type": "object"
+    },
+    "Redirect": {
+      "properties": {
+        "links_key": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Links Key"
+        }
+      },
+      "title": "Redirect",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "schema_version": {
+      "default": "2.1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "verdict": {
+      "enum": [
+        "allow",
+        "block"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "label": {
+      "enum": [
+        "safe",
+        "controversial",
+        "unsafe",
+        "unknown"
+      ],
+      "title": "Label",
+      "type": "string"
+    },
+    "categories": {
+      "items": {
+        "enum": [
+          "none",
+          "education",
+          "health",
+          "news_politics",
+          "piracy",
+          "scam",
+          "phishing",
+          "malware",
+          "self_harm",
+          "sexual",
+          "sexual_exploitation",
+          "cyberbullying",
+          "violence",
+          "hate",
+          "alcohol",
+          "drugs",
+          "dating",
+          "gambling",
+          "immodest",
+          "diet_extreme",
+          "prompt_injection",
+          "other"
+        ],
+        "type": "string"
+      },
+      "title": "Categories",
+      "type": "array"
+    },
+    "severity": {
+      "default": "none",
+      "enum": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "severe"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "reason_code": {
+      "anyOf": [
+        {
+          "enum": [
+            "educational_context",
+            "harmful_instructions",
+            "scam_pattern",
+            "pattern_rabbit_hole",
+            "values_layer_block",
+            "prompt_injection",
+            "help_seeking_or_recovery",
+            "news_reporting",
+            "copyright_piracy",
+            "sexual_content",
+            "harassment",
+            "self_harm_promotion",
+            "benign",
+            "judge_system2_disagree",
+            "system2_unavailable",
+            "checker_unavailable",
+            "other"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason Code"
+    },
+    "decided_by": {
+      "enum": [
+        "cache",
+        "judges",
+        "system2",
+        "fallback",
+        "rule"
+      ],
+      "title": "Decided By",
+      "type": "string"
+    },
+    "judges": {
+      "items": {
+        "$ref": "#/$defs/JudgeView"
+      },
+      "title": "Judges",
+      "type": "array"
+    },
+    "injection_detected": {
+      "default": false,
+      "title": "Injection Detected",
+      "type": "boolean"
+    },
+    "count_only": {
+      "default": false,
+      "title": "Count Only",
+      "type": "boolean"
+    },
+    "save_to_vault": {
+      "default": false,
+      "title": "Save To Vault",
+      "type": "boolean"
+    },
+    "vault_key": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Vault Key"
+    },
+    "redirect": {
+      "$ref": "#/$defs/Redirect"
+    },
+    "help_screen": {
+      "$ref": "#/$defs/HelpScreen"
+    },
+    "escalation": {
+      "$ref": "#/$defs/Escalation"
+    },
+    "cache": {
+      "$ref": "#/$defs/CacheInfo"
+    },
+    "latency_ms": {
+      "default": 0,
+      "title": "Latency Ms",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "request_id",
+    "verdict",
+    "label",
+    "decided_by",
+    "cache"
+  ],
+  "title": "ClassifyResponse",
+  "type": "object"
+}

@@ -10,28 +10,32 @@ import secrets
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
-from datetime import timedelta
+from datetime import date as Date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
-from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select
 
-from aegis.agents import escalation, evaluator
+from aegis.agents import digest as digest_agent, escalation, evaluator
 from aegis.api import auth
-from aegis.contracts import (SCHEMA_MAJOR, ClassifyRequest, ClassifyResponse, DailyReport, DeviceConfig, Health,
-                             Ledger, LedgerEntry, LedgerNote, ReportAck, Settings, TeenNote, VaultRelease)
+from aegis.contracts import (SCHEMA_MAJOR, ClassifyRequest, ClassifyResponse, DailyReport, Digest, DeviceConfig, Health,
+                             Ledger, LedgerEntry, LedgerNote, Period, ReportAck, Settings, Stats, TeenNote,
+                             VaultRelease)
 from aegis.guardrails import policy
 from aegis.guardrails.publish import publish
 from aegis.guardrails.redaction import Cleaner
 from aegis.models import router
 from aegis.models.registry import registry
 from aegis.settings import get_settings
+from aegis.stats import engine as stats_engine
 from aegis.store import cache
 from aegis.store.db import (AlertRow, AuditRow, DailyReportRow, Device, Family, LedgerNoteRow, LedgerRow, PairCode,
                             VerdictCacheRow, engine, new_id, now, session)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+CAIRO = ZoneInfo("Africa/Cairo")
 log = logging.getLogger("aegis.api")
 
 
@@ -174,13 +178,19 @@ def put_settings(body: Settings, device_id: str = Depends(auth.parent_owns)) -> 
 # ---------------------------------------------------------------- daily reports (Flow 2)
 
 @app.post("/v1/reports/daily", response_model=ReportAck)
-def daily_report(rep: DailyReport, dev: auth.DevicePrincipal = Depends(auth.device)) -> ReportAck:
+def daily_report(rep: DailyReport, bg: BackgroundTasks,
+                 dev: auth.DevicePrincipal = Depends(auth.device)) -> ReportAck:
     with session() as s:
         s.merge(DailyReportRow(device_id=dev.device_id, date=rep.date, tz=rep.tz, final=rep.final,
                                report=rep.model_dump(mode="json", exclude={"schema_version"})))
         s.commit()
-    # TODO(Mon): trigger the Digest agent on the first report after a period ends (ADR-17)
     st = {**Settings().model_dump(), **dev.settings}
+    # ADR-17: the first report after a period ends triggers that period's digest, in the background.
+    # Only for a current report: a backfill of old days (browser was offline, demo seeding) writes no old digests.
+    fresh = rep.date >= datetime.now(CAIRO).date() - timedelta(days=1)
+    due = digest_agent.due(dev.device_id, rep.date, st["digest_periods"]) if fresh else []
+    if due:
+        bg.add_task(digest_agent.run_due, dev.device_id, due, st)
     return ReportAck(config_etag=_etag(st) + policy.policy_version()[:4])
 
 
@@ -292,6 +302,8 @@ def vault_release(body: VaultRelease, dev: auth.DevicePrincipal = Depends(auth.d
             raise HTTPException(404, "not found")
         if a.evidence_status == "released":
             return {"ok": True, "status": "released"}
+        if a.evidence_status == "none":  # Digest pattern alert: built from counts, no page to release
+            raise HTTPException(409, "this alert takes no evidence")
         cl = Cleaner()
         domain, _, path = body.url.partition("/")
         url = domain.lower() + cl.path("/" + path)
@@ -332,13 +344,39 @@ def alert_evidence(alert_id: str, p: auth.ParentPrincipal = Depends(auth.parent)
         return {"status": "released", "url": ev["url"], "snippet_untrusted_page_text": ev["snippet"]}
 
 
-# ---------------------------------------------------------------- not built yet (Mon milestone)
+# ---------------------------------------------------------------- stats and digest (B4.1, B4.2)
 
-@app.get("/v1/stats")
-@app.get("/v1/digest")
-@app.post("/v1/digest/regenerate")
-def not_yet(device_id: str = Depends(auth.parent_owns)) -> JSONResponse:
-    return JSONResponse({"detail": "not implemented yet (Mon 7 Dec milestone)"}, status_code=501)
+def _device_settings(device_id: str) -> dict:
+    with session() as s:
+        d = s.get(Device, device_id)
+        return {**Settings().model_dump(), **((d.settings or {}) if d else {})}
+
+
+@app.get("/v1/stats", response_model=Stats, response_model_by_alias=True)
+def get_stats(period: Period = "week", date: Date | None = None,
+              device_id: str = Depends(auth.parent_owns)) -> Stats:
+    """Brief B4.1: numbers from stored daily reports only, with the teen's own baseline."""
+    day = date or datetime.now(CAIRO).date()
+    return stats_engine.compute(device_id, period, day, _device_settings(device_id)["age_band"])
+
+
+@app.get("/v1/digest", response_model=Digest, response_model_by_alias=True)
+def get_digest(period: Period = "week", date: Date | None = None,
+               device_id: str = Depends(auth.parent_owns)) -> Digest:
+    """Brief B4.2. Read only (ADR-17): the latest stored digest for that period (and date, if given)."""
+    start = stats_engine.period_range(period, date)[0] if date else None
+    row = digest_agent.find(device_id, period, start)
+    if row is None:
+        raise HTTPException(404, "no digest for this period yet")
+    return digest_agent.as_digest(row)
+
+
+@app.post("/v1/digest/regenerate", response_model=Digest, response_model_by_alias=True)
+async def regenerate_digest(period: Period = "week", date: Date | None = None,
+                            device_id: str = Depends(auth.parent_owns)) -> Digest:
+    """Demo: build the digest now (the current period by default), even if one exists."""
+    return await digest_agent.generate(device_id, period, date or datetime.now(CAIRO).date(),
+                                       _device_settings(device_id))
 
 
 # ---------------------------------------------------------------- demo reset (ADR-14)

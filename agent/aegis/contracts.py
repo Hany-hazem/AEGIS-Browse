@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 SCHEMA_MAJOR = "2"
 SCHEMA_VERSION = "2.1"
@@ -230,3 +230,86 @@ class Health(Resp):
     worker: Literal["online", "offline"]
     models: dict[str, str] = Field(default_factory=dict)
     openrouter: Literal["enabled", "disabled", "quota_exhausted"] = "disabled"
+
+
+# ---------- stats (B4.1) and digest (B4.2) ----------
+
+Period = Literal["day", "week", "month", "year"]
+
+
+class PeriodRange(Resp):
+    kind: Period
+    start: Date = Field(validation_alias=AliasChoices("start", "from"), serialization_alias="from")
+    to: Date
+
+
+class ScreenTime(Resp):
+    total: int
+    by_day: list[int]
+    after_midnight_nights: int
+
+
+class Protection(Resp):
+    phishing_blocked: int
+    malware_blocked: int
+    trackers_blocked: int
+    permissions_denied: int
+    images_blurred: int
+
+
+class EvaluatorStats(Resp):
+    pages_checked: int
+    blocked: int
+    injection_attempts: int
+    cache_hit_share: float
+
+
+class Baseline(Resp):
+    weeks: int
+    after_midnight_nights: float
+    study_min: float
+    leisure_min: float
+    screen_time_min: float
+
+
+class Stats(Resp):
+    period: PeriodRange
+    days_reported: int
+    screen_time_min: ScreenTime
+    minutes_by_kind: dict[str, int]
+    protection: Protection
+    evaluator: EvaluatorStats
+    counts_only: dict[str, int]
+    blocks_by_category: dict[str, int]
+    escalations: int
+    baseline: Baseline
+
+
+class DigestArea(Resp):
+    area: str
+    status: Literal["green", "yellow", "red"]   # red = handed off to Escalation
+    change: str                                 # rendered in code, the only place numbers appear
+    rule_id: str
+
+
+class DigestTip(Resp):
+    tip_id: str
+    text: str                                   # library text in the parent's language, never model-written
+    source: str
+
+
+class Digest(Resp):
+    digest_id: UUID
+    period: PeriodRange
+    language: Lang
+    age_band: AgeBand
+    areas: list[DigestArea]
+    handoff_to_escalation: bool = False
+    sentences: list[str]
+    tip: DigestTip
+    omitted_signals: list[str] = Field(default_factory=list)
+    differs_from_rules: list[dict] = Field(default_factory=list)   # where the model overrode the rule suggestion
+    generated_by: str
+    guard_failures: list[str] = Field(default_factory=list)
+    alert_ids: list[str] = Field(default_factory=list)
+    ledger_entry_id: UUID | None = None

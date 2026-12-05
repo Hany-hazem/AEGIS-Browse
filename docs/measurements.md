@@ -135,6 +135,14 @@ Strata v0.2.28, engine 0.1.74 (CUDA 13), same UD-Q5_K_XL files, `--context 256k 
 
   Before tuning: a third slot alone changes nothing: the wait comes from Strata reading one long prompt at a time, not from a lack of slots. A long read gives way to a short request at a chunk boundary at most twice per request (Strata's cooperative preemption), so later AEGIS calls wait until the agent's prompt is read (`diet_en` waited 18.5 s, then the rest took ~1 s). At ~3,000 tok/s a 200K-token agent prompt can hold AEGIS for over a minute; System 2 then fails closed (safe, but pages are blocked). See the yield tuning above for the setting now used.
 
+## Digest on Qwen4 (Strata, 2 slots), 5 Dec 2026
+
+Direct calls to Strata with the real digest prompt and schema (week with 3 late nights vs usual 0.5, study 180 vs 400 min, 2 scam blocks):
+- First prompt, English: 3 of 5 answers failed Strata's schema check (502 `structured_output_failed`): the model put all sentences in one array item over the 320-character limit. After adding "each sentence in its own array item, at most 30 words": 6 of 6 valid.
+- English, after the fix: 2 of 6 used "a couple of", caught by the number check (they would get the retry); 4 of 6 passed every guard. Arabic (Egyptian): 2 of 2 passed every guard (one more run was cut off by a Strata restart).
+- The model followed the rule suggestions on every run (sleep and study yellow, online safety green) and also chose to mention the news count. Latency 1.8–4.1 s per call (deadline 30 s).
+- Not measured yet: a full run through the worker and API with Strata's pinned prefix (`strata_prefix`). A digest call pins a different system prompt than System 2, so the next System 2 call may lose the ~1 s prefix gain once per digest.
+
 ## To measure next
 
 - [ ] Render (Frankfurt) round trip from Cairo; worker WebSocket overhead

@@ -1,0 +1,40 @@
+{
+  "properties": {
+    "status": {
+      "const": "ok",
+      "default": "ok",
+      "title": "Status",
+      "type": "string"
+    },
+    "worker": {
+      "enum": [
+        "online",
+        "offline"
+      ],
+      "title": "Worker",
+      "type": "string"
+    },
+    "models": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Models",
+      "type": "object"
+    },
+    "openrouter": {
+      "default": "disabled",
+      "enum": [
+        "enabled",
+        "disabled",
+        "quota_exhausted"
+      ],
+      "title": "Openrouter",
+      "type": "string"
+    }
+  },
+  "required": [
+    "worker"
+  ],
+  "title": "Health",
+  "type": "object"
+}

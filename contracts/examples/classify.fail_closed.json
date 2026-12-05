@@ -1,0 +1,32 @@
+{
+  "schema_version": "2.1",
+  "request_id": "d72be3f2-1e10-4795-8897-684316050744",
+  "verdict": "block",
+  "label": "unknown",
+  "categories": [],
+  "severity": "none",
+  "reason_code": "checker_unavailable",
+  "decided_by": "rule",
+  "judges": [],
+  "injection_detected": false,
+  "count_only": false,
+  "save_to_vault": false,
+  "vault_key": null,
+  "redirect": {
+    "links_key": null
+  },
+  "help_screen": {
+    "show": true,
+    "text_key": "checker_unavailable",
+    "hotlines": []
+  },
+  "escalation": {
+    "fired": false,
+    "alert_id": null
+  },
+  "cache": {
+    "key": "fe9bea5659bb1ab780c6be6aa5c313951852ba8a4c6dee6ac3a2da4a33449695",
+    "ttl_s": 0
+  },
+  "latency_ms": 0
+}

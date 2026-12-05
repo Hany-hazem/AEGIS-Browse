@@ -43,8 +43,9 @@ def trigger(core: dict[str, Any], repeat_visit_count: int, card_filled: bool) ->
     return {"judges_agreed": True, "system2_confirmed": True, "rule": rule, "family": fam}
 
 
-def fire(device_id: str, vault_key: str, trig: dict[str, Any]) -> str:
-    """Creates (or returns today's) alert, publishes it to the ledger immediately, writes audit."""
+def fire(device_id: str, vault_key: str, trig: dict[str, Any], evidence: str | None = "requested from the browser vault") -> str:
+    """Creates (or returns today's) alert, publishes it to the ledger immediately, writes audit.
+    evidence=None: a Digest pattern alert (Flow 4 rule 3), built from daily counts, so there is nothing to release."""
     day = datetime.now(CAIRO).date()
     with session() as s:
         existing = s.scalar(select(AlertRow).where(AlertRow.device_id == device_id, AlertRow.vault_key == vault_key,
@@ -52,12 +53,13 @@ def fire(device_id: str, vault_key: str, trig: dict[str, Any]) -> str:
         if existing:
             return existing.alert_id
         alert = AlertRow(device_id=device_id, day=day, vault_key=vault_key, category=trig["family"], trigger=trig,
-                         summary_key=f"{trig['family']}.{trig['rule']}")
+                         summary_key=f"{trig['family']}.{trig['rule']}",
+                         evidence_status="pending_upload" if evidence else "none")
         s.add(alert)
         s.flush()
-        entry = publish(s, device_id=device_id, kind="alert", immediate=True, reason="Safety alert (break-glass)",
+        entry = publish(s, device_id=device_id, kind="alert", immediate=True, reason="Safety alert (break-glass)" if evidence else "Safety alert (pattern over several days)",
                         payload={"alert_id": alert.alert_id, "category": trig["family"], "summary_key": alert.summary_key,
-                                 "trigger": trig, "evidence": "requested from the browser vault"})
+                                 "trigger": trig, "evidence": evidence or "none: pattern from daily counts"})
         alert.ledger_entry_id = entry.entry_id
         s.add(AuditRow(device_id=device_id, actor="system", action="breakglass_fired",
                        detail={"alert_id": alert.alert_id, "rule": trig["rule"], "family": trig["family"]}))

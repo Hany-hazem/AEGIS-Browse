@@ -1,0 +1,215 @@
+{
+  "$defs": {
+    "Baseline": {
+      "properties": {
+        "weeks": {
+          "title": "Weeks",
+          "type": "integer"
+        },
+        "after_midnight_nights": {
+          "title": "After Midnight Nights",
+          "type": "number"
+        },
+        "study_min": {
+          "title": "Study Min",
+          "type": "number"
+        },
+        "leisure_min": {
+          "title": "Leisure Min",
+          "type": "number"
+        },
+        "screen_time_min": {
+          "title": "Screen Time Min",
+          "type": "number"
+        }
+      },
+      "required": [
+        "weeks",
+        "after_midnight_nights",
+        "study_min",
+        "leisure_min",
+        "screen_time_min"
+      ],
+      "title": "Baseline",
+      "type": "object"
+    },
+    "EvaluatorStats": {
+      "properties": {
+        "pages_checked": {
+          "title": "Pages Checked",
+          "type": "integer"
+        },
+        "blocked": {
+          "title": "Blocked",
+          "type": "integer"
+        },
+        "injection_attempts": {
+          "title": "Injection Attempts",
+          "type": "integer"
+        },
+        "cache_hit_share": {
+          "title": "Cache Hit Share",
+          "type": "number"
+        }
+      },
+      "required": [
+        "pages_checked",
+        "blocked",
+        "injection_attempts",
+        "cache_hit_share"
+      ],
+      "title": "EvaluatorStats",
+      "type": "object"
+    },
+    "PeriodRange": {
+      "properties": {
+        "kind": {
+          "enum": [
+            "day",
+            "week",
+            "month",
+            "year"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "from": {
+          "format": "date",
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "format": "date",
+          "title": "To",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "from",
+        "to"
+      ],
+      "title": "PeriodRange",
+      "type": "object"
+    },
+    "Protection": {
+      "properties": {
+        "phishing_blocked": {
+          "title": "Phishing Blocked",
+          "type": "integer"
+        },
+        "malware_blocked": {
+          "title": "Malware Blocked",
+          "type": "integer"
+        },
+        "trackers_blocked": {
+          "title": "Trackers Blocked",
+          "type": "integer"
+        },
+        "permissions_denied": {
+          "title": "Permissions Denied",
+          "type": "integer"
+        },
+        "images_blurred": {
+          "title": "Images Blurred",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "phishing_blocked",
+        "malware_blocked",
+        "trackers_blocked",
+        "permissions_denied",
+        "images_blurred"
+      ],
+      "title": "Protection",
+      "type": "object"
+    },
+    "ScreenTime": {
+      "properties": {
+        "total": {
+          "title": "Total",
+          "type": "integer"
+        },
+        "by_day": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "By Day",
+          "type": "array"
+        },
+        "after_midnight_nights": {
+          "title": "After Midnight Nights",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "total",
+        "by_day",
+        "after_midnight_nights"
+      ],
+      "title": "ScreenTime",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "period": {
+      "$ref": "#/$defs/PeriodRange"
+    },
+    "days_reported": {
+      "title": "Days Reported",
+      "type": "integer"
+    },
+    "screen_time_min": {
+      "$ref": "#/$defs/ScreenTime"
+    },
+    "minutes_by_kind": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Minutes By Kind",
+      "type": "object"
+    },
+    "protection": {
+      "$ref": "#/$defs/Protection"
+    },
+    "evaluator": {
+      "$ref": "#/$defs/EvaluatorStats"
+    },
+    "counts_only": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Counts Only",
+      "type": "object"
+    },
+    "blocks_by_category": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Blocks By Category",
+      "type": "object"
+    },
+    "escalations": {
+      "title": "Escalations",
+      "type": "integer"
+    },
+    "baseline": {
+      "$ref": "#/$defs/Baseline"
+    }
+  },
+  "required": [
+    "period",
+    "days_reported",
+    "screen_time_min",
+    "minutes_by_kind",
+    "protection",
+    "evaluator",
+    "counts_only",
+    "blocks_by_category",
+    "escalations",
+    "baseline"
+  ],
+  "title": "Stats",
+  "type": "object"
+}
