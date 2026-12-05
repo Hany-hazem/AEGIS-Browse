@@ -6,6 +6,9 @@ on:
 jobs:
   secrets:
     runs-on: ubuntu-latest
+    permissions:  # gitleaks lists the PR's commits; without this the API returns 403
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0}
