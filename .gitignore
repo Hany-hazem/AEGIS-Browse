@@ -23,3 +23,7 @@ agent/data/
 # baked only into the browser/demo build (licenses: GPL-2, CC BY-NC-SA, research-only, ...)
 agent/eval/keywords/
 agent/eval/results/
+# human labels of those terms (eval/label_kit.py): same rule
+agent/eval/labels/
+# human-labelled tweet sets used to check those terms (research-use terms): same rule
+agent/eval/datasets/
