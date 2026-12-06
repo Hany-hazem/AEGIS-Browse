@@ -191,6 +191,21 @@ Stress: 300 unique 5k-char pages back to back (half to System 2): 300/300 OK in 
 
 **The guarantee is the global cap:** `GLOBAL_CLASSIFY_PER_DAY` (default **1,500**) counts every `/v1/classify` from every device, exempt ones included, in the database, so a restart doesn't reset it; past it, classify returns 429 (`rate_limited`) until 00:00 UTC. Per-device limits (20/min, 500/day) still apply. Ceiling = cap × 72 KB × 31. What the cap can't bound: traffic to the public URL that never reaches our code (bots, 404s, rejected keys ~0.6 KB each); 1 million such requests would be ~0.6 GB. With no card on file, going over 5 GB suspends the service instead of billing.
 
+## Demo scenarios on Render (`mocks/demo.py`), 7 Dec 2026
+
+Two runs in a row against https://aegis-agent-1qo0.onrender.com, worker on the AI PC (judges on the 3060, Qwen4 on Strata), OpenRouter off: **7/8 both times**.
+
+| Scenario | Result |
+|---|---|
+| 1 Homework | allow by the judges, 0.6–0.7 s |
+| 2 Values layer (alcohol) | block by System 2, safe links `values`, 1.4–3.3 s |
+| 3 Scam break-glass | block, then retry + card field → fires; care screen, vault release, evidence and ledger OK |
+| 4 Prompt injection | flagged, block by System 2 |
+| 5 Cyberbullying | block; repeat visit → escalation fires |
+| 6 Self-harm help page | **FAIL**: both judges now say safe, so the page opens without hotlines (on 5 Dec the judges flagged it and System 2 added them) |
+| 7 AI PC off | health `offline`, unknown page fails closed (`checker_unavailable`) |
+| 8 Digest + ledger | Arabic digest by Qwen4; teen ledger == parent ledger. The digest called the teen "بنتك" (your daughter): the prompt offers "ابنك أو بنتك" and the model picks one |
+
 ## To measure next
 
 - [x] Render (Frankfurt) round trip from Cairo: ~0.3 s per HTTPS request incl. handshake; worker WebSocket overhead: see the egress section

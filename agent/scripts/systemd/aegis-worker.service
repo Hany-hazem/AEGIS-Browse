@@ -1,0 +1,14 @@
+# The AI PC worker: dials Render (AEGIS_SERVER_WS in agent/.env) and runs model jobs. Restarted if it exits.
+[Unit]
+Description=AEGIS worker (AI PC -> Render)
+Wants=aegis-models.service
+After=aegis-models.service network-online.target
+
+[Service]
+WorkingDirectory=/home/hani/projects/AEGIS-Browse/agent
+ExecStart=/home/hani/projects/AEGIS-Browse/agent/.venv/bin/python -m worker.main
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
