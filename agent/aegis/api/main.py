@@ -16,7 +16,7 @@ from zoneinfo import ZoneInfo
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 
 from aegis.agents import digest as digest_agent, escalation, evaluator
 from aegis.api import auth
@@ -31,7 +31,7 @@ from aegis.models.registry import registry
 from aegis.settings import get_settings
 from aegis.stats import engine as stats_engine
 from aegis.store import cache
-from aegis.store.db import (AlertRow, AuditRow, DailyReportRow, Device, Family, LedgerNoteRow, LedgerRow, PairCode,
+from aegis.store.db import (AlertRow, AuditRow, DailyCounter, DailyReportRow, Device, Family, LedgerNoteRow, LedgerRow, PairCode,
                             VerdictCacheRow, engine, new_id, now, session)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -102,6 +102,22 @@ def _rate_limit(device_id: str) -> None:
     _day_hits[(device_id, day)] += 1
 
 
+def _global_budget() -> None:
+    """Hard cap on checked pages per UTC day across ALL devices (exempt ones too), so Render egress has a ceiling:
+    worst case per page x this number (docs/measurements.md). Stored in the DB: a restart must not reset it."""
+    day, cap = now().date(), get_settings().global_classify_per_day
+    with session() as s:  # sync call on the event loop: no two requests interleave here (one process, ADR-01)
+        n = s.execute(update(DailyCounter).where(DailyCounter.name == "classify", DailyCounter.day == day)
+                      .values(n=DailyCounter.n + 1).returning(DailyCounter.n)).scalar()
+        if n is None:
+            s.add(DailyCounter(name="classify", day=day, n=1))
+            n = 1
+        s.commit()
+    if n > cap:
+        log.warning("global daily classify budget reached (%d)", cap)
+        raise HTTPException(429, detail={"reason": "rate_limited"})
+
+
 # ---------------------------------------------------------------- health + worker socket
 
 @app.get("/v1/health", response_model=Health)
@@ -133,6 +149,7 @@ async def worker_socket(ws: WebSocket):
 @app.post("/v1/classify", response_model=ClassifyResponse, response_model_exclude_none=False)
 async def classify(req: ClassifyRequest, dev: auth.DevicePrincipal = Depends(auth.device)) -> ClassifyResponse:
     _rate_limit(dev.device_id)
+    _global_budget()
     t0 = time.monotonic()
     settings = {**Settings().model_dump(), **dev.settings}  # stored settings win; client age_band ignored (ADR-20)
     pr = evaluator.prepare(req, settings)

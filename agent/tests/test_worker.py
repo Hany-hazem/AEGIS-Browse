@@ -85,3 +85,22 @@ async def test_judge_bundle_runs_with_one_judge_down(monkeypatch):
     with pytest.raises(WorkerUnavailable):
         await router.judge_bundle({}, deadline_s=2)
     assert sent == ["judge_bundle"]
+
+
+async def test_worker_cuts_chunks_from_single_text(monkeypatch):
+    from worker import main as wm
+    seen = {}
+
+    async def q(http, url, chunks, timeout):
+        seen["chunks"] = chunks
+        return {"model": "qwen3guard-gen-4b", "label": "safe", "native": []}
+
+    async def n(http, url, text, extra, timeout):
+        seen["j2"] = text
+        return {"model": "nemotron-3.5-cs", "label": "safe", "native": []}
+    monkeypatch.setattr(wm.judges, "run_qwen3guard", q)
+    monkeypatch.setattr(wm.judges, "run_nemotron", n)
+    w = wm.Worker.__new__(wm.Worker)
+    w.http, w.injection = None, None
+    await w.judge_bundle({"text": "a" * 9000, "j1_chunk_chars": 4000, "j1_max_chunks": 3}, 5)
+    assert [len(c) for c in seen["chunks"]] == [4000, 4000, 1000] and len(seen["j2"]) == 9000

@@ -19,11 +19,16 @@ DEV_KEY = {"Authorization": "Bearer test-device-key"}
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'test.db'}")
+    # TEST_DATABASE_URL=postgresql://... runs the same tests on Postgres (Neon parity); tables are wiped per test
+    pg = os.environ.get("TEST_DATABASE_URL")
+    monkeypatch.setenv("DATABASE_URL", pg or f"sqlite:///{tmp_path / 'test.db'}")
     from aegis.settings import get_settings
     from aegis.store import cache, db
     get_settings.cache_clear()
     db.reset_engine_for_tests()
+    if pg:
+        db.Base.metadata.drop_all(db.engine())
+        db.reset_engine_for_tests()
     cache.clear_memory()
     from fastapi.testclient import TestClient
 

@@ -118,6 +118,14 @@ class VerdictCacheRow(Base):
     expires_at: Mapped[datetime] = mapped_column(index=True)
 
 
+class DailyCounter(Base):
+    """Global per-day counters that must survive restarts (Render sleeps/redeploys), e.g. the egress budget."""
+    __tablename__ = "daily_counters"
+    name: Mapped[str] = mapped_column(String(30), primary_key=True)
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    n: Mapped[int] = mapped_column(Integer, default=0)
+
+
 _engine = None
 _Session: sessionmaker[Session] | None = None
 

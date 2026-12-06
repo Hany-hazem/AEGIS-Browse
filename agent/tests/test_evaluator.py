@@ -145,3 +145,28 @@ def test_values_terms_route_to_system2_even_when_judges_say_safe(client, fake):
     assert out["verdict"] == "block" and out["decided_by"] == "system2" and len(f.messages) == 1
     classify(client, path="/status", main_text="ناقش المجلس الوضع الراهن في مدينة كبيرة.")  # not betting, not beer
     assert len(f.messages) == 1
+
+
+def test_global_daily_budget_caps_all_devices_and_survives_restart(client, fake, monkeypatch):
+    from conftest import page_request
+    from aegis.settings import get_settings
+    fake(judges=("safe", "safe"))
+    monkeypatch.setattr(get_settings(), "global_classify_per_day", 2)
+    codes = [client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code for _ in range(2)]
+    from aegis.api import main
+    main._hits.clear()
+    main._day_hits.clear()  # an in-memory reset (like a restart) must not reopen the budget
+    codes.append(client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code)
+    assert codes == [200, 200, 429]
+
+
+def test_judge_payload_sends_text_once_and_caps_headings():
+    from aegis.agents import evaluator
+    from aegis.contracts import ClassifyRequest
+    from conftest import page_request
+    req = ClassifyRequest.model_validate(page_request(main_text="x" * 12_000, headings=["h" * 20_000] * 50,
+                                                      img_alt=["a" * 20_000] * 100))
+    pr = evaluator.prepare(req, {"age_band": "13-15"})
+    p = evaluator.judge_payload(pr)
+    assert "j1_chunks" not in p and len(p["text"]) == evaluator.J2_CHARS
+    assert len(pr.header) < 3600 and len(pr.text) < 12_000 + 3600 + 2100

@@ -31,6 +31,7 @@ class ServerSettings(BaseSettings):
     rate_per_min: int = 20                     # ADR-23
     rate_per_day: int = 500
     rate_exempt_devices: str = ""              # comma-separated device ids (eval device)
+    global_classify_per_day: int = 1500        # all devices together; caps Render egress at ~3.1 GB/month (docs/measurements.md)
 
 
 @lru_cache
