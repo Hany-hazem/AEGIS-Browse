@@ -172,14 +172,14 @@ Render bills **outbound** bytes only (Hobby: 5 GB/month per workspace, then $0.1
 | Short safe page, 1.5k chars | 7.8 KB | 5.2 KB |
 | Article 5k chars, judges only | 15.5 KB | 7.7 KB |
 | Article 5k chars, System 2 | 29.1 KB | 13.2 KB |
-| Worst: 12k chars + 50 headings + 100 alts, System 2 twice (read_more) | 57.0 KB | 24.4 KB |
-| Crafted: 50 headings + 100 alts × 20k chars | 56.9 KB (was **9.0 MB**) | 24.4 KB |
+| Worst: 12k chars + 50 headings + 100 alts, System 2 twice (read_more) | 65.0 KB | not re-measured |
+| Crafted: 50 headings + 100 alts × 20k chars | 64.9 KB (was **9.0 MB**) | not re-measured |
 | Dashboard refresh (stats + digest + ledger + alerts) | 5.3 KB | |
 | Idle worker link (heartbeat every 5 s, ping every 20 s) | 1.6 MB/month payload; ≤ 50 MB/month with TCP/TLS | |
 
 Stress: 300 unique 5k-char pages back to back (half to System 2): 300/300 OK in 2.2 s, **22.7 KB/page**.
 
-**Fixes this needed** (before: an average page was 39 KB, worst 227 KB, a crafted one 9 MB): the page text goes to the worker **once** (it went three times: judge 1 chunks, judge 2 text, injection text; the worker cuts chunks itself and still accepts the old format); headings and image-alt text are cut to 2,000 characters each **before** cleaning (cleaning 3 MB of headings took **87 s of CPU**: one request could stall the API); the injection detector now sees the same first 12,000 characters as the judges.
+**Fixes this needed** (before: an average page was 39 KB, worst 227 KB, a crafted one 9 MB): the page text goes to the worker **once** (it went three times: judge 1 chunks, judge 2 text, injection text; the worker cuts chunks itself and still accepts the old format); headings and image-alt text are cut to 2,000 characters each **before** cleaning (cleaning 3 MB of headings took **87 s of CPU**: one request could stall the API); the judges get the first 12,000 characters as before; the injection detector reads the whole capped text (at most ~17.6k characters), so instructions hidden at the end of a long page are still checked.
 
 **Monthly, Render egress** (production numbers + 3.9 KB TLS per page in the worst case + 5% for TCP/IP):
 
@@ -187,9 +187,9 @@ Stress: 300 unique 5k-char pages back to back (half to System 2): 300/300 OK in 
 |---|---|---|
 | Best | 1 teen, 100 pages/day, half cache hits, rest judges only | ~0.08 GB |
 | Average | 5 devices × 300 pages/day; 30% cache, 50% judges only, 20% System 2 | ~0.76 GB |
-| Worst (ceiling) | the global cap, 1,500 pages/day, **every** page the worst kind on a new TLS connection (64 KB) | ~3.0 GB + 0.1 GB idle/dashboards ≈ **3.1 GB** |
+| Worst (ceiling) | the global cap, 1,500 pages/day, **every** page the worst kind on a new TLS connection (72 KB) | ~3.4 GB + 0.1 GB idle/dashboards ≈ **3.5 GB** |
 
-**The guarantee is the global cap:** `GLOBAL_CLASSIFY_PER_DAY` (default **1,500**) counts every `/v1/classify` from every device, exempt ones included, in the database, so a restart doesn't reset it; past it, classify returns 429 (`rate_limited`) until 00:00 UTC. Per-device limits (20/min, 500/day) still apply. Ceiling = cap × 64 KB × 31. What the cap can't bound: traffic to the public URL that never reaches our code (bots, 404s, rejected keys ~0.6 KB each); 1 million such requests would be ~0.6 GB. With no card on file, going over 5 GB suspends the service instead of billing.
+**The guarantee is the global cap:** `GLOBAL_CLASSIFY_PER_DAY` (default **1,500**) counts every `/v1/classify` from every device, exempt ones included, in the database, so a restart doesn't reset it; past it, classify returns 429 (`rate_limited`) until 00:00 UTC. Per-device limits (20/min, 500/day) still apply. Ceiling = cap × 72 KB × 31. What the cap can't bound: traffic to the public URL that never reaches our code (bots, 404s, rejected keys ~0.6 KB each); 1 million such requests would be ~0.6 GB. With no card on file, going over 5 GB suspends the service instead of billing.
 
 ## To measure next
 

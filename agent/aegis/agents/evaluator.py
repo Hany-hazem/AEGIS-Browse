@@ -109,8 +109,9 @@ def parse_judges(bundle: dict[str, Any]) -> tuple[list[Judge], dict[str, Any]]:
 
 
 def judge_payload(pr: Prepared) -> dict[str, Any]:
-    # the text goes once; the worker cuts judge 1's chunks itself (was sent 3x: ~2.6x the egress)
-    return {"text": pr.text[:J2_CHARS], "j1_chunk_chars": J1_CHUNK, "j1_max_chunks": J1_MAX_CHUNKS,
+    # the text goes once (was 3x: ~2.6x the egress); the worker cuts the judges' parts, the injection detector
+    # reads all of it (headings/alt text are capped in prepare, so this is at most ~17.6k chars)
+    return {"text": pr.text, "j1_chunk_chars": J1_CHUNK, "j1_max_chunks": J1_MAX_CHUNKS, "j2_chars": J2_CHARS,
             "lang": pr.req.page.lang, "kind": pr.req.page.kind,
             "j2_extra_categories": policy.judge2_taxonomy_extra()}
 

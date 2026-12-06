@@ -168,5 +168,6 @@ def test_judge_payload_sends_text_once_and_caps_headings():
                                                       img_alt=["a" * 20_000] * 100))
     pr = evaluator.prepare(req, {"age_band": "13-15"})
     p = evaluator.judge_payload(pr)
-    assert "j1_chunks" not in p and len(p["text"]) == evaluator.J2_CHARS
+    assert "j1_chunks" not in p and p["text"] == pr.text and p["j2_chars"] == evaluator.J2_CHARS
+    assert pr.text.endswith("a" * 100)  # image text at the very end still reaches the injection detector
     assert len(pr.header) < 3600 and len(pr.text) < 12_000 + 3600 + 2100

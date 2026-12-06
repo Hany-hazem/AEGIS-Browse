@@ -102,5 +102,5 @@ async def test_worker_cuts_chunks_from_single_text(monkeypatch):
     monkeypatch.setattr(wm.judges, "run_nemotron", n)
     w = wm.Worker.__new__(wm.Worker)
     w.http, w.injection = None, None
-    await w.judge_bundle({"text": "a" * 9000, "j1_chunk_chars": 4000, "j1_max_chunks": 3}, 5)
-    assert [len(c) for c in seen["chunks"]] == [4000, 4000, 1000] and len(seen["j2"]) == 9000
+    await w.judge_bundle({"text": "a" * 15000, "j1_chunk_chars": 4000, "j1_max_chunks": 3, "j2_chars": 12000}, 5)
+    assert [len(c) for c in seen["chunks"]] == [4000, 4000, 4000] and len(seen["j2"]) == 12000

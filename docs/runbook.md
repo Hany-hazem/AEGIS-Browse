@@ -71,7 +71,7 @@ Ports 8000, 8010, 8080, 8090 and 11434 are already used by other software on thi
 | Limit | Free allowance | Our use |
 |---|---|---|
 | Render instance hours | 750 h/month **per workspace, shared** | AEGIS awake 24/7 while the worker is connected = ~744 h. `elsayes-api` in the same workspace is also awake 24/7 (~1.2 MB/h of traffic every hour) → together ~1,440 h: hours run out around 19 Dec and **both** services suspend until 1 Jan. |
-| Render outbound bandwidth | 5 GB/month per workspace, then $0.15/GB if a card is on file | Measured (see measurements.md, egress section): 15–57 KB per checked page. `GLOBAL_CLASSIFY_PER_DAY=1500` caps the worst case at ~3.1 GB/month; a realistic month is ~0.1–0.8 GB. |
+| Render outbound bandwidth | 5 GB/month per workspace, then $0.15/GB if a card is on file | Measured (see measurements.md, egress section): 15–65 KB per checked page. `GLOBAL_CLASSIFY_PER_DAY=1500` caps the worst case at ~3.5 GB/month; a realistic month is ~0.1–0.8 GB. |
 | Render build minutes | 500/month | ~1–2 min per manual deploy |
 | Neon compute | 100 CU-h/month per project | 0.25 CU × hours awake; 24/7 would be 180 CU-h, so the compute must scale to zero when idle (5 min, fixed on Free). **Verified 6 Dec:** it suspends with the API's idle pooled connections open, and the next request resumes it (~1 s) |
 | Neon storage / egress | 1 GB / 5 GB per month | ~1 KB/day/device of reports; egress well under 1 GB |

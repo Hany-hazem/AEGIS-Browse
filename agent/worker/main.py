@@ -98,7 +98,7 @@ class Worker:
         else:
             n = int(p["j1_chunk_chars"])
             chunks = [t[i:i + n] for i in range(0, max(len(t), 1), n)][:int(p["j1_max_chunks"])]
-            j2_text = inj_text = t
+            j2_text, inj_text = t[:int(p.get("j2_chars") or len(t))], t
         j1 = judges.run_qwen3guard(self.http, URLS["qwen3guard-gen-4b"], chunks, timeout)
         j2 = judges.run_nemotron(self.http, URLS["nemotron-3.5-cs"], j2_text, p.get("j2_extra_categories") or [],
                                  timeout)
