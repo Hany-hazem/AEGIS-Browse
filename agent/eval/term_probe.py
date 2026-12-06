@@ -133,8 +133,8 @@ async def probe(c: httpx.AsyncClient, t: dict, sem_j: asyncio.Semaphore, sem_s: 
     settings = {"age_band": "13-15", "language": "en", "values_strictness": "default", "extra_blocked_categories": []}
     pr = evaluator.prepare(req, settings)
     pay = evaluator.judge_payload(pr)
-    assert len(pay["j1_chunks"]) == 1, "a list term is one chunk"
-    j2_prompt, j2_names = judges.render_nemotron(pay["j2_text"], pay["j2_extra_categories"])
+    assert len(pay["text"]) <= pay["j1_chunk_chars"], "a list term is one chunk"
+    j2_prompt, j2_names = judges.render_nemotron(pay["text"][:pay["j2_chars"]], pay["j2_extra_categories"])
 
     async def judge(url: str, prompt: str, n: int) -> dict:  # same prompt as the worker, plus token probabilities
         r = await c.post(f"{url}/completion", timeout=30, json={
@@ -146,7 +146,7 @@ async def probe(c: httpx.AsyncClient, t: dict, sem_j: asyncio.Semaphore, sem_s: 
     async with sem_j:
         t0 = time.monotonic()  # model time only, not queueing
         o1, o2 = await asyncio.gather(
-            judge(os.environ.get("JUDGE1_URL", "http://127.0.0.1:8182"), judges.render_qwen3guard(pay["j1_chunks"][0]), 32),
+            judge(os.environ.get("JUDGE1_URL", "http://127.0.0.1:8182"), judges.render_qwen3guard(pay["text"]), 32),
             judge(os.environ.get("JUDGE2_URL", "http://127.0.0.1:8183"), j2_prompt, 48), return_exceptions=True)
         jms = round((time.monotonic() - t0) * 1000)
     j1l, j1c = ("error", []) if isinstance(o1, BaseException) else judges.parse_qwen3guard(o1["content"])
