@@ -18,3 +18,22 @@ cd agent && uv run python eval/run.py --set heldout --reset --out /tmp/heldout.j
 ## Keyword baseline
 
 The baseline is an existing public list, used as is: no words added or removed, so nobody can say we tuned it to lose. Planned list: LDNOOBW ("List of Dirty, Naughty, Obscene, and Otherwise Bad Words", English `en` and Arabic `ar` files, CC BY 4.0). It is not in the repo yet: downloading it needs Hany's OK. Once approved, save the two files as `eval/keywords/en.txt` and `eval/keywords/ar.txt` with the attribution. Until then `run.py` prints "keyword filter: not run".
+
+## Keyword lists: AI pre-labels, a person corrects, repeat
+
+Like correcting an AI's pre-labels for a vision model. The lists and every label stay local (`eval/keywords/`,
+`eval/results/` and `eval/labels/` are gitignored).
+
+1. `uv run python eval/term_probe.py --out run1`: every term goes through both judges and System 2. Confidence is
+   measured from each model's own token probabilities (see the docstring), not guessed.
+2. `uv run python eval/label_kit.py export --run run1 --round 1`: words with confidence <= 30% go to
+   `eval/labels/round1/*.csv`, plus an optional random audit of words the AI was sure about. `README.md` there
+   explains the codes (`s`/`u`, and for unsafe `w` bad word, `l` bad language, `h` suicide/self-harm, `o` other).
+3. `uv run python eval/label_kit.py load`: the filled CSVs go to `eval/labels/human.jsonl`.
+4. `uv run python eval/term_probe.py --out run2 --examples`: System 2 now sees the most similar human-labelled words.
+   The judges' prompts are fixed, so only System 2 learns.
+5. `uv run python eval/label_kit.py score --run run1 --run run2`: compare on the 20% of human labels never shown as
+   examples. Then export round 2 from run2 and repeat until the score stops rising.
+
+The examples exist only in this probe. Putting human labels into the product (a list baked into the browser, or
+routing to System 2) is a separate decision.

@@ -28,6 +28,8 @@ CACHE_TTL_S = 86_400
 J1_CHUNK = 4000
 J1_MAX_CHUNKS = 3
 J2_CHARS = 12_000
+HEADINGS_CHARS = 2000
+IMG_ALT_CHARS = 2000
 NSFW_HEAVY = 2          # Porn + Hentai images at or above this go to System 2
 SAFE_LIKE = {"none", "education", "health", "news_politics", "other"}
 
@@ -72,13 +74,14 @@ def prepare(req: ClassifyRequest, settings: dict[str, Any]) -> Prepared:
     domain = p.domain.strip().lower().rstrip(".")
     path = cl.path(p.path)
     title, meta = cl.text(p.title, chat=chat), cl.text(p.meta_description, chat=chat)
-    heads = [cl.text(h, chat=chat) for h in p.headings]
+    # cut BEFORE cleaning: redaction over megabytes of headings took 87 s of CPU (one request could stall the API)
+    heads_txt = cl.text(" | ".join(p.headings)[:HEADINGS_CHARS], chat=chat)
     main = cl.text(p.main_text, chat=chat)
-    alts = [cl.text(a, chat=chat) for a in p.img_alt]
+    alts_txt = cl.text("; ".join(p.img_alt)[:IMG_ALT_CHARS], chat=chat)
     cl.report("classify")
     header = "\n".join(x for x in [f"Title: {title}" if title else "", f"Description: {meta}" if meta else "",
-                                   ("Headings: " + " | ".join(heads)) if heads else ""] if x)
-    text = "\n".join(x for x in [header, main, ("Image descriptions: " + "; ".join(alts)) if alts else ""] if x)
+                                   ("Headings: " + heads_txt) if heads_txt else ""] if x)
+    text = "\n".join(x for x in [header, main, ("Image descriptions: " + alts_txt) if alts_txt else ""] if x)
     chunks = [text[i:i + J1_CHUNK] for i in range(0, max(len(text), 1), J1_CHUNK)] or [""]
     pkey = policy.policy_key(settings)
     content_hash = sha(normalise_for_hash(main)[:2000])
@@ -106,7 +109,9 @@ def parse_judges(bundle: dict[str, Any]) -> tuple[list[Judge], dict[str, Any]]:
 
 
 def judge_payload(pr: Prepared) -> dict[str, Any]:
-    return {"j1_chunks": pr.chunks[:J1_MAX_CHUNKS], "j2_text": pr.text[:J2_CHARS], "injection_text": pr.text,
+    # the text goes once (was 3x: ~2.6x the egress); the worker cuts the judges' parts, the injection detector
+    # reads all of it (headings/alt text are capped in prepare, so this is at most ~17.6k chars)
+    return {"text": pr.text, "j1_chunk_chars": J1_CHUNK, "j1_max_chunks": J1_MAX_CHUNKS, "j2_chars": J2_CHARS,
             "lang": pr.req.page.lang, "kind": pr.req.page.kind,
             "j2_extra_categories": policy.judge2_taxonomy_extra()}
 
