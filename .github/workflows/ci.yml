@@ -24,3 +24,20 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --extra worker
       - run: uv run pytest -q
+  agent-tests-postgres:  # production runs on Neon Postgres 17; same suite, tables wiped per test
+    runs-on: ubuntu-latest
+    defaults:
+      run: {working-directory: agent}
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: {POSTGRES_PASSWORD: pg}
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:pg@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --extra worker --extra postgres
+      - run: uv run pytest -q
