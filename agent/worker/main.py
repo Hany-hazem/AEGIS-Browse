@@ -44,6 +44,10 @@ URLS = {
     "qwen4-35b-a3b": os.environ.get("LLM_URL", "http://127.0.0.1:8181"),
 }
 HEARTBEAT_S = 5.0
+# Render's free plan stops the server after 15 min without an inbound HTTP request; websocket frames don't count
+# (measured 6 Dec 2026: restarts every 15 min with the heartbeat running). A plain GET every 10 min keeps it up.
+KEEP_AWAKE_S = 600.0
+HEALTH_URL = SERVER_WS.replace("ws", "http", 1).rsplit("/v1/", 1)[0] + "/v1/health"   # wss:// -> https://
 
 
 class Worker:
@@ -150,8 +154,15 @@ class Worker:
             pass
 
     async def heartbeat(self, ws) -> None:
+        woke = time.monotonic()
         while True:
             await asyncio.sleep(HEARTBEAT_S)
+            if time.monotonic() - woke >= KEEP_AWAKE_S:
+                woke = time.monotonic()
+                try:
+                    await self.http.get(HEALTH_URL, timeout=10)
+                except httpx.HTTPError as e:
+                    log.warning("keep-awake ping failed (%s)", type(e).__name__)
             await self.poll_models()
             await ws.send(json.dumps({"type": "heartbeat", "models": self.status, "queue_depth": self.queue,
                                       "gpu_mem_free_mb": self.gpu_free()}))

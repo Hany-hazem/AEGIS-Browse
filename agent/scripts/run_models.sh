@@ -23,12 +23,18 @@ start() {  # name port args...
   echo "$name starting on :$port (log $LOGS/$name.log)"
 }
 
-# Harm judges (Alibaba, NVIDIA) on the RTX 3060. llama.cpp numbers cards fastest first: CUDA1 = 3060.
-JUDGE_DEV="${JUDGE_DEV:-CUDA1}"
-start judge1 "${JUDGE1_PORT:-8182}" -m "$MODELS/guards/gguf/Qwen3Guard-Gen-4B.Q6_K.gguf" \
-  -dev "$JUDGE_DEV" -ngl 999 -c 8192 --parallel 2
-start judge2 "${JUDGE2_PORT:-8183}" -m "$MODELS/guards/gguf/Nemotron-3.5-Content-Safety.Q6_K.gguf" \
-  -dev "$JUDGE_DEV" -ngl 999 -c 8192 --parallel 2
+# Harm judges (Alibaba, NVIDIA) on the RTX 3060. The judges see ONLY that card: llama.cpp opens every visible GPU
+# at start, and with Strata filling the 4070 Ti (15.5 of 16.4 GB) that alone crashed judge 2 with CUDA out of memory
+# (6 Dec 2026). CUDA numbers cards fastest first, like nvidia-smi here: 1 = 3060; inside the judges it is CUDA0.
+JUDGE_GPU="${JUDGE_GPU:-1}"
+JUDGE_DEV="${JUDGE_DEV:-CUDA0}"
+(
+  export CUDA_VISIBLE_DEVICES="$JUDGE_GPU"
+  start judge1 "${JUDGE1_PORT:-8182}" -m "$MODELS/guards/gguf/Qwen3Guard-Gen-4B.Q6_K.gguf" \
+    -dev "$JUDGE_DEV" -ngl 999 -c 8192 --parallel 2
+  start judge2 "${JUDGE2_PORT:-8183}" -m "$MODELS/guards/gguf/Nemotron-3.5-Content-Safety.Q6_K.gguf" \
+    -dev "$JUDGE_DEV" -ngl 999 -c 8192 --parallel 2
+)
 for p in "${JUDGE1_PORT:-8182}" "${JUDGE2_PORT:-8183}"; do
   until curl -sf "http://127.0.0.1:$p/health" >/dev/null; do sleep 1; done; echo ":$p ready"
 done

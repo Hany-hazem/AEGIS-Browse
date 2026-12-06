@@ -29,7 +29,7 @@
 
 **ADR-18 🟡 Storage: Neon only.** Daily reports go in a Neon table `daily_reports(device_id, date, tz, final, report JSONB, updated_at)`. SQLAlchemy 2 + psycopg3 on the `-pooler` URL (`prepare_threshold=None`, `pool_pre_ping=True`, `pool_recycle=240`, `pool_size=3`). Local dev uses SQLite behind the same repository code. If Hany wants R2 back, it is one repository class.
 
-**ADR-22 Keep Render awake.** The worker's JSON heartbeat every 5 s keeps Render awake while the AI PC is on (Render docs: WebSocket messages count as traffic; we verify with a 30-min idle test). With the AI PC off (resilience demo), hit `/v1/health` before each take. `/v1/health` never touches Neon.
+**ADR-22 Keep Render awake.** *Measured 6 Dec 2026:* the worker's 5 s websocket heartbeat does **not** keep Render awake: the free instance shut down every 15 min (13:55, 14:10 UTC) and the worker was offline ~35 s each time. So the worker also sends `GET /v1/health` over HTTPS every 10 min (`KEEP_AWAKE_S`), which Render counts as traffic (~20 MB/month egress; awake 24/7 = ~744 h, inside the AEGIS workspace's own 750 h). With the AI PC off (resilience demo), hit `/v1/health` before each take. `/v1/health` never touches Neon.
 
 ## Security and privacy
 
