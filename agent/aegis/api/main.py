@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select
 
 from aegis.agents import digest as digest_agent, escalation, evaluator
-from aegis.api import auth
+from aegis.api import auth, parent_auth
 from aegis.contracts import (SCHEMA_MAJOR, ClassifyRequest, ClassifyResponse, DailyReport, Digest, DeviceConfig, Health,
                              Ledger, LedgerEntry, LedgerNote, Period, ReportAck, Settings, Stats, TeenNote,
                              VaultRelease)
@@ -60,8 +60,9 @@ async def lifespan(_app: FastAPI):
     _bootstrap_dev_device()
     yield
 
-
 app = FastAPI(title="AEGIS-Browse Agent API", version="2.1", lifespan=lifespan)
+app.include_router(parent_auth.router)
+
 
 
 # ---------------------------------------------------------------- errors never echo input (ADR-19)
