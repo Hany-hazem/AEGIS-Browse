@@ -116,6 +116,14 @@ def main(src: Path) -> None:
     prefs.parent.mkdir(exist_ok=True)
     with prefs.open("a") as p:
         p.write('\n// AEGIS\npref("xpinstall.signatures.required", false);\npref("browser.startup.homepage_override.mstone", "ignore");\n')
+    # the packager ships distribution/ (our extension + policies.json) only in Mozilla's own builds; ship it in ours
+    manifest = src / "browser" / "installer" / "package-manifest.in"
+    m = manifest.read_text()
+    guarded = "#if defined(BUILT_BY_MOZILLA)\n@RESPATH@/distribution/*\n#endif"
+    if guarded in m:
+        manifest.write_text(m.replace(guarded, "@RESPATH@/distribution/*"))
+    elif "@RESPATH@/distribution/*" not in m:
+        sys.exit("package-manifest.in: distribution/ line not found; check the Firefox version")
     print(f"branding written to {out}")
 
 
