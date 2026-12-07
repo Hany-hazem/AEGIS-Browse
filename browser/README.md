@@ -25,6 +25,13 @@ rustup target add x86_64-pc-windows-msvc
 - **Needs:** about 40 GB of disk for the source, objdir and toolchains (`~/.mozbuild` alone is 11 GB), and about 30 GB of free RAM. On the AI PC, stop Strata first (`kill` the `serve.server` process on :8180), then restart it afterwards with `agent/scripts/run_models.sh 8180`.
 - **Output:** `obj-aegis-win64/dist/aegis-153.8.0.en-US.win64.zip`. Unzip it on Windows and run `aegis.exe`.
 
+## Status (7 Dec 2026)
+
+- **Built:** first full build plus packaging took about 25 minutes on the Ryzen 9 9900X (20 jobs), after a 20-minute configure that downloads about 11 GB of toolchains once.
+- **Package:** `aegis-153.8.0.en-US.win64.zip`, 128 MB. It contains `aegis.exe`, `application.ini` with `Name=AEGIS`, and `distribution/` with the extension and policies.
+- **Not yet run on Windows.** Bootstrap's Wine has no graphics driver, so it can't start the browser. Next step: unzip it on a Windows machine or VM, run `aegis.exe`, and check the window title, the About box, and that the extension shows as locked in about:addons.
+- The profile folder is `%APPDATA%\Mozilla\AEGIS` (the vendor stays Mozilla).
+
 ## Why the extension loads unsigned
 
 Mozilla enforces add-on signing only on release and beta builds that are not ESR (`toolkit/moz.configure`, `require_signing`). This is an ESR tree, so the extension in `distribution/extensions/` installs into each new profile, and `policies.json` locks it.
