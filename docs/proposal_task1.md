@@ -43,7 +43,7 @@ AI is used only for three decisions that rules can't make. Each is made by an ag
 | Injection detector | mmBERT prompt-injection guard (int8 ONNX) | AI PC, CPU |
 | System 2, Digest (the model picks signals and tone) | Qwen4-35B-A3B (UD-Q5_K_XL) | AI PC, RTX 4070 Ti (Strata) |
 | Images | NSFWJS MobileNetV2 + TensorFlow.js | the teen's browser |
-| Fallback (judges + System 2 only) | a free OpenRouter model, `data_collection: deny`, reasoning off | OpenRouter |
+| Fallback (judges + System 2 only) | free Nemotron 3.5 Super on OpenRouter, reasoning off; on for the demo server only (team-written pages), since free models now need `data_collection: allow` (ADR-21) | OpenRouter |
 
 The Agent API (FastAPI) runs on Render's free tier, with Postgres on Neon's free tier.
 The AI PC **dials out** to the API over a WebSocket heartbeat, so no home port is opened.

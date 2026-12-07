@@ -39,5 +39,5 @@ timeouts_s:
   digest: 30.0
   classify_deadline: 12.0
 openrouter:
-  model: google/gemma-4-31b-it:free   # free only and accepts deny; ERNIE left OpenRouter (ADR-21 update)
-  data_collection: deny
+  model: nvidia/nemotron-3.5-super-vl:free   # free only; Nemotron needs data_collection=allow (Hany, 8 Dec, ADR-21)
+  data_collection: allow

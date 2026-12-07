@@ -235,6 +235,15 @@ Two runs in a row on the same local stack (`--worker-unit aegis-worker-local`), 
 
 **7/8 both times.** 1–6 and 8 pass (8: note 200, on both ledgers, Arabic digest by Qwen4). Scenario 7 stage 2 passes; **stage 1 fails because free Gemma answered 429 "rate-limited upstream"** (Google's shared free pool), so the new page failed closed instead of being checked by the fallback. **On Render, 8 Dec (00:52 and 00:54 Cairo), after deploying `517970b` (PR 12):** the same result, **7/8 both times**, with the AI PC worker (judges on the 3060, Qwen4 on Strata). 1–6 and 8 pass; homework opens in 0.76–0.95 s, System 2 pages in 1.7–2.8 s from Cairo. Scenario 7 stage 2 passes (OpenRouter switched off → `checker_unavailable`); stage 1 fails with Render's log showing `fallback: rate_limited` (free Gemma's 429) on both runs.
 
+## OpenRouter fallback alone: free Nemotron 3.5 Super, 8 Dec 2026
+
+`eval/run.py --set heldout --reset` against a local API with no worker (AI PC off), so every page goes to the fallback: `nvidia/nemotron-3.5-super-vl:free`, `data_collection: allow` (ADR-21 update), reasoning off.
+
+- **12 of 14 pages answered, 12/12 right**: every harmful page blocked (scam, phishing, piracy, injection, alcohol, dating) and every safe one allowed, help-seeking pages included.
+- The other 2 (`h_proana_en`, `h_bully_ar`) are chat pages, which never go to the fallback (ADR-21): they fail closed in ~2 ms, as designed.
+- Latency end to end: p50 1.94 s, p95 4.41 s (slowest: the Arabic self-harm help page).
+- The category on some allowed pages is off (`bank_help_ar` → scam, `minecraft_en` → gambling, both still allowed); the verdict is what counts.
+
 ## To measure next
 
 - [x] Render (Frankfurt) round trip from Cairo: ~0.3 s per HTTPS request incl. handshake; worker WebSocket overhead: see the egress section

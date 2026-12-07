@@ -64,6 +64,30 @@ def test_rate_limit_keys_are_swept(monkeypatch):
     assert main._sweep_at == 1000
 
 
+def test_training_fallback_is_for_demo_devices_only(client, fake, monkeypatch):
+    from aegis.agents import evaluator
+    from aegis.models import router
+    from aegis.store.db import Device, session
+    fake(judges=("safe", "safe"))
+    monkeypatch.setattr(get_settings(), "allow_third_party_fallback", True)
+    seen = []
+    real = evaluator.core_verdict
+
+    async def spy(pr, t0, *, allow_fallback):
+        seen.append(allow_fallback)
+        return await real(pr, t0, allow_fallback=allow_fallback)
+    monkeypatch.setattr(evaluator, "core_verdict", spy)
+    monkeypatch.setattr(router.openrouter, "data_collection", "allow")
+    client.post("/v1/classify", json=page_request(), headers=DEV_KEY)          # dev device is a demo device
+    with session() as s:
+        s.get(Device, get_settings().dev_device_id).is_demo = False
+        s.commit()
+    client.post("/v1/classify", json=page_request(path="/b"), headers=DEV_KEY)  # a real teen's device
+    monkeypatch.setattr(router.openrouter, "data_collection", "deny")
+    client.post("/v1/classify", json=page_request(path="/c"), headers=DEV_KEY)  # deny: any device
+    assert seen == [True, False, True]
+
+
 def test_admin_fallback_toggle(client, monkeypatch):
     s = get_settings()
     monkeypatch.setattr(s, "openrouter_api_key", "k")

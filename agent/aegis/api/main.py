@@ -178,6 +178,12 @@ async def worker_socket(ws: WebSocket):
 
 # ---------------------------------------------------------------- classify (Context Evaluator)
 
+def _fallback_allowed(dev: auth.DevicePrincipal) -> bool:
+    """ADR-21: off unless the server enables it. A provider that may keep and train on prompts
+    (data_collection != deny) gets demo devices' team-written pages only, never a real teen's."""
+    return get_settings().allow_third_party_fallback and (router.openrouter.data_collection == "deny" or dev.is_demo)
+
+
 @app.post("/v1/classify", response_model=ClassifyResponse, response_model_exclude_none=False)
 async def classify(req: ClassifyRequest, dev: auth.DevicePrincipal = Depends(auth.device)) -> ClassifyResponse:
     _rate_limit(dev.device_id)
@@ -187,7 +193,7 @@ async def classify(req: ClassifyRequest, dev: auth.DevicePrincipal = Depends(aut
         t0 = time.monotonic()
         settings = {**Settings().model_dump(), **dev.settings}  # stored settings win; client age_band ignored (ADR-20)
         pr = evaluator.prepare(req, settings)
-        core = await evaluator.core_verdict(pr, t0, allow_fallback=get_settings().allow_third_party_fallback)
+        core = await evaluator.core_verdict(pr, t0, allow_fallback=_fallback_allowed(dev))
         if "fail_closed" in core:
             return evaluator.fail_closed(req, pr.key, core["fail_closed"], t0)
         esc, help_override = escalation.check_and_fire(core, dev.device_id, pr.vault_key, req.context.repeat_visit_count,

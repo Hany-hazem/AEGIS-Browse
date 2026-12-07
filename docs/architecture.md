@@ -37,7 +37,7 @@ flowchart LR
   end
 
   DB[("Neon Postgres<br/>accounts · pairing · settings<br/>daily_reports · ledger · audit<br/>alerts · verdict_cache")]
-  OR["OpenRouter :free<br/>(fallback, data_collection=deny)"]
+  OR["OpenRouter :free<br/>(fallback, demo server only)"]
   D["Parent dashboard (T2)<br/>static site"]
 
   subgraph AI["AI PC (hackathon stand-in)"]
@@ -194,7 +194,7 @@ flowchart LR
     EV["evidence (severe only)"]
   end
   PT -->|"checked, never stored"| SRV["Render"] -->|"never logged"| AIPC["AI PC models"]
-  PT -.->|"fallback only, deny-training"| ORF["OpenRouter"]
+  PT -.->|"fallback only, demo server"| ORF["OpenRouter"]
   QS -->|"never leaves"| X(("✕"))
   LB -->|"daily report"| SRV2["Neon: daily_reports"] -->|"Digest, counts only"| PARENT["Parent"]
   EV -->|"only after break-glass, re-cleaned, encrypted"| ALERT["Neon: alerts"] --> PARENT
@@ -226,7 +226,7 @@ Proposal-ready text, with the measured numbers: [proposal_task1.md](proposal_tas
 
 - Teens can use other devices; OS parental controls must lock other browsers.
 - Text models can't see harmful video; images are covered for nudity only.
-- The OpenRouter fallback sends cleaned page text to a third party (with `data_collection: deny`); on for the Render demo server (ADR-21), off by default elsewhere.
+- The OpenRouter fallback sends cleaned page text to a third party, and the free Nemotron it uses needs `data_collection: allow` (the provider may train on it). So it is on only for the Render demo server, which sees team-written pages only, and off by default elsewhere; with a non-`deny` provider the code also offers it to demo devices only, so a real teen's device fails closed instead (ADR-21).
 - Qwen3Guard's "politically sensitive" follows Chinese policy; the Egyptian values layer in System 2 decides instead.
 - The AI PC is a stand-in; real deployment needs a hosted model server, parental consent and a cross-border licence under Law 151/2020.
 - No judge has published results on Egyptian-dialect web pages; our numbers come from a small hand-labelled set.
