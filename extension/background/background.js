@@ -260,6 +260,12 @@ browser.webNavigation.onHistoryStateUpdated.addListener(async (d) => {
 
 browser.tabs.onRemoved.addListener((id) => S.tabs.delete(id));
 
+// view-source: and Reader view render a page with no content script (no check, no cover): load the real page instead.
+browser.tabs.onUpdated.addListener((tabId, info) => {
+  const real = info.url && L.unwrapViewer(info.url);
+  if (real) browser.tabs.update(tabId, { url: real, loadReplace: true }).catch(() => {});  // replace: Back must not return to it
+}, { properties: ["url"] });
+
 // ---------------------------------------------------------------- screen time + daily report (brief §4.11)
 async function tickMinute() {
   const state = await browser.idle.queryState(60);

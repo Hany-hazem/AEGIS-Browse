@@ -16,5 +16,6 @@ ac_add_options --with-app-name=aegis
 ac_add_options --with-app-basename=AEGIS
 
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-aegis-win64
-# leave a few threads and RAM headroom for the AI PC worker
+# 20 jobs suits the AI PC (24 threads; ~30 GB free RAM with Strata stopped). On a smaller machine use about
+# one job per 1.5 GB of free RAM, or delete this line to let mach pick.
 mk_add_options MOZ_PARALLEL_BUILD=20

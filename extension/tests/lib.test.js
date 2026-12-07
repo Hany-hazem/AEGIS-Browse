@@ -56,3 +56,12 @@ test("maskChat replaces sender names everywhere, keeps order of first appearance
   assert.ok(!/Youssef|Omar|Karim/i.test(out));
   assert.strictEqual(L.maskChat([{ sender: "a", text: "1" }, { sender: "a", text: "2" }], 1), "User A: 2");
 });
+
+test("unwrapViewer turns view-source: and about:reader into the real page", () => {
+  assert.strictEqual(L.unwrapViewer("view-source:https://bad.example/x"), "https://bad.example/x");
+  assert.strictEqual(L.unwrapViewer("view-source:view-source:http://bad.example/"), "http://bad.example/");
+  assert.strictEqual(L.unwrapViewer("about:reader?url=https%3A%2F%2Fbad.example%2Fa%3Fb%3D1"), "https://bad.example/a?b=1");
+  assert.strictEqual(L.unwrapViewer("https://ok.example/"), null);
+  assert.strictEqual(L.unwrapViewer("view-source:file:///C:/x.html"), null);  // file:// is blocked by policy instead
+  assert.strictEqual(L.unwrapViewer("about:addons"), null);
+});

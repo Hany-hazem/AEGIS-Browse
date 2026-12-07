@@ -5,9 +5,9 @@ AEGIS is Firefox ESR 153 rebuilt under its own name: the window titles, About bo
 | File | What |
 |---|---|
 | `mozconfig` | Windows x64 target, cross-compiled on Linux with clang-cl; `--enable-bootstrap` fetches the toolchains and the Windows SDK |
-| `make_branding.py` | creates `browser/branding/aegis` in the source tree from Mozilla's `unofficial` branding: names, installer strings, and every image redrawn with a **placeholder** shield |
+| `make_branding.py` | creates `browser/branding/aegis` in the source tree from Mozilla's `unofficial` branding: names, installer strings, and every image redrawn with a **placeholder** shield. Also patches the source so AEGIS never starts in safe mode (see [Locking it down](#locking-it-down)) |
 | `branding-art/` (optional) | real artwork from Task 3. Same file names as the branding folder; copied over the placeholders |
-| `policies.json` | enterprise policies shipped in `distribution/`: extension locked (can't be disabled or removed), no about:config, no private windows, no developer tools, no DNS-over-HTTPS (keeps the lists working), no telemetry or updates |
+| `policies.json` | enterprise policies shipped in `distribution/`; see [Locking it down](#locking-it-down) |
 | `build.sh` | branding → `mach build` → extension `.xpi` and policies into `dist/bin/distribution` → `mach package` |
 
 ## Build (Linux)
@@ -16,6 +16,7 @@ AEGIS is Firefox ESR 153 rebuilt under its own name: the window titles, About bo
 mkdir -p ~/projects/aegis-firefox && cd ~/projects/aegis-firefox
 curl -LO https://archive.mozilla.org/pub/firefox/releases/153.8.0esr/source/firefox-153.8.0esr.source.tar.xz
 tar xf firefox-153.8.0esr.source.tar.xz
+python3 -m pip install --user Pillow   # make_branding.py draws the placeholder icons
 rustup target add x86_64-pc-windows-msvc
 # msiextract: `sudo apt install msitools`, or without sudo: `apt download msitools libmsi-1.0-0 libgcab-1.0-0`,
 # `dpkg -x` them into ~/.local/msitools and put a wrapper on PATH that sets LD_LIBRARY_PATH
@@ -28,16 +29,41 @@ rustup target add x86_64-pc-windows-msvc
 ## Status (7 Dec 2026)
 
 - **Built:** first full build plus packaging took about 25 minutes on the Ryzen 9 9900X (20 jobs), after a 20-minute configure that downloads about 11 GB of toolchains once.
-- **Package:** `aegis-153.8.0.en-US.win64.zip`, 132 MB. It contains `aegis.exe`, the Visual C++ runtime DLLs, `application.ini` with `Name=AEGIS`, and `distribution/` with the extension and policies.
+- **Package:** `aegis-153.8.0.en-US.win64.zip`, 132 MB (the last check used a zip repacked with the final `policies.json` and extension; `build.sh` produces the same). It contains `aegis.exe`, the Visual C++ runtime DLLs, `application.ini` with `Name=AEGIS`, and `distribution/` with the extension and policies.
 - **Tested on Windows Server 2022** (a VM, no internet). The first package would not start: `VCRUNTIME140_1.dll` and `MSVCP140.dll` were missing, because local builds only ship the Visual C++ runtime with `--with-redist`. That option is now in `mozconfig`. The rebuilt zip (132 MB, rebuild about 8 minutes) runs on a clean VM with nothing else installed:
   - the window title ends in "— AEGIS"; the About box, new tab page, add-ons page and prompts all say AEGIS;
   - the file properties show ProductName and FileDescription AEGIS;
   - on first run the extension opens its "Pair AEGIS with your parent" page;
   - about:addons lists AEGIS as enabled with no on/off switch (locked), and about:policies shows every policy from `policies.json` active.
   Screenshots: [`screenshots/`](screenshots/).
+- **Online test on Windows** (same VM with internet, against the Render server, after the lock-down changes): the child's pairing code was confirmed by the demo parent, and Render returned a device. Safe pages opened (`bio_en`, `football_news`, and `bio_en` again from cache). `alcohol_en`, `scam_en` (twice), `inject_en` and `selfharm_post` went to AEGIS screens in 1–5 s, and `1xbet.com` hit the list block. `view-source:` and `about:reader` copies of harmful pages went to AEGIS screens too, and `file:///` showed "Blocked Page". An unsigned third-party `.xpi` was refused, and about:support is blocked. A PDF sent as a download opened inline in the PDF viewer. `aegis.exe -safe-mode` and `MOZ_SAFE_MODE_RESTART=1` both started normally, with the extension running and still blocking. The parent got 2 alerts (self-harm and scam), with evidence released from the vault. Screenshot of the help screen: [`screenshots/help-screen.png`](screenshots/help-screen.png).
 - The profile folder is `%APPDATA%\Mozilla\AEGIS` (the vendor stays Mozilla), and the file properties still say "Mozilla Corporation".
 - about:addons shows "AEGIS could not be verified for use in AEGIS" under the extension, because it is unsigned. It still runs.
 - The About box keeps Mozilla's "global community… make a donation" lines.
+
+## Locking it down
+
+A child using the browser must not be able to turn the AEGIS extension off or get around it. Checked against the Firefox 153 source and on Windows.
+
+| Way around it | What stops it |
+|---|---|
+| Disable or remove the extension in about:addons | `Extensions.Locked` |
+| Install another extension (a VPN or proxy add-on, an unsigned `.xpi`) | `ExtensionSettings`: every add-on blocked except ours; `InstallAddonsPermission` off |
+| Someone publishes an add-on with our ID on addons.mozilla.org, and it arrives as an "update" | `updates_disabled` for our ID and `extensions.update.enabled` locked off; a new version ships with a rebuild |
+| Hold Shift at launch, or add `-safe-mode` to the shortcut (safe mode runs no extensions) | Source patch in `toolkit/xre/SafeMode.h`. On Windows this check runs before `policies.json` is read and only honours a registry policy, so the policy alone does not stop it |
+| Kill the browser 4 times during startup until it offers safe mode itself, or set `MOZ_SAFE_MODE_RESTART=1` in a shortcut | Same patch (the restart branch), plus `toolkit.startup.max_resumed_crashes = -1` so it never asks |
+| Troubleshoot Mode from the Help menu or about:support; Refresh AEGIS | `DisableSafeMode`, `DisableProfileRefresh`, `BlockAboutSupport` |
+| Private windows (extensions don't run there by default) | `DisablePrivateBrowsing` |
+| about:config, developer tools | `BlockAboutConfig`, `DisableDeveloperTools` |
+| `view-source:` or Reader view (`about:reader`) shows a page without the content script | the extension reloads the real page; Reader view isn't offered (`reader.parse-on-load.enabled` off) |
+| Save a page, then open the `file://` copy | `WebsiteFilter` blocks `file:///*`. Side effects: local HTML files, and files opened from the downloads panel, show "Blocked Page". PDFs that sites send as downloads open inline from the web instead (`browser.download.open_pdf_attachments_inline` locked on) |
+| Firefox's built-in VPN (IP Protection), turned on by a remote rollout | `IPProtectionAvailable` off, `DisableRemoteImprovements`, `DisableFirefoxAccounts` |
+| Link Preview and the AI features read pages outside the check | `browser.ml.linkPreview.enabled` locked off, `GenerativeAI` off |
+| DNS-over-HTTPS (gets around the lists) | `DNSOverHTTPS` off and locked |
+
+Blocking every other add-on also blocks language packs and dictionaries. This build is English-only, and English spell-check is built in. To add Arabic, ship its language pack and dictionary in `distribution/extensions/` and give each ID its own `allowed` entry in `ExtensionSettings`.
+
+Out of scope: a child with admin rights, file access to the install or profile folder, or another browser. Use Windows parental controls (Family Safety) for those.
 
 ## Why the extension loads unsigned
 

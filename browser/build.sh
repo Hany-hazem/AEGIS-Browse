@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Build the AEGIS browser for Windows x64 on Linux.  Usage: browser/build.sh <firefox-src>
 #   firefox-src: an unpacked Firefox ESR source tarball (tested with 153.8.0esr), outside this repo.
-# Needs ~40 GB of disk, msiextract (msitools) on PATH, and the Rust target x86_64-pc-windows-msvc.
+# Needs ~40 GB of disk, msiextract (msitools) on PATH, Pillow for make_branding.py, and the Rust target x86_64-pc-windows-msvc.
 set -euo pipefail
+if [ $# -lt 1 ]; then echo "usage: browser/build.sh <firefox-src>" >&2; exit 2; fi
 SRC=$(realpath "$1")
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(dirname "$HERE")

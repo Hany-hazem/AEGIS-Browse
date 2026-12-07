@@ -58,7 +58,6 @@ def redraw(path: Path) -> None:
     ext = path.suffix.lower()
     if ext == ".svg":
         text = path.read_text(errors="ignore")
-        m = re.search(r'viewBox="[\d.\s-]+"', text)
         if "wordmark" in path.name:
             path.write_text(WORDMARK)
         else:
@@ -72,7 +71,7 @@ def redraw(path: Path) -> None:
             sizes = [s for s in sizes if s[0] <= 256] or [(256, 256)]
             shield(sizes[0]).save(path, format="ICO", sizes=sizes)
             return
-        size, mode = old.size, old.mode
+        size = old.size
     img = banner(size) if max(size) > 1.6 * min(size) else shield(size)
     if ext == ".bmp":
         img.convert("RGB").save(path, format="BMP")
@@ -110,12 +109,16 @@ def main(src: Path) -> None:
     if art.is_dir():
         shutil.copytree(art, out, dirs_exist_ok=True)
 
-    # the built-in extension ships in distribution/extensions (see apply.sh); signing is not required on
-    # a non-release update channel, and this pref makes that explicit
+    # the built-in extension ships in distribution/extensions (see build.sh); signing is not enforced on ESR,
+    # and this pref makes that explicit (policies.json blocks every other extension)
     prefs = out / "pref" / "firefox-branding.js"
     prefs.parent.mkdir(exist_ok=True)
     with prefs.open("a") as p:
-        p.write('\n// AEGIS\npref("xpinstall.signatures.required", false);\npref("browser.startup.homepage_override.mstone", "ignore");\n')
+        p.write('\n// AEGIS\npref("xpinstall.signatures.required", false);\npref("browser.startup.homepage_override.mstone", "ignore");\n'
+                # no automatic safe mode after repeated startup crashes (a child could force it with Task Manager)
+                'pref("toolkit.startup.max_resumed_crashes", -1);\n'
+                # Reader view shows pages without our content script: don't offer it
+                'pref("reader.parse-on-load.enabled", false);\n')
     # the packager ships distribution/ (our extension + policies.json) only in Mozilla's own builds; ship it in ours
     manifest = src / "browser" / "installer" / "package-manifest.in"
     m = manifest.read_text()
@@ -124,8 +127,23 @@ def main(src: Path) -> None:
         manifest.write_text(m.replace(guarded, "@RESPATH@/distribution/*"))
     elif "@RESPATH@/distribution/*" not in m:
         sys.exit("package-manifest.in: distribution/ line not found; check the Firefox version")
+    # Safe mode starts without extensions. Shift at launch / -safe-mode is checked before policies.json is read
+    # (it only honours a registry policy), and the restart path (MOZ_SAFE_MODE_RESTART: crash recovery, Help
+    # menu, or set by hand in a shortcut) ignores policy entirely. AEGIS never enters safe mode.
+    safe = src / "toolkit" / "xre" / "SafeMode.h"
+    s = safe.read_text()
+    for old, new in [('if (result && PolicyCheckBoolean(L"DisableSafeMode")) {', "if (result) {  // AEGIS: never start in safe mode"),
+                     ('if (EnvHasValue("MOZ_SAFE_MODE_RESTART")) {\n    result = true;',
+                      'if (EnvHasValue("MOZ_SAFE_MODE_RESTART")) {\n    result = false;  // AEGIS: never start in safe mode')]:
+        if old in s:
+            s = s.replace(old, new)
+        elif new not in s:
+            sys.exit(f"SafeMode.h: {old.splitlines()[0]!r} not found; check the Firefox version")
+    safe.write_text(s)
     print(f"branding written to {out}")
 
 
 if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit("usage: python3 browser/make_branding.py <firefox-src>")
     main(Path(sys.argv[1]))
