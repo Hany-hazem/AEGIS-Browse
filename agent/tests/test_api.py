@@ -48,6 +48,22 @@ def test_demo_reset_clears_device_rate_limits(client, fake, monkeypatch):
     assert client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code == 200
 
 
+def test_rate_limit_keys_are_swept(monkeypatch):
+    from aegis.api import main
+    t = [5000.0]
+    monkeypatch.setattr(main.time, "monotonic", lambda: t[0])
+    monkeypatch.setattr(main, "_hits", main.defaultdict(main.deque))
+    monkeypatch.setattr(main, "_day_hits", main.defaultdict(int))
+    monkeypatch.setattr(main, "_sweep_at", 1000)
+    for i in range(1001):  # 1,001 one-off pairing callers
+        main._limit(f"ip:10.0.{i // 256}.{i % 256}", 10)
+    main._day_hits[("dev-old", "2000-01-01")] = 3
+    t[0] += 61
+    main._limit("ip:10.9.9.9", 10)  # past the threshold: the stale keys and the old day go
+    assert set(main._hits) == {"ip:10.9.9.9"} and ("dev-old", "2000-01-01") not in main._day_hits
+    assert main._sweep_at == 1000
+
+
 def test_admin_fallback_toggle(client, monkeypatch):
     s = get_settings()
     monkeypatch.setattr(s, "openrouter_api_key", "k")

@@ -24,7 +24,6 @@ def due() -> bool:
 def purge() -> None:
     global _last_run
     t = now()
-    _last_run = t.date()
     with session() as s:
         ev = s.execute(update(AlertRow).where(AlertRow.ts < t - timedelta(days=EVIDENCE_DAYS),
                                               AlertRow.evidence_status.in_(("released", "pending_upload")))
@@ -36,4 +35,5 @@ def purge() -> None:
         cac = s.execute(delete(VerdictCacheRow).where(VerdictCacheRow.expires_at < t)).rowcount
         pc = s.execute(delete(PairCode).where((PairCode.used.is_(True)) | (PairCode.expires_at < t))).rowcount
         s.commit()
+    _last_run = t.date()  # only once it worked: a DB error retries on the next report, not tomorrow (idempotent)
     log.info("retention: evidence expired=%d reports=%d digests=%d cache=%d pair_codes=%d", ev, rep, dig, cac, pc)

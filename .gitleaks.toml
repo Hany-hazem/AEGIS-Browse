@@ -1,0 +1,17 @@
+# Default rules, plus one narrow allowlist: SHA-256 verdict-cache / vault keys (hashes of page content, not secrets)
+# that the generic-api-key rule flags because the field is named "key". Regenerating contracts/ changes these hashes,
+# so a per-commit fingerprint in .gitleaksignore would not keep up. Needs gitleaks >= 8.25 (CI pins the version).
+title = "AEGIS gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "SHA-256 page/vault hashes in contract examples and the cache-key test"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^contracts/examples/[^/]+\.json$''', '''^agent/tests/test_api\.py$''']
+regexes = [
+  '''^\s*"(key|vault_key)": "[0-9a-f]{64}",?$''',
+  '''^\s*assert p\.key == "[0-9a-f]{64}"$''',
+]

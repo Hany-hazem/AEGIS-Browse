@@ -17,7 +17,7 @@ cd "$SRC"
 DIST="$SRC/obj-aegis-win64/dist/bin/distribution"
 mkdir -p "$DIST/extensions"
 rm -f "$DIST/extensions/aegis@aegis-browse.example.xpi"
-(cd "$REPO/extension" && zip -qr -X "$DIST/extensions/aegis@aegis-browse.example.xpi" . -x "tests/*" "README.md")
+(cd "$REPO/extension" && zip -qr -X "$DIST/extensions/aegis@aegis-browse.example.xpi" . -x "tests/*" "tools/*" "README.md")
 cp "$HERE/policies.json" "$DIST/policies.json"
 
 ./mach package

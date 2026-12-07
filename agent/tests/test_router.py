@@ -116,3 +116,72 @@ async def test_system2_no_retry_after_worker_side_timeout(worker, clock):
     with pytest.raises(WorkerUnavailable, match="ReadTimeout"):
         await router.system2([], deadline_s=10, allow_fallback=False)
     assert len(calls) == 1
+
+
+async def test_invalid_worker_answers_open_the_llm_breaker(worker, clock):
+    calls, answers = worker
+    answers += [{"label": "maybe"}] * 3
+    with pytest.raises(WorkerUnavailable, match="invalid"):
+        await router.system2([], deadline_s=10, allow_fallback=False)  # answer + retry: 2 faults
+    with pytest.raises(NotAFault, match="llm breaker open"):  # 3rd fault opens it, so the retry is skipped
+        await router.system2([], deadline_s=10, allow_fallback=False)
+    assert router.breakers["llm"].is_open() and len(calls) == 3
+
+
+async def test_invalid_fallback_answers_open_the_openrouter_breaker(worker, clock, monkeypatch):
+    calls, answers = worker
+
+    async def fallback(messages, schema, *, timeout_s):
+        return {"label": "maybe"}
+    monkeypatch.setattr(router.openrouter, "generate_json", fallback)
+    monkeypatch.setattr(router.breakers["llm"], "is_open", lambda: True)
+    for _ in range(3):
+        with pytest.raises(WorkerUnavailable, match="fallback: system2 invalid"):
+            await router.system2([], deadline_s=10, allow_fallback=True)
+    assert router.breakers["openrouter"].is_open()
+
+
+async def test_fallback_gets_only_the_time_left(worker, clock, monkeypatch):
+    calls, answers = worker
+    got = []
+
+    async def slow_fail(task, payload, *, deadline_s, needs=()):
+        clock[0] += 7  # the worker used 7 s of the 10 s budget, then failed
+        raise WorkerUnavailable("generate_json failed: ReadTimeout")
+    monkeypatch.setattr(router.registry, "run", slow_fail)
+
+    async def fallback(messages, schema, *, timeout_s):
+        got.append(timeout_s)
+        return s2()
+    monkeypatch.setattr(router.openrouter, "generate_json", fallback)
+    assert (await router.system2([], deadline_s=10, allow_fallback=True))[1] == "fallback"
+    assert got == [pytest.approx(3.0)]
+    # with no time left there is no OpenRouter call at all
+
+    async def slower_fail(task, payload, *, deadline_s, needs=()):
+        clock[0] += 10
+        raise WorkerUnavailable("generate_json failed: ReadTimeout")
+    monkeypatch.setattr(router.registry, "run", slower_fail)
+    with pytest.raises(NotAFault, match="no time left"):
+        await router.system2([], deadline_s=10, allow_fallback=True)
+    assert len(got) == 1
+
+
+async def test_fallback_non_object_and_slow_answers_are_faults(worker, monkeypatch):  # no clock: wait_for needs real time
+    calls, answers = worker
+    monkeypatch.setattr(router.breakers["llm"], "is_open", lambda: True)
+
+    async def listy(messages, schema, *, timeout_s):
+        return ["safe"]
+    monkeypatch.setattr(router.openrouter, "generate_json", listy)
+    with pytest.raises(WorkerUnavailable, match="invalid output"):
+        await router.system2([], deadline_s=10, allow_fallback=True)
+
+    async def slow(messages, schema, *, timeout_s):
+        await asyncio.sleep(1)
+        return s2()
+    monkeypatch.setattr(router.openrouter, "generate_json", slow)
+    monkeypatch.setitem(router.TIMEOUTS, "openrouter", 0.05)
+    with pytest.raises(WorkerUnavailable, match="timed out"):
+        await router.system2([], deadline_s=10, allow_fallback=True)
+    assert len(router.breakers["openrouter"].fails) == 2

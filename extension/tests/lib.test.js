@@ -91,4 +91,8 @@ test("UT1 adult Bloom filter: the build's sample domains hit, other domains almo
   assert.ok(fp <= 5, `false positives: ${fp}/20000`);
   for (const d of ["google.com", "wikipedia.org", "ekb.eg", "classroom.google.com", "youtube.com", "github.com"])
     assert.ok(!L.bloomHas(bits, b.m, b.k, d), d);
+  // listBlock also looks up 2-label parents: a false positive on a public suffix would block a whole country domain
+  for (const d of ["com.eg", "edu.eg", "gov.eg", "org.eg", "net.eg", "sci.eg", "eun.eg", "co.uk", "ac.uk", "org.uk",
+                   "com.sa", "edu.sa", "gov.sa", "com.au", "co.jp", "com.br", "co.in", "com.tr", "co.za", "com.cn"])
+    assert.ok(!L.bloomHas(bits, b.m, b.k, d), d);
 });

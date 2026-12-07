@@ -41,6 +41,7 @@ The server takes `device_id` from the device key. A parent can only reach device
 | PUT | `/v1/settings/{device_id}` | parent | writes a `settings_change` ledger entry |
 | GET | `/v1/health` | anyone | `{worker: online/offline, models, openrouter}` |
 | POST | `/v1/admin/demo-reset/{device_id}` | admin token | demo devices only |
+| POST | `/v1/admin/fallback` | admin token | `{enabled: bool}`: OpenRouter off/on in the running process only (demo scenario 7); returns `{openrouter: state}` |
 | WS | `/v1/worker` | worker | AI PC dials out |
 
 ## `POST /v1/classify`

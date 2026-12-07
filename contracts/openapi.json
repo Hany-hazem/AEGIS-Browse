@@ -1087,6 +1087,65 @@
           }
         }
       }
+    },
+    "/v1/admin/fallback": {
+      "post": {
+        "summary": "Set Fallback",
+        "description": "Demo scenario 7: switch OpenRouter off/on in this process only (no redeploy); a restart reads the env again.",
+        "operationId": "set_fallback_v1_admin_fallback_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FallbackToggle"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Set Fallback V1 Admin Fallback Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2011,6 +2070,20 @@
           "cache_hit_share"
         ],
         "title": "EvaluatorStats"
+      },
+      "FallbackToggle": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "FallbackToggle"
       },
       "HTTPValidationError": {
         "properties": {

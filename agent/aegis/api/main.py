@@ -7,6 +7,7 @@ import hashlib
 import json
 import logging
 import secrets
+import threading
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
@@ -86,20 +87,36 @@ async def _crash(request: Request, exc: Exception):
 _hits: dict[str, deque] = defaultdict(deque)
 _day_hits: dict[tuple[str, str], int] = defaultdict(int)
 _inflight: dict[str, int] = defaultdict(int)   # classify calls running now, per device
+# sync endpoints (pairing, demo reset) run in FastAPI's threadpool while classify runs on the event loop
+_limit_lock = threading.Lock()
+_sweep_at = 1000
+
+
+def _sweep(t: float, day: str) -> None:
+    """Drop keys with no hit in the last minute and day counts of past days, so unauthenticated pairing
+    calls from many IPs can't grow memory without bound. Amortised: runs when the dict doubles."""
+    global _sweep_at
+    for k in [k for k, q in _hits.items() if not q or t - q[-1] > 60]:
+        del _hits[k]
+    for k in [k for k in _day_hits if k[1] != day]:
+        del _day_hits[k]
+    _sweep_at = max(1000, 2 * (len(_hits) + len(_day_hits)))
 
 
 def _limit(key: str, per_min: int, per_day: int | None = None, concurrent: int | None = None) -> None:
-    t = time.monotonic()
-    q = _hits[key]
-    while q and t - q[0] > 60:
-        q.popleft()
-    day = now().date().isoformat()
-    if len(q) >= per_min or (per_day is not None and _day_hits[(key, day)] >= per_day) \
-            or (concurrent is not None and _inflight[key] >= concurrent):
-        raise HTTPException(429, detail={"reason": "rate_limited"})
-    q.append(t)
-    if per_day is not None:
-        _day_hits[(key, day)] += 1
+    t, day = time.monotonic(), now().date().isoformat()
+    with _limit_lock:
+        if len(_hits) + len(_day_hits) > _sweep_at:
+            _sweep(t, day)
+        q = _hits[key]
+        while q and t - q[0] > 60:
+            q.popleft()
+        if len(q) >= per_min or (per_day is not None and _day_hits.get((key, day), 0) >= per_day) \
+                or (concurrent is not None and _inflight.get(key, 0) >= concurrent):
+            raise HTTPException(429, detail={"reason": "rate_limited"})
+        q.append(t)
+        if per_day is not None:
+            _day_hits[(key, day)] += 1
 
 
 def _rate_limit(device_id: str) -> None:
@@ -443,9 +460,10 @@ def demo_reset(device_id: str, _: None = Depends(auth.admin)) -> dict:
         s.commit()
     cache.clear_memory()
     # per-device rate-limit counters too; the global daily budget (ADR-23) is kept on purpose
-    _hits.pop(device_id, None)
-    for k in [k for k in _day_hits if k[0] == device_id]:
-        del _day_hits[k]
+    with _limit_lock:
+        _hits.pop(device_id, None)
+        for k in [k for k in _day_hits if k[0] == device_id]:
+            del _day_hits[k]
     return {"ok": True}
 
 

@@ -43,6 +43,8 @@ def client(tmp_path, monkeypatch):
     main._hits.clear()
     main._day_hits.clear()
     main._inflight.clear()
+    from aegis.store import retention
+    retention._last_run = None
     with TestClient(main.app) as c:
         yield c
     db.reset_engine_for_tests()

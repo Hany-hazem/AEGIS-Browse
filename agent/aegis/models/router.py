@@ -5,6 +5,7 @@ import asyncio
 import logging
 import time
 from collections import deque
+from collections.abc import Callable
 from typing import Any
 
 from aegis.guardrails.policy import load
@@ -72,7 +73,7 @@ SYSTEM2_RETRY_MIN_LEFT_S = 2.0
 
 
 async def _worker(key: str, task: str, payload: dict[str, Any], *, deadline_s: float,
-                  needs: tuple[str, ...] = ()) -> dict[str, Any]:
+                  needs: tuple[str, ...] = (), validate: Callable[[dict], dict] | None = None) -> dict[str, Any]:
     b = breakers[key]
     if b.is_open():
         raise NotAFault(f"{key} breaker open")
@@ -83,11 +84,19 @@ async def _worker(key: str, task: str, payload: dict[str, Any], *, deadline_s: f
     except WorkerUnavailable:
         b.fail()
         raise
+    if validate:
+        try:
+            out = validate(out)
+        except WorkerUnavailable:  # bad output is a fault too (ADR-33), so check it before clearing
+            b.fail()
+            raise
     b.ok()
     return out
 
 
 def validate_system2(out: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(out, dict):  # valid JSON but not an object (Gemma has no strict schema)
+        raise WorkerUnavailable("system2 invalid output")
     props = SYSTEM2_SCHEMA["properties"]
     for k in ("label", "category", "severity", "reason_code", "action"):
         if out.get(k) not in props[k]["enum"]:
@@ -114,8 +123,8 @@ async def system2(messages: list[dict], *, deadline_s: float, allow_fallback: bo
         try:
             out = await _worker("llm", "generate_json", {"model": LLM_NAME, "messages": messages,
                                                          "schema": SYSTEM2_SCHEMA, "max_tokens": 120},
-                                deadline_s=min(left, TIMEOUTS["system2"]), needs=(LLM_NAME,))
-            return validate_system2(out), "worker"
+                                deadline_s=min(left, TIMEOUTS["system2"]), needs=(LLM_NAME,), validate=validate_system2)
+            return out, "worker"
         except WorkerUnavailable as e:
             err = e
             # the hub's wait_for or the worker's own deadline ("generate_json failed: ReadTimeout")
@@ -130,14 +139,26 @@ async def system2(messages: list[dict], *, deadline_s: float, allow_fallback: bo
     b = breakers["openrouter"]
     if b.is_open():
         raise NotAFault("openrouter breaker open")
-    try:
-        out = await openrouter.generate_json(messages, SYSTEM2_SCHEMA, timeout_s=min(deadline_s, TIMEOUTS["openrouter"]))
+    left = deadline_s - (time.monotonic() - t0)  # what the worker attempts left of the classify budget
+    if left <= 0.1:
+        raise NotAFault("no time left for fallback")
+    budget = min(left, TIMEOUTS["openrouter"])
+    try:  # httpx's timeout is per phase (connect, each read): wait_for caps the whole call
+        out = await asyncio.wait_for(openrouter.generate_json(messages, SYSTEM2_SCHEMA, timeout_s=budget), budget)
+    except asyncio.TimeoutError as e:
+        b.fail()  # a timeout is a real fault (ADR-33)
+        raise WorkerUnavailable("fallback: timed out") from e
     except FallbackUnavailable as e:
         if str(e) not in ("disabled", "quota_exhausted", "rate_limited"):  # those are not faults: no call or own pause
             b.fail()
         raise WorkerUnavailable(f"fallback: {e}") from e
+    try:
+        out = validate_system2(out)
+    except WorkerUnavailable as e:  # bad output is a fault (ADR-33): Gemma has no strict schema
+        b.fail()
+        raise WorkerUnavailable(f"fallback: {e}") from e
     b.ok()
-    return validate_system2(out), "fallback"
+    return out, "fallback"
 
 
 async def digest(messages: list[dict], schema: dict[str, Any]) -> dict[str, Any]:

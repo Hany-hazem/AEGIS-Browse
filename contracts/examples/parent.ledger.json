@@ -1,13 +1,13 @@
 {
   "entries": [
     {
-      "entry_id": "a6dff893-0def-4494-9772-b011c6265886",
-      "ts": "2026-12-07T14:51:55.710626",
+      "entry_id": "cf6bdeea-d425-476f-b2ba-f120ab173c4d",
+      "ts": "2026-12-07T22:36:17.017661",
       "kind": "breakglass_release",
       "status": "sent",
-      "send_at": "2026-12-07T14:51:55.710626Z",
+      "send_at": "2026-12-07T22:36:17.017661Z",
       "payload": {
-        "alert_id": "ee9c540b-94af-440d-af34-b05fe7c99141",
+        "alert_id": "c1e495f2-ca09-4237-8fa3-d939e5c586e6",
         "category": "scam",
         "shared": [
           "web address",
@@ -18,13 +18,13 @@
       "teen_notes": []
     },
     {
-      "entry_id": "889fe61a-202c-49ff-9e5b-a8559f9e1bab",
-      "ts": "2026-12-07T14:51:55.704315",
+      "entry_id": "79a1a8e7-132b-4983-a347-480a412f5ce4",
+      "ts": "2026-12-07T22:36:17.011568",
       "kind": "alert",
       "status": "sent",
-      "send_at": "2026-12-07T14:51:55.704315Z",
+      "send_at": "2026-12-07T22:36:17.011568Z",
       "payload": {
-        "alert_id": "ee9c540b-94af-440d-af34-b05fe7c99141",
+        "alert_id": "c1e495f2-ca09-4237-8fa3-d939e5c586e6",
         "category": "scam",
         "summary_key": "scam.repeat_visit",
         "summary": "Your child went back to a page that looks like a scam after it was blocked.",
@@ -40,13 +40,13 @@
       "teen_notes": []
     },
     {
-      "entry_id": "5877c377-3a40-42bb-bbf9-de8d9f8ae1f7",
-      "ts": "2026-12-07T14:51:55.691126",
+      "entry_id": "5197b712-e976-4a2b-a3e8-124d16302b40",
+      "ts": "2026-12-07T22:36:16.998974",
       "kind": "digest",
       "status": "pending_send",
-      "send_at": "2026-12-07T15:21:55.691126Z",
+      "send_at": "2026-12-07T23:06:16.998974Z",
       "payload": {
-        "digest_id": "4792e6c3-6235-4333-bb32-050290b6efeb",
+        "digest_id": "143ec4f7-d4cd-4588-8cb1-0fb53ceee2f9",
         "period": {
           "kind": "week",
           "from": "2026-11-30",
@@ -77,7 +77,7 @@
         "tip": {
           "tip_id": "general_01",
           "text": "Keep it a conversation, not an inspection; ask open questions about their week.",
-          "source": "placeholder (to be cited by the academic teammate)"
+          "source": "UNICEF Parenting: 11 tips for communicating with your teen"
         },
         "omitted_signals": [
           "sleep_late_night",
