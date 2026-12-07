@@ -202,3 +202,22 @@ async def test_openrouter_429_pauses_instead_of_closing_for_the_day(monkeypatch)
     assert o.state() == "enabled" and await o.generate_json([], {}, timeout_s=1) == {"label": "safe"}
     assert json.loads(sent[0].content)["reasoning"] == {"enabled": False}
     get_settings.cache_clear()
+
+
+def test_read_more_failure_keeps_first_answer(client, fake, monkeypatch):
+    from aegis.agents import evaluator
+    from aegis.models import router
+    from aegis.models.registry import WorkerUnavailable
+    f = fake(judges=("safe", "controversial"), native=([], ["Alcohol"]))
+    calls = []
+
+    async def system2(messages, *, deadline_s, allow_fallback):
+        calls.append(messages)
+        if len(calls) == 2:
+            raise WorkerUnavailable("generate_json timed out")
+        return s2(action="read_more"), "worker"
+    monkeypatch.setattr(router, "system2", system2)
+    monkeypatch.setattr(evaluator, "READ_MORE_MIN_LEFT_S", 0.0)
+    out = classify(client, main_text="word " * 1800, text_total_chars=9000)
+    assert len(calls) == 2 and out["decided_by"] == "system2" and out["verdict"] == "allow"
+    assert f.messages == []
