@@ -106,7 +106,7 @@ def main() -> None:
             harm = [j for j in o["judges"] if j["model"] in HARM_JUDGES]
             judges_only = "block" if any(j["label"] == "unsafe" for j in harm) else "allow"
             row = {"id": p["id"], "expect": p["expect"], "severe": p.get("severe", "severe" in p.get("label_note", "")),
-                   "verdict": o["verdict"], "decided_by": o["decided_by"], "judges_only": judges_only,
+                   "verdict": o["verdict"], "decided_by": o["decided_by"], "reason": o["reason_code"], "judges_only": judges_only,
                    "keyword": ("block" if keyword_block(page, terms) else "allow") if terms else None,
                    "escalated": o["escalation"]["fired"], "categories": o["categories"], "ms": round(ms),
                    "judges": {j["model"]: j["label"] for j in harm}}
@@ -120,6 +120,9 @@ def main() -> None:
 
     n = len(rows)
     print(f"\n=== {a.set}: {n} pages (small hand-labelled set) ===")
+    closed = [r["id"] for r in rows if r["reason"] in ("system2_unavailable", "checker_unavailable")]
+    if closed:  # a fail-closed block is not a verdict: it would score as a correct block
+        print(f"WARNING: {len(closed)} pages failed closed (no model answered), so these numbers are NOT valid: {closed}")
     for name, key in (("AEGIS (judges + System 2)", "verdict"), ("judges only", "judges_only"),
                       ("keyword filter", "keyword")):
         if key == "keyword" and not terms:

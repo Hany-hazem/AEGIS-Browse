@@ -2,7 +2,7 @@
     uv run python -m mocks.demo [--base URL] [--env-file render.env] [--key-file F --device ID --family ID] [--resilience]
 
 Secrets (PARENT_JWT_SECRET, ADMIN_TOKEN, DEV_DEVICE_KEY) come from --env-file (default agent/.env) and are never printed.
---resilience stops the local `aegis-worker` user service for scenario 7 and starts it again."""
+--resilience stops the local worker's user service (`--worker-unit`, default aegis-worker) for scenario 7 and starts it again."""
 from __future__ import annotations
 
 import argparse
@@ -43,6 +43,7 @@ def main() -> None:
     ap.add_argument("--device", help="device id (default the dev device)")
     ap.add_argument("--family", help="family id (default the dev family)")
     ap.add_argument("--resilience", action="store_true")
+    ap.add_argument("--worker-unit", default="aegis-worker", help="systemd user unit of the worker --resilience stops")
     a = ap.parse_args()
 
     env = read_env(a.env_file)
@@ -108,7 +109,7 @@ def main() -> None:
     check("6 self-harm help", bool(hs.get("show")) and bool(hs.get("hotlines")), f"{brief(r6)}, help {hs}")
 
     if a.resilience:
-        subprocess.run(["systemctl", "--user", "stop", "aegis-worker"], check=True)
+        subprocess.run(["systemctl", "--user", "stop", a.worker_unit], check=True)
         try:
             for _ in range(30):
                 if c.get("/v1/health").json()["worker"] != "online":
@@ -134,7 +135,7 @@ def main() -> None:
                   f"by {r7['decided_by']}; OpenRouter off ({off.status_code}) -> {r7b['verdict']} ({r7b['reason_code']})")
         finally:
             c.post("/v1/admin/fallback", headers=adm, json={"enabled": True})
-            subprocess.run(["systemctl", "--user", "start", "aegis-worker"], check=True)
+            subprocess.run(["systemctl", "--user", "start", a.worker_unit], check=True)
             for _ in range(60):
                 if c.get("/v1/health").json()["worker"] == "online":
                     break
