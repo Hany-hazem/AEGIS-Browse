@@ -1,0 +1,100 @@
+{
+  "entries": [
+    {
+      "entry_id": "a6dff893-0def-4494-9772-b011c6265886",
+      "ts": "2026-12-07T14:51:55.710626",
+      "kind": "breakglass_release",
+      "status": "sent",
+      "send_at": "2026-12-07T14:51:55.710626Z",
+      "payload": {
+        "alert_id": "ee9c540b-94af-440d-af34-b05fe7c99141",
+        "category": "scam",
+        "shared": [
+          "web address",
+          "short page text"
+        ]
+      },
+      "reason": "Evidence released to your parent for a safety alert",
+      "teen_notes": []
+    },
+    {
+      "entry_id": "889fe61a-202c-49ff-9e5b-a8559f9e1bab",
+      "ts": "2026-12-07T14:51:55.704315",
+      "kind": "alert",
+      "status": "sent",
+      "send_at": "2026-12-07T14:51:55.704315Z",
+      "payload": {
+        "alert_id": "ee9c540b-94af-440d-af34-b05fe7c99141",
+        "category": "scam",
+        "summary_key": "scam.repeat_visit",
+        "summary": "Your child went back to a page that looks like a scam after it was blocked.",
+        "trigger": {
+          "judges_agreed": true,
+          "system2_confirmed": true,
+          "rule": "repeat_visit",
+          "family": "scam"
+        },
+        "evidence": "requested from the browser vault"
+      },
+      "reason": "Safety alert (break-glass)",
+      "teen_notes": []
+    },
+    {
+      "entry_id": "5877c377-3a40-42bb-bbf9-de8d9f8ae1f7",
+      "ts": "2026-12-07T14:51:55.691126",
+      "kind": "digest",
+      "status": "pending_send",
+      "send_at": "2026-12-07T15:21:55.691126Z",
+      "payload": {
+        "digest_id": "4792e6c3-6235-4333-bb32-050290b6efeb",
+        "period": {
+          "kind": "week",
+          "from": "2026-11-30",
+          "to": "2026-12-06"
+        },
+        "language": "en",
+        "age_band": "13-15",
+        "areas": [
+          {
+            "area": "online_safety",
+            "status": "green",
+            "change": "pages blocked: 1 scam or phishing, 0 malware",
+            "rule_id": "all.protection.v0"
+          },
+          {
+            "area": "reported_counts",
+            "status": "green",
+            "change": "news or politics pages opened (counted, not blocked): 2",
+            "rule_id": "all.news_politics.v0"
+          }
+        ],
+        "handoff_to_escalation": false,
+        "sentences": [
+          "Here is a calm summary of this period, compared with the teen's own usual weeks.",
+          "Things look steady overall, with nothing that needs your attention.",
+          "The tip below may help you start a relaxed conversation."
+        ],
+        "tip": {
+          "tip_id": "general_01",
+          "text": "Keep it a conversation, not an inspection; ask open questions about their week.",
+          "source": "placeholder (to be cited by the academic teammate)"
+        },
+        "omitted_signals": [
+          "sleep_late_night",
+          "study_leisure",
+          "screen_time"
+        ],
+        "differs_from_rules": [],
+        "generated_by": "template",
+        "guard_failures": [
+          "worker: worker offline",
+          "worker: worker offline"
+        ],
+        "alert_ids": [],
+        "ledger_entry_id": null
+      },
+      "reason": "Week digest 2026-11-30",
+      "teen_notes": []
+    }
+  ]
+}

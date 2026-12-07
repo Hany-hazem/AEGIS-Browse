@@ -1,13 +1,13 @@
 {
   "entries": [
     {
-      "entry_id": "0577bdad-6f1a-45aa-a4fa-178c9ecd24ee",
-      "ts": "2026-12-05T17:44:28.169928",
+      "entry_id": "5877c377-3a40-42bb-bbf9-de8d9f8ae1f7",
+      "ts": "2026-12-07T14:51:55.691126",
       "kind": "digest",
       "status": "pending_send",
-      "send_at": "2026-12-05T18:14:28.169928Z",
+      "send_at": "2026-12-07T15:21:55.691126Z",
       "payload": {
-        "digest_id": "ccfb9077-346e-42d5-997e-44c538841002",
+        "digest_id": "4792e6c3-6235-4333-bb32-050290b6efeb",
         "period": {
           "kind": "week",
           "from": "2026-11-30",

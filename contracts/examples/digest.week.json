@@ -1,0 +1,48 @@
+{
+  "digest_id": "4792e6c3-6235-4333-bb32-050290b6efeb",
+  "period": {
+    "kind": "week",
+    "from": "2026-11-30",
+    "to": "2026-12-06"
+  },
+  "language": "en",
+  "age_band": "13-15",
+  "areas": [
+    {
+      "area": "online_safety",
+      "status": "green",
+      "change": "pages blocked: 1 scam or phishing, 0 malware",
+      "rule_id": "all.protection.v0"
+    },
+    {
+      "area": "reported_counts",
+      "status": "green",
+      "change": "news or politics pages opened (counted, not blocked): 2",
+      "rule_id": "all.news_politics.v0"
+    }
+  ],
+  "handoff_to_escalation": false,
+  "sentences": [
+    "Here is a calm summary of this period, compared with the teen's own usual weeks.",
+    "Things look steady overall, with nothing that needs your attention.",
+    "The tip below may help you start a relaxed conversation."
+  ],
+  "tip": {
+    "tip_id": "general_01",
+    "text": "Keep it a conversation, not an inspection; ask open questions about their week.",
+    "source": "placeholder (to be cited by the academic teammate)"
+  },
+  "omitted_signals": [
+    "sleep_late_night",
+    "study_leisure",
+    "screen_time"
+  ],
+  "differs_from_rules": [],
+  "generated_by": "template",
+  "guard_failures": [
+    "worker: worker offline",
+    "worker: worker offline"
+  ],
+  "alert_ids": [],
+  "ledger_entry_id": "5877c377-3a40-42bb-bbf9-de8d9f8ae1f7"
+}

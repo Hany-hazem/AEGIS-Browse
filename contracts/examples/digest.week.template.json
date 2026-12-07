@@ -1,5 +1,5 @@
 {
-  "digest_id": "ccfb9077-346e-42d5-997e-44c538841002",
+  "digest_id": "4792e6c3-6235-4333-bb32-050290b6efeb",
   "period": {
     "kind": "week",
     "from": "2026-11-30",
@@ -44,5 +44,5 @@
     "worker: worker offline"
   ],
   "alert_ids": [],
-  "ledger_entry_id": "0577bdad-6f1a-45aa-a4fa-178c9ecd24ee"
+  "ledger_entry_id": "5877c377-3a40-42bb-bbf9-de8d9f8ae1f7"
 }

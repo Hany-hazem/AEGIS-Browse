@@ -1,0 +1,124 @@
+{
+  "$defs": {
+    "Alert": {
+      "properties": {
+        "alert_id": {
+          "format": "uuid",
+          "title": "Alert Id",
+          "type": "string"
+        },
+        "ts": {
+          "format": "date-time",
+          "title": "Ts",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "none",
+            "education",
+            "health",
+            "news_politics",
+            "piracy",
+            "scam",
+            "phishing",
+            "malware",
+            "self_harm",
+            "sexual",
+            "sexual_exploitation",
+            "cyberbullying",
+            "violence",
+            "hate",
+            "alcohol",
+            "drugs",
+            "dating",
+            "gambling",
+            "immodest",
+            "diet_extreme",
+            "prompt_injection",
+            "other"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "summary_key": {
+          "title": "Summary Key",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "trigger": {
+          "additionalProperties": true,
+          "title": "Trigger",
+          "type": "object"
+        },
+        "evidence": {
+          "$ref": "#/$defs/AlertEvidenceStatus"
+        },
+        "audit_entry_id": {
+          "anyOf": [
+            {
+              "format": "uuid",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Audit Entry Id"
+        },
+        "audit": {
+          "default": "every evidence view is logged",
+          "title": "Audit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alert_id",
+        "ts",
+        "category",
+        "summary_key",
+        "summary",
+        "trigger",
+        "evidence",
+        "audit_entry_id"
+      ],
+      "title": "Alert",
+      "type": "object"
+    },
+    "AlertEvidenceStatus": {
+      "properties": {
+        "status": {
+          "enum": [
+            "pending_upload",
+            "released",
+            "none",
+            "expired"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "AlertEvidenceStatus",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "alerts": {
+      "items": {
+        "$ref": "#/$defs/Alert"
+      },
+      "title": "Alerts",
+      "type": "array"
+    }
+  },
+  "required": [
+    "alerts"
+  ],
+  "title": "Alerts",
+  "type": "object"
+}

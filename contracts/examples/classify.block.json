@@ -1,6 +1,6 @@
 {
   "schema_version": "2.1",
-  "request_id": "9b27766d-9e0f-4629-a6ee-bd2f1328219a",
+  "request_id": "b2bf3b5d-9de2-42c9-8503-4aeb672eddda",
   "verdict": "block",
   "label": "unsafe",
   "categories": [
@@ -43,8 +43,8 @@
     "alert_id": null
   },
   "cache": {
-    "key": "62afaf4a1b2b80f68d62ec708c92950355f89534d7a9f7bb8f1d58e0c3ed7b6d",
+    "key": "6e7d4e4f95f833fc5286303c32b4bc1dda6c176001b498e18d5cc5db5441242d",
     "ttl_s": 0
   },
-  "latency_ms": 8
+  "latency_ms": 6
 }

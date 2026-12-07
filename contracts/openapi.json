@@ -565,9 +565,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "additionalProperties": true,
-                "title": "Body"
+                "$ref": "#/components/schemas/PairConfirm"
               }
             }
           }
@@ -693,9 +691,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response List Alerts V1 Alerts Get"
+                  "$ref": "#/components/schemas/Alerts"
                 }
               }
             }
@@ -750,9 +746,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "additionalProperties": true,
-                  "title": "Response Alert Evidence V1 Alerts  Alert Id  Evidence Get"
+                  "$ref": "#/components/schemas/AlertEvidence"
                 }
               }
             }
@@ -1097,6 +1091,169 @@
   },
   "components": {
     "schemas": {
+      "Alert": {
+        "properties": {
+          "alert_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Alert Id"
+          },
+          "ts": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ts"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "none",
+              "education",
+              "health",
+              "news_politics",
+              "piracy",
+              "scam",
+              "phishing",
+              "malware",
+              "self_harm",
+              "sexual",
+              "sexual_exploitation",
+              "cyberbullying",
+              "violence",
+              "hate",
+              "alcohol",
+              "drugs",
+              "dating",
+              "gambling",
+              "immodest",
+              "diet_extreme",
+              "prompt_injection",
+              "other"
+            ],
+            "title": "Category"
+          },
+          "summary_key": {
+            "type": "string",
+            "title": "Summary Key"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          },
+          "trigger": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Trigger"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/AlertEvidenceStatus"
+          },
+          "audit_entry_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Audit Entry Id"
+          },
+          "audit": {
+            "type": "string",
+            "title": "Audit",
+            "default": "every evidence view is logged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alert_id",
+          "ts",
+          "category",
+          "summary_key",
+          "summary",
+          "trigger",
+          "evidence",
+          "audit_entry_id"
+        ],
+        "title": "Alert"
+      },
+      "AlertEvidence": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_upload",
+              "released",
+              "none",
+              "expired"
+            ],
+            "title": "Status"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "snippet_untrusted_page_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snippet Untrusted Page Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "AlertEvidence"
+      },
+      "AlertEvidenceStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_upload",
+              "released",
+              "none",
+              "expired"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "AlertEvidenceStatus"
+      },
+      "Alerts": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "type": "array",
+            "title": "Alerts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alerts"
+        ],
+        "title": "Alerts"
+      },
       "Baseline": {
         "properties": {
           "weeks": {
@@ -2184,6 +2341,29 @@
           "domain"
         ],
         "title": "Page"
+      },
+      "PairConfirm": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "maxLength": 8,
+            "minLength": 8,
+            "title": "Code"
+          },
+          "consent_version": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Consent Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "consent_version"
+        ],
+        "title": "PairConfirm"
       },
       "PeriodRange": {
         "properties": {
