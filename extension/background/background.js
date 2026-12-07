@@ -1,0 +1,351 @@
+// AEGIS background (brief Task 4). The ONLY part that talks to the network and holds the device key.
+// Fail closed everywhere: anything that throws while checking a page shows the can't-check page, never "allow".
+"use strict";
+const L = self.AegisLib;
+const C = AEGIS_CONFIG;
+const store = browser.storage.local;
+
+const S = {
+  lists: { malicious: new Set(), blocked: new Map(), study: new Set() },  // blocked: domain -> category
+  feeds: new Set(),
+  config: null,
+  cache: new Map(),       // "domain/path" -> {res, exp}   (local verdict cache, server ttl_s)
+  tabs: new Map(),        // tabId -> {key, category, verdict, card}
+  released: new Set(),    // alert ids already released from the vault
+  continueTo: new Map(),  // tabId -> {href, key}: allowed page behind a help screen (address kept here, never in a URL)
+};
+
+// ---------------------------------------------------------------- small helpers
+const ui = (page, params) => browser.runtime.getURL(`ui/${page}.html`) + (params ? "?" + new URLSearchParams(params) : "");
+const today = (d = new Date()) => d.toLocaleDateString("en-CA");  // YYYY-MM-DD, local time
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Cairo";
+
+async function apiBase() {
+  const { api_base } = await store.get("api_base");
+  return api_base || C.API_BASE;
+}
+
+async function api(method, path, body, { auth = true, timeoutMs = 15000 } = {}) {
+  const headers = { "Content-Type": "application/json" };
+  if (auth) {
+    const { device_key } = await store.get("device_key");
+    if (!device_key) throw Object.assign(new Error("not paired"), { status: 401 });
+    headers.Authorization = `Bearer ${device_key}`;
+  }
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetch((await apiBase()) + path, {
+      method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl.signal,
+    });
+    const text = await r.text();
+    const json = text ? JSON.parse(text) : null;
+    if (!r.ok) throw Object.assign(new Error(`HTTP ${r.status}`), { status: r.status, json });
+    return json;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// ---------------------------------------------------------------- lists (Sentinel, brief §4.4)
+async function loadLists() {
+  const demo = await (await fetch(browser.runtime.getURL("lists/demo.json"))).json();
+  S.lists.malicious = new Set(demo.malicious);
+  S.lists.study = new Set(demo.study);
+  S.lists.blocked = new Map();
+  for (const [cat, domains] of Object.entries(demo.blocked_categories)) for (const d of domains) S.lists.blocked.set(d, cat);
+  const { feeds } = await store.get("feeds");
+  if (feeds && feeds.hosts) S.feeds = new Set(feeds.hosts);
+}
+
+function hostsFromFeed(text) {
+  const out = [];
+  for (const line of text.split("\n")) {
+    const t = line.trim();
+    if (!t || t.startsWith("#")) continue;
+    try { out.push(new URL(t).hostname.toLowerCase().replace(/^www\./, "")); } catch (_) { /* skip */ }
+  }
+  return out;
+}
+
+async function refreshFeeds() {
+  const hosts = new Set();
+  for (const url of Object.values(C.FEEDS)) {
+    try {
+      const r = await fetch(url, { cache: "no-store" });
+      if (r.ok) hostsFromFeed(await r.text()).forEach((h) => hosts.add(h));
+    } catch (_) { /* keep the last good copy */ }
+  }
+  if (hosts.size) {
+    S.feeds = hosts;
+    await store.set({ feeds: { at: Date.now(), hosts: [...hosts] } });
+  }
+}
+
+function allowlisted(domain) {
+  const parent = new Set((S.config && S.config.allowlist_domains) || []);
+  return L.domainIn(domain, S.lists.study) || L.domainIn(domain, parent);
+}
+
+function listBlock(domain) {
+  if (L.domainIn(domain, S.lists.malicious) || S.feeds.has(domain)) return "phishing";
+  const parts = domain.split(".");
+  for (let i = 0; i < parts.length - 1; i++) {
+    const cat = S.lists.blocked.get(parts.slice(i).join("."));
+    if (cat) return cat;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------- event log (labels only, brief §4.10)
+async function logEvent(e) {
+  const { events = [] } = await store.get("events");
+  const cutoff = Date.now() - C.EVENT_DAYS * 86400e3;
+  const kept = events.filter((x) => x.t >= cutoff);
+  kept.push({ t: Date.now(), date: today(), ...e });  // no URL, no title
+  await store.set({ events: kept });
+}
+
+async function recentCategories() {
+  const { events = [] } = await store.get("events");
+  const since = Date.now() - 30 * 60e3;
+  const cats = [];
+  for (const e of events.slice().reverse()) {
+    if (e.t < since) break;
+    if (e.category && e.category !== "none" && !cats.includes(e.category)) cats.push(e.category);
+    if (cats.length >= 5) break;
+  }
+  return cats;
+}
+
+// ---------------------------------------------------------------- config + pairing
+async function fetchConfig() {
+  try {
+    const cfg = await api("GET", "/v1/device/config");
+    if (!S.config || S.config.config_etag !== cfg.config_etag) S.cache.clear();  // policy changed: old verdicts out
+    S.config = cfg;
+    await store.set({ config: cfg });
+  } catch (_) { /* keep the last config */ }
+}
+
+async function pairStart() {
+  const r = await api("POST", "/v1/pair/start", undefined, { auth: false });
+  await store.set({ device_id: r.device_id, device_key: r.device_key });
+  return { code: r.code, expires_at: r.expires_at };
+}
+
+async function pairStatus() {
+  const r = await api("GET", "/v1/pair/status");
+  if (r.status === "active" && !S.config) await fetchConfig();
+  return { status: r.status, family_name: r.family };
+}
+
+// ---------------------------------------------------------------- the page check (brief §3)
+function go(tabId, url) {
+  return browser.tabs.update(tabId, { url });
+}
+
+function wantsHelp(res) {
+  return !!(res.help_screen && res.help_screen.show && res.help_screen.text_key !== "checker_unavailable");
+}
+
+function screenFor(res) {
+  const links = (res.redirect && res.redirect.links_key) || "generic";
+  if (wantsHelp(res)) {
+    const p = { text: res.help_screen.text_key, links, hot: (res.help_screen.hotlines || []).join(",") };
+    if (res.verdict === "allow") p.cont = "1";  // help first, then the teen may continue (brief B14 scenario 6)
+    return ui("help", p);
+  }
+  if (res.reason_code === "checker_unavailable" || res.reason_code === "system2_unavailable") return ui("cant-check");
+  return ui("blocked", { reason: res.reason_code || "blocked", links });
+}
+
+async function releaseIfFired(res) {
+  const esc = res.escalation;
+  if (!esc || !esc.fired || !esc.alert_id || S.released.has(esc.alert_id) || !res.vault_key) return;
+  const entry = await AegisVault.open(res.vault_key);
+  if (!entry) return;
+  await api("POST", "/v1/vault/release", {
+    schema_version: "2.1", alert_id: esc.alert_id, vault_key: res.vault_key, url: entry.url, snippet: entry.snippet,
+  });
+  S.released.add(esc.alert_id);
+}
+
+async function classify(tabId, href, page, { card = false } = {}) {
+  const { domain, path } = L.cleanUrl(href);
+  const key = domain + path;
+  const minimal = S.config && S.config.agent_data_level === "minimal";
+  const body = {
+    schema_version: "2.1",
+    request_id: crypto.randomUUID(),
+    page: { ...page, domain, path: minimal ? "/" : path },
+    context: {
+      repeat_visit_count: await AegisVault.visitsBefore(key),
+      sensitive_input: { card_like_field_filled: !!card },
+      ...(minimal ? {} : { recent_categories: await recentCategories() }),
+    },
+  };
+  let res;
+  try {
+    res = await api("POST", "/v1/classify", body, { timeoutMs: C.CLASSIFY_TIMEOUT_MS });
+  } catch (e) {
+    if (e.status === 429) { await go(tabId, ui("rate-limited")); return { action: "redirect" }; }
+    if (e.status === 401) { await go(tabId, ui("pairing")); return { action: "redirect" }; }
+    await go(tabId, ui("cant-check"));
+    return { action: "redirect" };
+  }
+  const category = (res.categories && res.categories[0]) || "none";
+  S.tabs.set(tabId, { key, category, verdict: res.verdict, card });
+  await logEvent({ label: res.label, category, verdict: res.verdict, count_only: !!res.count_only,
+                   injection: !!res.injection_detected, source: "server" });
+  if (res.cache && res.cache.ttl_s > 0) S.cache.set(key, { res, exp: Date.now() + res.cache.ttl_s * 1000 });
+  if (res.save_to_vault && res.vault_key) await AegisVault.save(key, res.vault_key, page.main_text);
+  try { await releaseIfFired(res); } catch (_) { /* the alert itself already reached the parent */ }
+  if (res.verdict === "allow" && !wantsHelp(res)) return { action: "open" };
+  if (res.verdict === "allow") S.continueTo.set(tabId, { href, key });
+  await go(tabId, screenFor(res));
+  return { action: "redirect" };
+}
+
+// "Continue to the page" on a help screen in front of an allowed page.
+async function helpContinue(tabId) {
+  const c = S.continueTo.get(tabId);
+  if (!c) return { ok: false };
+  S.continueTo.delete(tabId);
+  S.cache.set(c.key, { res: { verdict: "allow", label: "safe", categories: [], help_screen: { show: false } }, exp: Date.now() + 10 * 60e3 });
+  await go(tabId, c.href);
+  return { ok: true };
+}
+
+async function pageStart(tabId, href) {
+  const { device_key } = await store.get("device_key");
+  if (!device_key) { await go(tabId, ui("pairing")); return { cover: true }; }
+  const { domain, path } = L.cleanUrl(href);
+  if (allowlisted(domain)) { S.tabs.set(tabId, { key: domain + path, category: "education", verdict: "allow" }); return { cover: false }; }
+  const hit = S.cache.get(domain + path);
+  if (hit && hit.exp > Date.now()) {
+    const category = (hit.res.categories && hit.res.categories[0]) || "none";
+    S.tabs.set(tabId, { key: domain + path, category, verdict: hit.res.verdict });
+    await logEvent({ label: hit.res.label, category, verdict: hit.res.verdict, count_only: !!hit.res.count_only, source: "cache" });
+    if (hit.res.verdict === "allow") return { cover: false };
+    await go(tabId, screenFor(hit.res));
+    return { cover: true };
+  }
+  return { cover: true };
+}
+
+// Blocking lists before the request leaves (main_frame only, brief §4.4).
+browser.webRequest.onBeforeRequest.addListener((d) => {
+  let cleaned;
+  try { cleaned = L.cleanUrl(d.url); } catch (_) { return {}; }
+  if (!/^https?:/.test(d.url) || allowlisted(cleaned.domain)) return {};
+  const cat = listBlock(cleaned.domain);
+  if (!cat) return {};
+  logEvent({ label: "unsafe", category: cat, verdict: "block", source: "list" });
+  return { redirectUrl: ui("blocked", { reason: "list_block", links: "generic", cat }) };
+}, { urls: ["http://*/*", "https://*/*"], types: ["main_frame"] }, ["blocking"]);
+
+// Single-page apps: re-check only when the cleaned path changes (ADR-23).
+browser.webNavigation.onHistoryStateUpdated.addListener(async (d) => {
+  if (d.frameId !== 0 || !/^https?:/.test(d.url)) return;
+  const { domain, path } = L.cleanUrl(d.url);
+  const t = S.tabs.get(d.tabId);
+  if ((t && t.key === domain + path) || allowlisted(domain)) return;
+  const hit = S.cache.get(domain + path);
+  if (hit && hit.exp > Date.now() && hit.res.verdict === "allow") return;
+  browser.tabs.sendMessage(d.tabId, { type: "recheck" }).catch(() => {});
+});
+
+browser.tabs.onRemoved.addListener((id) => S.tabs.delete(id));
+
+// ---------------------------------------------------------------- screen time + daily report (brief §4.11)
+async function tickMinute() {
+  const state = await browser.idle.queryState(60);
+  if (state !== "active") return;
+  const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab || !/^https?:/.test(tab.url || "")) return;
+  const win = await browser.windows.get(tab.windowId);
+  if (!win.focused) return;
+  const t = S.tabs.get(tab.id);
+  const kind = t ? L.kindOf(t.category, t.verdict) : "other";
+  const date = today();
+  const { screen = {} } = await store.get("screen");
+  const day = screen[date] || { byHour: new Array(24).fill(0), byKind: {} };
+  day.byHour[new Date().getHours()] += 1;
+  day.byKind[kind] = (day.byKind[kind] || 0) + 1;
+  screen[date] = day;
+  for (const d of Object.keys(screen)) if (d < today(new Date(Date.now() - C.EVENT_DAYS * 86400e3))) delete screen[d];
+  await store.set({ screen });
+}
+
+async function sendReport(date, final) {
+  const { events = [], screen = {} } = await store.get(["events", "screen"]);
+  const day = screen[date] || { byHour: new Array(24).fill(0), byKind: {} };
+  const body = L.buildReport(date, TZ, events.filter((e) => e.date === date), day.byHour, day.byKind, final);
+  const ack = await api("POST", "/v1/reports/daily", body);
+  if (ack && ack.config_etag && S.config && ack.config_etag !== S.config.config_etag) await fetchConfig();
+}
+
+async function reportTick() {
+  const { device_key, last_final } = await store.get(["device_key", "last_final"]);
+  if (!device_key) return;
+  const yesterday = today(new Date(Date.now() - 86400e3));
+  try {
+    if (last_final !== yesterday) {
+      const { events = [] } = await store.get("events");
+      if (events.some((e) => e.date === yesterday)) await sendReport(yesterday, true);
+      await store.set({ last_final: yesterday });
+    }
+    await sendReport(today(), false);
+  } catch (_) { /* next tick retries */ }
+}
+
+browser.alarms.onAlarm.addListener((a) => {
+  if (a.name === "minute") tickMinute().catch(() => {});
+  if (a.name === "report") reportTick();
+  if (a.name === "feeds") refreshFeeds();
+  if (a.name === "vault") AegisVault.prune(C.VAULT_DAYS).catch(() => {});
+});
+
+// ---------------------------------------------------------------- messages (content script + Task 3 UI, brief §5)
+browser.runtime.onMessage.addListener((msg, sender) => {
+  const tabId = sender.tab && sender.tab.id;
+  switch (msg && msg.type) {
+    case "page.start": return pageStart(tabId, msg.href).catch(() => ({ cover: true }));
+    case "page.check": return classify(tabId, msg.href, msg.page).catch(async () => {
+      await go(tabId, ui("cant-check"));
+      return { action: "redirect" };
+    });
+    case "card.filled": {
+      const t = S.tabs.get(tabId);
+      if (t && t.card) return Promise.resolve({ ok: true });
+      return classify(tabId, msg.href, msg.page, { card: true }).catch(() => ({ action: "redirect" }));
+    }
+    case "help.continue": return helpContinue(tabId);
+    case "pair.start": return pairStart();
+    case "pair.status": return pairStatus();
+    case "ledger.get": return api("GET", "/v1/ledger");
+    case "ledger.note": return api("POST", `/v1/ledger/${encodeURIComponent(msg.entry_id)}/note`, { text: String(msg.text || "").slice(0, 500) });
+    case "config.get": return Promise.resolve(S.config);
+    case "health.get": return api("GET", "/v1/health", undefined, { auth: false });
+    default: return undefined;
+  }
+});
+
+// ---------------------------------------------------------------- start
+browser.runtime.onInstalled.addListener(async () => {
+  const { device_key } = await store.get("device_key");
+  if (!device_key) browser.tabs.create({ url: ui("pairing") });
+});
+
+(async () => {
+  await loadLists();
+  const { config } = await store.get("config");
+  S.config = config || null;
+  fetchConfig();
+  refreshFeeds();
+  browser.alarms.create("minute", { periodInMinutes: 1 });
+  browser.alarms.create("report", { delayInMinutes: 1, periodInMinutes: C.REPORT_EVERY_MIN });
+  browser.alarms.create("feeds", { periodInMinutes: C.FEED_REFRESH_MIN });
+  browser.alarms.create("vault", { periodInMinutes: 360 });
+})();

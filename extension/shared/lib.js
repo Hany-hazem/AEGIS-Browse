@@ -1,0 +1,90 @@
+// Pure helpers shared by the background, the content script and the Node tests (no browser APIs here).
+(function (root) {
+  "use strict";
+
+  const EMAIL = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  // One path segment -> "[email]" / "[id]" when it looks personal or like an identifier (brief Task 4 §4.3).
+  function maskSegment(seg) {
+    let s;
+    try { s = decodeURIComponent(seg); } catch (_) { s = seg; }
+    if (EMAIL.test(s)) return "[email]";
+    if (UUID.test(s) || /^[0-9a-f]{12,}$/i.test(s) || /^\d{6,}$/.test(s)) return "[id]";
+    if (s.length >= 20 && /\d/.test(s) && /^[A-Za-z0-9_\-]+$/.test(s)) return "[id]";
+    return seg;
+  }
+
+  // Full URL -> {domain, path}: no query string, no fragment, no user info, masked IDs. Never send location.href.
+  function cleanUrl(href) {
+    const u = new URL(href);
+    const domain = u.hostname.toLowerCase().replace(/^www\./, "");
+    const path = u.pathname.split("/").map(maskSegment).join("/").slice(0, 2048) || "/";
+    return { domain, path };
+  }
+
+  // example.com matches example.com and any subdomain of it.
+  function domainIn(domain, set) {
+    const parts = domain.split(".");
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (set.has(parts.slice(i).join("."))) return true;
+    }
+    return false;
+  }
+
+  function luhnOk(digits) {
+    let sum = 0;
+    for (let i = 0; i < digits.length; i++) {
+      let d = digits.charCodeAt(digits.length - 1 - i) - 48;
+      if (i % 2 === 1) { d *= 2; if (d > 9) d -= 9; }
+      sum += d;
+    }
+    return digits.length > 0 && sum % 10 === 0;
+  }
+
+  // Card-like value: 13-19 digits (spaces/dashes allowed) that pass Luhn. Returns only true/false.
+  function looksLikeCard(value) {
+    const digits = String(value || "").replace(/[\s-]/g, "");
+    return /^\d{13,19}$/.test(digits) && luhnOk(digits);
+  }
+
+  // Cut at a word boundary at or before max chars (Arabic text included).
+  function cutWords(text, max) {
+    if (text.length <= max) return text;
+    const cut = text.slice(0, max);
+    const sp = cut.lastIndexOf(" ");
+    return sp > 0 ? cut.slice(0, sp) : cut;
+  }
+
+  const COUNT_ONLY = new Set(["news_politics", "piracy"]);
+  const STUDY = new Set(["education", "health"]);
+
+  function kindOf(category, verdict) {
+    if (STUDY.has(category)) return "study";
+    return verdict === "allow" ? "leisure" : "other";
+  }
+
+  // Event log entries of one day -> the daily report body (contracts/examples/report.request.json).
+  // events: [{t, label, category, verdict, count_only, injection, source}]  (never a URL or a title)
+  function buildReport(date, tz, events, screenByHour, minutesByKind, final) {
+    const verdicts = {}, blocks = {}, countsOnly = {};
+    let checked = 0, injections = 0;
+    for (const e of events) {
+      if (e.source === "server") checked++;
+      verdicts[e.verdict] = (verdicts[e.verdict] || 0) + 1;
+      if (e.verdict === "block" && e.category) blocks[e.category] = (blocks[e.category] || 0) + 1;
+      if (e.count_only && COUNT_ONLY.has(e.category)) countsOnly[e.category] = (countsOnly[e.category] || 0) + 1;
+      if (e.injection) injections++;
+    }
+    return {
+      schema_version: "2.1", date, tz, final: !!final,
+      screen_time_min_by_hour: screenByHour.slice(0, 24).map((m) => Math.round(m)),
+      minutes_by_kind: minutesByKind, pages_checked: checked, verdicts,
+      blocks_by_category: blocks, counts_only: countsOnly, injection_attempts: injections, trackers_blocked: 0,
+    };
+  }
+
+  const api = { cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.AegisLib = api;
+})(typeof self !== "undefined" ? self : this);

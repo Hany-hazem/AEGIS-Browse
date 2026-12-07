@@ -1,0 +1,24 @@
+{
+  "manifest_version": 2,
+  "name": "AEGIS",
+  "version": "0.1.0",
+  "description": "AEGIS safety layer: checks unknown pages before they open.",
+  "browser_specific_settings": {
+    "gecko": { "id": "aegis@aegis-browse.example", "strict_min_version": "115.0" }
+  },
+  "permissions": [
+    "webRequest", "webRequestBlocking", "webNavigation", "tabs", "storage", "unlimitedStorage",
+    "alarms", "idle", "<all_urls>"
+  ],
+  "background": {
+    "scripts": ["shared/lib.js", "background/config.js", "background/vault.js", "background/background.js"],
+    "persistent": true
+  },
+  "content_scripts": [{
+    "matches": ["http://*/*", "https://*/*"],
+    "js": ["shared/lib.js", "content/cover.js"],
+    "run_at": "document_start",
+    "all_frames": false
+  }],
+  "web_accessible_resources": ["ui/*"]
+}
