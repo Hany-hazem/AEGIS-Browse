@@ -28,9 +28,16 @@ rustup target add x86_64-pc-windows-msvc
 ## Status (7 Dec 2026)
 
 - **Built:** first full build plus packaging took about 25 minutes on the Ryzen 9 9900X (20 jobs), after a 20-minute configure that downloads about 11 GB of toolchains once.
-- **Package:** `aegis-153.8.0.en-US.win64.zip`, 128 MB. It contains `aegis.exe`, `application.ini` with `Name=AEGIS`, and `distribution/` with the extension and policies.
-- **Not yet run on Windows.** Bootstrap's Wine has no graphics driver, so it can't start the browser. Next step: unzip it on a Windows machine or VM, run `aegis.exe`, and check the window title, the About box, and that the extension shows as locked in about:addons.
-- The profile folder is `%APPDATA%\Mozilla\AEGIS` (the vendor stays Mozilla).
+- **Package:** `aegis-153.8.0.en-US.win64.zip`, 132 MB. It contains `aegis.exe`, the Visual C++ runtime DLLs, `application.ini` with `Name=AEGIS`, and `distribution/` with the extension and policies.
+- **Tested on Windows Server 2022** (a VM, no internet). The first package would not start: `VCRUNTIME140_1.dll` and `MSVCP140.dll` were missing, because local builds only ship the Visual C++ runtime with `--with-redist`. That option is now in `mozconfig`. The rebuilt zip (132 MB, rebuild about 8 minutes) runs on a clean VM with nothing else installed:
+  - the window title ends in "— AEGIS"; the About box, new tab page, add-ons page and prompts all say AEGIS;
+  - the file properties show ProductName and FileDescription AEGIS;
+  - on first run the extension opens its "Pair AEGIS with your parent" page;
+  - about:addons lists AEGIS as enabled with no on/off switch (locked), and about:policies shows every policy from `policies.json` active.
+  Screenshots: [`screenshots/`](screenshots/).
+- The profile folder is `%APPDATA%\Mozilla\AEGIS` (the vendor stays Mozilla), and the file properties still say "Mozilla Corporation".
+- about:addons shows "AEGIS could not be verified for use in AEGIS" under the extension, because it is unsigned. It still runs.
+- The About box keeps Mozilla's "global community… make a donation" lines.
 
 ## Why the extension loads unsigned
 
