@@ -160,10 +160,12 @@ def test_eval_helpers():
 def test_tip_library():
     """ADR-30: 30-50 cited bilingual tips, and every rule area has a tip in every band."""
     from aegis.guardrails import policy
+    from aegis.agents.digest import gender_problem
     tips = policy.load("tips.yaml")["tips"]
     assert 30 <= len(tips) <= 50 and len({t["tip_id"] for t in tips}) == len(tips)
     for t in tips:
         assert t["en"].strip() and t["ar-EG"].strip() and t["source"].strip() and t["url"].startswith("https://"), t["tip_id"]
+        assert not gender_problem([t["en"], t["ar-EG"]]), t["tip_id"]  # the teen's gender is unknown (ADR-16)
     areas = {"sleep_late_night", "study_leisure", "screen_time", "online_safety", "values_layer", "severe_pattern",
              "reported_counts", "general"}
     for band in ("8-12", "13-15", "16-17"):
