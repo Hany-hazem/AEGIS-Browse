@@ -24,6 +24,7 @@ Each team creates its own folder when it starts.
 2. [docs/contracts.md](docs/contracts.md): the API between the browser, the dashboard and the agent. **Tasks 2 and 4: please review.**
 3. [docs/decisions.md](docs/decisions.md): what we decided and why.
 4. [docs/runbook.md](docs/runbook.md): how to run it.
+5. [docs/proposal_task1.md](docs/proposal_task1.md): proposal text for the agents, privacy, models, results and limits (draft).
 
 ## Rules for this repo
 

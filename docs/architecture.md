@@ -16,6 +16,8 @@ Decisions and their reasons: [decisions.md](decisions.md). Numbers: [measurement
 
 ## 1. System overview
 
+For the video and the proposal: [diagrams/system-overview.html](diagrams/system-overview.html) (interactive, exports PNG/SVG; source `diagrams/system-overview.json`, made with Archify).
+
 ```mermaid
 flowchart LR
   subgraph PC["Teen's Windows PC"]
@@ -218,9 +220,11 @@ On Render the same API code runs, and the worker connects to `wss://<app>.onrend
 
 ## 7. Known limits (say these in the proposal)
 
+Proposal-ready text, with the measured numbers: [proposal_task1.md](proposal_task1.md).
+
 - Teens can use other devices; OS parental controls must lock other browsers.
 - Text models can't see harmful video; images are covered for nudity only.
-- The OpenRouter fallback sends cleaned page text to a third party (with `data_collection: deny`); off by default.
+- The OpenRouter fallback sends cleaned page text to a third party (with `data_collection: deny`); on for the Render demo server (ADR-21), off by default elsewhere.
 - Qwen3Guard's "politically sensitive" follows Chinese policy; the Egyptian values layer in System 2 decides instead.
 - The AI PC is a stand-in; real deployment needs a hosted model server, parental consent and a cross-border licence under Law 151/2020.
 - No judge has published results on Egyptian-dialect web pages; our numbers come from a small hand-labelled set.
