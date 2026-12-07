@@ -118,7 +118,8 @@ async def system2(messages: list[dict], *, deadline_s: float, allow_fallback: bo
             return validate_system2(out), "worker"
         except WorkerUnavailable as e:
             err = e
-            timed_out = isinstance(e.__cause__, asyncio.TimeoutError)
+            # the hub's wait_for or the worker's own deadline ("generate_json failed: ReadTimeout")
+            timed_out = isinstance(e.__cause__, asyncio.TimeoutError) or "Timeout" in str(e)
             if attempt == 2 or isinstance(e, NotAFault) or timed_out or \
                     deadline_s - (time.monotonic() - t0) < SYSTEM2_RETRY_MIN_LEFT_S:
                 break

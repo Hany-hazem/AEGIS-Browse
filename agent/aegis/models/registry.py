@@ -128,8 +128,8 @@ class WorkerRegistry:
             raise WorkerUnavailable(f"{task} timed out") from e
         except WorkerUnavailable:
             raise
-        except Exception as e:  # noqa: BLE001  (socket send failure etc.)
-            raise WorkerUnavailable(f"{task} send failed: {type(e).__name__}") from e
+        except Exception as e:  # noqa: BLE001  (socket send failure: the socket is gone, like _fail_all)
+            raise NotAFault(f"{task} send failed: {type(e).__name__}") from e
         finally:
             c.pending.pop(job_id, None)
         if not res.get("ok"):

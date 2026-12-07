@@ -108,3 +108,11 @@ async def test_openrouter_breaker_skips_after_3_faults_but_not_for_rate_limits(w
     with pytest.raises(NotAFault, match="openrouter breaker open"):
         await router.system2([], deadline_s=10, allow_fallback=True)
     assert len(tries) == 6 and calls == []
+
+
+async def test_system2_no_retry_after_worker_side_timeout(worker, clock):
+    calls, answers = worker
+    answers.append(WorkerUnavailable("generate_json failed: ReadTimeout"))
+    with pytest.raises(WorkerUnavailable, match="ReadTimeout"):
+        await router.system2([], deadline_s=10, allow_fallback=False)
+    assert len(calls) == 1
