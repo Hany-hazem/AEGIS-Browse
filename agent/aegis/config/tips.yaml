@@ -1,4 +1,4 @@
-# Conversation-tip library for the Digest agent (brief Flow 3, ADR-16, ADR-30). The model may only PICK a tip_id;
+# Conversation-tip library for the Digest agent (brief Flow 3, ADR-16, ADR-37). The model may only PICK a tip_id;
 # the parent sees the library text below, never model-written advice.
 # Every `source` is "Organisation: page title" and `url` is that public page, opened and read, which supports
 # the tip. Only `source` goes into the digest: published payloads may not carry URLs (guardrails/publish.py).

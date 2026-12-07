@@ -158,7 +158,7 @@ def test_eval_helpers():
 
 
 def test_tip_library():
-    """ADR-30: 30-50 cited bilingual tips, and every rule area has a tip in every band."""
+    """ADR-37: 30-50 cited bilingual tips, and every rule area has a tip in every band."""
     from aegis.guardrails import policy
     from aegis.agents.digest import gender_problem
     tips = policy.load("tips.yaml")["tips"]
