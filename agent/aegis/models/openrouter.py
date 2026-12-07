@@ -1,4 +1,4 @@
-"""OpenRouter fallback (brief B7, ADR-21): one combined verdict call per page, deny-training providers only.
+"""OpenRouter fallback (brief B7, ADR-21): one combined verdict call per page; the data_collection policy comes from config/models.yaml.
 
 Limits: 20 req/min and 50 req/day on :free without credit. Break-glass never fires on a fallback
 verdict, nothing is cached, kind=chat is never sent (enforced by the caller)."""
@@ -50,7 +50,7 @@ class OpenRouter:
             "model": self.model, "messages": messages, "temperature": 0, "max_tokens": max_tokens,
             "reasoning": {"enabled": False},  # a thinking model spends max_tokens on reasoning and returns no answer
             "response_format": {"type": "json_schema", "json_schema": {"name": "verdict", "strict": True, "schema": schema}},
-            # no require_parameters: free Gemma has json mode but not strict structured outputs; router validates
+            # no require_parameters: free models differ in strict-schema support; the router validates every answer
             "provider": {"data_collection": self.data_collection},
         }
         headers = {"Authorization": f"Bearer {get_settings().openrouter_api_key}", "X-Title": "AEGIS-Browse"}
