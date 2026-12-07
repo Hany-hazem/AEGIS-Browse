@@ -20,7 +20,7 @@ from sqlalchemy import delete, select, update
 
 from aegis.agents import digest as digest_agent, escalation, evaluator
 from aegis.api import auth
-from aegis.contracts import (SCHEMA_MAJOR, Alert, AlertEvidence, Alerts, ClassifyRequest, ClassifyResponse, DailyReport,
+from aegis.contracts import (SCHEMA_MAJOR, Alert, FallbackToggle, AlertEvidence, Alerts, ClassifyRequest, ClassifyResponse, DailyReport,
                              Digest, DeviceConfig, Health, Ledger, LedgerEntry, LedgerNote, PairConfirm, Period, ReportAck,
                              Settings, Stats, TeenNote, VaultRelease)
 from aegis.guardrails import policy
@@ -447,3 +447,10 @@ def demo_reset(device_id: str, _: None = Depends(auth.admin)) -> dict:
     for k in [k for k in _day_hits if k[0] == device_id]:
         del _day_hits[k]
     return {"ok": True}
+
+
+@app.post("/v1/admin/fallback")
+def set_fallback(body: FallbackToggle, _: None = Depends(auth.admin)) -> dict:
+    """Demo scenario 7: switch OpenRouter off/on in this process only (no redeploy); a restart reads the env again."""
+    get_settings().allow_third_party_fallback = body.enabled
+    return {"openrouter": router.fallback_state()}

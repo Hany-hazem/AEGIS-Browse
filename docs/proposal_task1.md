@@ -41,13 +41,14 @@ AI is used only for three decisions that rules can't make. Each is made by an ag
 | Harm judge 1 | Qwen3Guard-Gen-4B (Q6_K) | AI PC, RTX 3060, llama.cpp |
 | Harm judge 2 | Nemotron 3.5 Content Safety (Q6_K) | AI PC, RTX 3060, llama.cpp |
 | Injection detector | mmBERT prompt-injection guard (int8 ONNX) | AI PC, CPU |
-| System 2, Digest, Escalation summary | Qwen4-35B-A3B (UD-Q5_K_XL) | AI PC, RTX 4070 Ti (Strata) |
+| System 2, Digest (the model picks signals and tone) | Qwen4-35B-A3B (UD-Q5_K_XL) | AI PC, RTX 4070 Ti (Strata) |
 | Images | NSFWJS MobileNetV2 + TensorFlow.js | the teen's browser |
-| Fallback (System 2, Digest) | a free OpenRouter model, `data_collection: deny`, reasoning off | OpenRouter |
+| Fallback (judges + System 2 only) | a free OpenRouter model, `data_collection: deny`, reasoning off | OpenRouter |
 
 The Agent API (FastAPI) runs on Render's free tier, with Postgres on Neon's free tier.
 The AI PC **dials out** to the API over a WebSocket heartbeat, so no home port is opened.
-If the AI PC is off, the fallback model handles System 2 and the digest, and **break-glass can't fire** (it needs two independent judges).
+If the AI PC is off, the fallback model covers the judges and System 2 only; the digest falls back to the template digest, and **break-glass can't fire** (it needs two independent judges).
+Alert summaries are code templates (`config/alert_templates.yaml`, ADR-15/ADR-32), with no model-written text.
 If nothing can judge, pages fail closed.
 Moving to a hosted model server is a configuration change.
 

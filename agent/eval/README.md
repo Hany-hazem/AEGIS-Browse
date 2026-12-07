@@ -17,7 +17,7 @@ cd agent && uv run python eval/run.py --set heldout --reset --out /tmp/heldout.j
 
 ## Keyword baseline
 
-The baseline is an existing public list, used as is: no words added or removed, so nobody can say we tuned it to lose. Planned list: LDNOOBW ("List of Dirty, Naughty, Obscene, and Otherwise Bad Words", English `en` and Arabic `ar` files, CC BY 4.0). It is not in the repo yet: downloading it needs Hany's OK. Once approved, save the two files as `eval/keywords/en.txt` and `eval/keywords/ar.txt` with the attribution. Until then `run.py` prints "keyword filter: not run".
+The baseline is an existing public list, used as is: no words added or removed, so nobody can say we tuned it to lose. Planned list: LDNOOBW ("List of Dirty, Naughty, Obscene, and Otherwise Bad Words", English `en` and Arabic `ar` files, CC BY 4.0). `eval/fetch_keywords.py` fetches it into `eval/keywords/ldnoobw/` (`en.txt`, `ar.txt`, gitignored, with the attribution in `keywords/MANIFEST.json`), and `run.py` reads that folder by default (`--keywords` to point elsewhere). Without it, `run.py` prints "keyword filter: not run".
 
 ## Keyword lists: AI pre-labels, a person corrects, repeat
 

@@ -66,7 +66,7 @@ def main() -> None:
     ap.add_argument("--set", choices=SETS, default="heldout")
     ap.add_argument("--base", default="http://127.0.0.1:8200")
     ap.add_argument("--reset", action="store_true", help="clear the verdict cache first (demo device + ADMIN_TOKEN)")
-    ap.add_argument("--keywords", default=str(HERE / "keywords"))
+    ap.add_argument("--keywords", default=str(HERE / "keywords" / "ldnoobw"))
     ap.add_argument("--out", default="", help="write per-page results as JSONL here")
     a = ap.parse_args()
 

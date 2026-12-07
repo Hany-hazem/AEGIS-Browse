@@ -226,6 +226,10 @@ class Ledger(Resp):
 
 # ---------- pairing / alerts (ADR-04, ADR-15) ----------
 
+class FallbackToggle(Req):
+    enabled: bool
+
+
 class PairConfirm(Req):
     code: str = Field(min_length=8, max_length=8)
     consent_version: str = Field(min_length=1, max_length=20)

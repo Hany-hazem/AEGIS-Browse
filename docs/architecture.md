@@ -212,10 +212,10 @@ flowchart LR
 
 | Process | Port | Device | Memory |
 |---|---|---|---|
-| Qwen4-35B-A3B UD-Q5_K_XL (System 2, Digest), **Strata**, 256K, 2 slots | 8181 | 4070 Ti alone; experts streamed from locked RAM | ~11.6 GB VRAM, ~36 GB RAM |
+| Qwen4-35B-A3B UD-Q5_K_XL (System 2, Digest), **Strata**, 256K, 3 slots, `STRATA_YIELDS_MAX=64` (ADR-29 update) | 8181 | 4070 Ti alone; experts streamed from locked RAM | ~11.6 GB VRAM, ~36 GB RAM |
 | Judge 1 Qwen3Guard-Gen-4B Q6_K, llama.cpp | 8182 | 3060 | ~4.6 GB VRAM |
 | Judge 2 Nemotron 3.5 Content Safety Q6_K, llama.cpp | 8183 | 3060 | ~3.9 GB VRAM |
-| Injection guard (mmBERT, int8 ONNX, onnxruntime) | in worker | CPU | ~0.7 GB RAM (measure) |
+| Injection guard (mmBERT, int8 ONNX, onnxruntime) | in worker | CPU | ~1.5 GB RSS (measured) |
 | Local Agent API (dev only) | 8200 | CPU | — |
 
 On Render the same API code runs, and the worker connects to `wss://<app>.onrender.com/v1/worker` instead of `ws://127.0.0.1:8200/v1/worker`. Moving to a hosted model server is a config change (`models.yaml` endpoints).

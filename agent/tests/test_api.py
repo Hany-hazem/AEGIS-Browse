@@ -48,6 +48,18 @@ def test_demo_reset_clears_device_rate_limits(client, fake, monkeypatch):
     assert client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code == 200
 
 
+def test_admin_fallback_toggle(client, monkeypatch):
+    s = get_settings()
+    monkeypatch.setattr(s, "openrouter_api_key", "k")
+    monkeypatch.setattr(s, "allow_third_party_fallback", True)
+    admin = {"Authorization": "Bearer test-admin"}
+    assert client.post("/v1/admin/fallback", json={"enabled": False}).status_code in (401, 403)
+    r = client.post("/v1/admin/fallback", json={"enabled": False}, headers=admin)
+    assert r.json() == {"openrouter": "disabled"} and client.get("/v1/health").json()["openrouter"] == "disabled"
+    client.post("/v1/admin/fallback", json={"enabled": True}, headers=admin)
+    assert client.get("/v1/health").json()["openrouter"] == "enabled"
+
+
 def test_retention_purge(client):
     from aegis.store import retention
     from aegis.store.db import (AlertRow, DailyReportRow, LedgerNoteRow, LedgerRow, PairCode, VerdictCacheRow, now,
