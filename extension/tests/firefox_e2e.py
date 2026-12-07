@@ -215,6 +215,9 @@ def main() -> None:
                 "document.body.appendChild(i);"), "args": []})
             n = images_checked("4", 10)
             check("image added after the page opened is scored", n == "4", f"images checked: {n!r}")
+            wd.cmd("POST", "/execute/sync", {"script": "document.images[3].src = 'img1.png?swap';", "args": []})
+            n = images_checked("5", 10)  # lazy loading swaps a placeholder src for the real one
+            check("image whose src changed is scored again", n == "5", f"images checked: {n!r}")
         u = landed(visit(f"{base}/images.html"))  # second visit: cached allow, no page check
         n = images_checked("3", 6) if u == "opened" else ""
         check("images scored on a cached-allow page", u == "opened" and n == "3", f"{u}, images checked: {n!r}")

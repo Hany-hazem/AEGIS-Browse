@@ -84,8 +84,10 @@
   }
 
   // Up to 12 of the largest images not scored yet, scored in the background; flagged ones are blurred with a note.
+  // scanned: img -> the src scored, so a lazy image whose placeholder src is swapped for the real one is scored again.
+  const scanned = new WeakMap();
   function pickImages() {
-    return [...document.images].filter((img) => !img.dataset.aegisScanned)
+    return [...document.images].filter((img) => scanned.get(img) !== (img.currentSrc || img.src))
       .map((img) => {
         const r = img.getBoundingClientRect();
         const w = img.naturalWidth || r.width || +img.getAttribute("width") || 0;
@@ -109,7 +111,7 @@
   async function scanImages() {
     const picked = pickImages();
     if (!picked.length) return null;
-    picked.forEach((x) => { x.img.dataset.aegisScanned = "1"; });
+    picked.forEach((x) => scanned.set(x.img, x.src));
     const res = await browser.runtime.sendMessage({ type: "images.scan", srcs: picked.map((x) => x.src) });
     (res && res.results || []).forEach((r, i) => { if (r && r.flagged) hide(picked[i].img); });
     const ds = document.documentElement.dataset;  // a running total over all batches (the e2e test reads it)
