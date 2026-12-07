@@ -1,0 +1,63 @@
+{
+  "policies": {
+    "Extensions": {
+      "Locked": [
+        "aegis@aegis-browse.example"
+      ]
+    },
+    "ExtensionSettings": {
+      "*": {
+        "installation_mode": "blocked",
+        "blocked_install_message": "AEGIS: only the AEGIS safety extension can be used in this browser."
+      },
+      "aegis@aegis-browse.example": {
+        "installation_mode": "allowed",
+        "updates_disabled": true
+      }
+    },
+    "InstallAddonsPermission": {
+      "Default": false
+    },
+    "DisableSafeMode": true,
+    "DisableProfileRefresh": true,
+    "BlockAboutSupport": true,
+    "WebsiteFilter": {
+      "Block": [
+        "file:///*"
+      ]
+    },
+    "IPProtectionAvailable": false,
+    "DisableRemoteImprovements": true,
+    "DisableFirefoxAccounts": true,
+    "GenerativeAI": {
+      "Enabled": false,
+      "Locked": true
+    },
+    "Preferences": {
+      "browser.ml.linkPreview.enabled": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "extensions.update.enabled": {
+        "Value": false,
+        "Status": "locked"
+      },
+      "browser.download.open_pdf_attachments_inline": {
+        "Value": true,
+        "Status": "locked"
+      }
+    },
+    "BlockAboutConfig": true,
+    "DisablePrivateBrowsing": true,
+    "DisableDeveloperTools": true,
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisableAppUpdate": true,
+    "DNSOverHTTPS": {
+      "Enabled": false,
+      "Locked": true
+    },
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": ""
+  }
+}

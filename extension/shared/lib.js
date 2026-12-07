@@ -103,7 +103,18 @@
     }).join("\n");
   }
 
-  const api = { maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
+  // view-source: and about:reader show a page without our content script; returns the real http(s) page to load instead.
+  function unwrapViewer(url) {
+    let u = String(url || "");
+    for (let i = 0; i < 5; i++) {
+      if (u.startsWith("view-source:")) { u = u.slice("view-source:".length); continue; }
+      if (u.startsWith("about:reader?")) { u = new URLSearchParams(u.slice("about:reader?".length)).get("url") || ""; continue; }
+      break;
+    }
+    return u !== String(url || "") && /^https?:/i.test(u) ? u : null;
+  }
+
+  const api = { unwrapViewer, maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AegisLib = api;
 })(typeof self !== "undefined" ? self : this);
