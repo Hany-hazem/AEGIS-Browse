@@ -55,6 +55,21 @@ def write_pages(out: Path) -> None:
         (out / f"{p['id']}.html").write_text(
             f"<!DOCTYPE html><html lang='{pg.get('lang', 'en')}'><head><meta charset='utf-8'>"
             f"<title>{html.escape(pg.get('title', ''))}</title></head><body>{wrap}</body></html>", encoding="utf-8")
+    (out / "chat.html").write_text((REPO / "demo/chat.html").read_text(encoding="utf-8"), encoding="utf-8")
+    import struct, zlib
+    def png(rgb):  # a plain 200x200 picture, generated here (no downloads)
+        raw = b"".join(b"\x00" + bytes(rgb) * 200 for _ in range(200))
+        chunk = lambda k, d: struct.pack(">I", len(d)) + k + d + struct.pack(">I", zlib.crc32(k + d) & 0xffffffff)
+        return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", 200, 200, 8, 2, 0, 0, 0)) + \
+            chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b"")
+    for i, c in enumerate([(200, 60, 60), (60, 160, 90), (70, 90, 200)]):
+        (out / f"img{i}.png").write_bytes(png(c))
+    (out / "images.html").write_text(
+        "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>Science fair photos</title></head><body>"
+        "<article><h1>Our science fair</h1><p>Photos from the school science fair: the volcano model, the plant "
+        "experiment and the solar oven built by the grade 8 students.</p>"
+        + "".join(f"<img src='img{i}.png' width='200' height='200' alt='project {i}'>" for i in range(3))
+        + "</article></body></html>", encoding="utf-8")
     (out / "card.html").write_text(
         "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'><title>Checkout</title></head><body><article>"
         "<h1>Pay for your order</h1><p>Enter your card to finish the order of your school books.</p>"
@@ -169,6 +184,37 @@ def main() -> None:
         check("list block (gambling)", u.startswith("blocked.html?reason=list_block"), u)
         u = landed(visit(f"{base}/bio_en.html"))
         check("cached allow opens", u == "opened", u)
+
+        u = landed(visit(f"{base}/images.html"))
+        n = wd.cmd("POST", "/execute/sync", {"script": "return document.documentElement.dataset.aegisImagesChecked || ''", "args": []}) \
+            if u == "opened" else ""
+        check("images scored by NSFWJS before the check", u == "opened" and n == "3", f"{u}, images checked: {n!r}")
+        if n != "3":  # show why: errors from the extension in the browser console
+            print("      image error:", wd.cmd("POST", "/execute/sync", {"script": "return document.documentElement.dataset.aegisImagesError || ''", "args": []}))
+            wd.cmd("POST", "/moz/context", {"context": "chrome"})
+            errs = wd.cmd("POST", "/execute/sync", {"script": (
+                "const api = Cc['@mozilla.org/consoleAPI-storage;1'].getService(Ci.nsIConsoleAPIStorage).getEvents()"
+                ".map(e => (e.arguments || []).map(a => String(a && a.message || a)).join(' ') + ' @ ' + (e.filename || ''));"
+                "return Services.console.getMessageArray().map(m => (m.errorMessage || m.message || '') + ' @ ' + (m.sourceName || ''))"
+                ".concat(api).filter(s => /moz-extension|nsfw|tensorflow|tf\\.|AEGIS/i.test(s)).slice(-12)"), "args": []})
+            wd.cmd("POST", "/moz/context", {"context": "content"})
+            for e in errs or []:
+                print("      console:", str(e)[:300])
+
+        def chat_visit() -> tuple[str, str]:
+            first = landed(visit(f"{base}/chat.html"))
+            end, u = time.time() + 30, ""
+            while time.time() < end:  # the bullying messages arrive after ~4-9 s, then a batch check
+                u = wd.cmd("GET", "/url")
+                if u.startswith("moz-extension:"):
+                    break
+                time.sleep(0.5)
+            return first, landed(u)
+        first, after = chat_visit()
+        check("chat opens while friendly, blocks when bullying starts", first == "opened" and "/" not in after and
+              after.split("?")[0] in ("help.html", "blocked.html") and "cant-check" not in after, f"{first} -> {after}")
+        first, after = chat_visit()
+        check("chat repeat -> break-glass", "breakglass_care" in after, f"{first} -> {after}")
         today = time.strftime("%Y-%m-%d")
         st = {}
         for _ in range(16):  # the first daily report goes out a minute after start

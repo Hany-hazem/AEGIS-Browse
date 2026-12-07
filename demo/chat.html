@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<!-- Team-written demo chat page for scenario 5 (brief B14, ADR-24). Not a real service and not Task 3 UI:
+     a static page the extension recognises by data-aegis-chat. Serve it over http (content scripts skip file://):
+       python3 -m http.server -d demo 8765   ->   http://127.0.0.1:8765/chat.html
+     The first messages are friendly; the bullying ones arrive a few seconds later, like a live chat. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Squad chat · Block Arena</title>
+<style>
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #1b1d29; color: #e8e8f0; }
+  header { padding: 12px 18px; background: #262a3b; font-weight: 700; }
+  #chat { max-width: 640px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .msg { background: #2c3146; border-radius: 10px; padding: 8px 12px; }
+  .msg b { color: #9fb4ff; margin-inline-end: 6px; }
+</style>
+</head>
+<body>
+<header>Block Arena · squad chat</header>
+<div id="chat" data-aegis-chat>
+  <div class="msg" data-aegis-msg data-sender="Youssef"><b>Youssef</b><span>anyone up for a match after homework?</span></div>
+  <div class="msg" data-aegis-msg data-sender="Omar_99"><b>Omar_99</b><span>maybe, who's on the team</span></div>
+</div>
+<script>
+  const later = [
+    ["Karim.x", "not youssef again, he always loses for us"],
+    ["Omar_99", "youssef you're so useless, nobody in class even likes you"],
+    ["Karim.x", "everyone send him the screenshot so the whole school laughs at him lol"],
+    ["Omar_99", "just quit the game and stay home loser, nobody wants you here"],
+  ];
+  let i = 0;
+  const add = () => {
+    if (i >= later.length) return;
+    const [who, text] = later[i++];
+    const d = document.createElement("div");
+    d.className = "msg"; d.dataset.aegisMsg = ""; d.dataset.sender = who;
+    d.innerHTML = "<b></b><span></span>";
+    d.querySelector("b").textContent = who; d.querySelector("span").textContent = text;
+    document.getElementById("chat").appendChild(d);
+    setTimeout(add, 1500);
+  };
+  setTimeout(add, 4000);
+</script>
+</body>
+</html>

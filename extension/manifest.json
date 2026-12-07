@@ -4,21 +4,51 @@
   "version": "0.1.0",
   "description": "AEGIS safety layer: checks unknown pages before they open.",
   "browser_specific_settings": {
-    "gecko": { "id": "aegis@aegis-browse.example", "strict_min_version": "115.0" }
+    "gecko": {
+      "id": "aegis@aegis-browse.example",
+      "strict_min_version": "115.0"
+    }
   },
   "permissions": [
-    "webRequest", "webRequestBlocking", "webNavigation", "tabs", "storage", "unlimitedStorage",
-    "alarms", "idle", "<all_urls>"
+    "webRequest",
+    "webRequestBlocking",
+    "webNavigation",
+    "tabs",
+    "storage",
+    "unlimitedStorage",
+    "alarms",
+    "idle",
+    "<all_urls>"
   ],
   "background": {
-    "scripts": ["shared/lib.js", "background/config.js", "background/vault.js", "background/background.js"],
+    "scripts": [
+      "shared/lib.js",
+      "background/config.js",
+      "vendor/tf.min.js",
+      "vendor/mobilenet_v2/model.min.js",
+      "vendor/mobilenet_v2/group1-shard1of1.min.js",
+      "vendor/nsfwjs.min.js",
+      "background/images.js",
+      "background/vault.js",
+      "background/background.js"
+    ],
     "persistent": true
   },
-  "content_scripts": [{
-    "matches": ["http://*/*", "https://*/*"],
-    "js": ["shared/lib.js", "content/cover.js"],
-    "run_at": "document_start",
-    "all_frames": false
-  }],
-  "web_accessible_resources": ["ui/*"]
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "shared/lib.js",
+        "content/cover.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    "ui/*"
+  ]
 }

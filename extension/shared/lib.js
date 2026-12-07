@@ -84,7 +84,26 @@
     };
   }
 
-  const api = { cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
+  // Web chat (ADR-24): [{sender, text}] -> "User A: ..." lines. Sender names are replaced everywhere, also when a
+  // message mentions them; the server re-masks @handles, emails and phones. Returns only the masked text.
+  function maskChat(messages, maxMessages) {
+    const alias = new Map();
+    for (const m of messages) {
+      const s = String(m.sender || "").trim();
+      if (s && !alias.has(s)) alias.set(s, "User " + String.fromCharCode(65 + (alias.size % 26)));
+    }
+    const names = [...alias.keys()].sort((a, b) => b.length - a.length);  // longest first: "Omar_99" before "Omar"
+    const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const re = names.length ? new RegExp(names.map(esc).join("|"), "gi") : null;
+    const byLower = new Map(names.map((n) => [n.toLowerCase(), alias.get(n)]));
+    return messages.slice(-(maxMessages || 30)).map((m) => {
+      const who = alias.get(String(m.sender || "").trim()) || "User ?";
+      const text = re ? String(m.text || "").replace(re, (x) => byLower.get(x.toLowerCase()) || x) : String(m.text || "");
+      return `${who}: ${text.replace(/\s+/g, " ").trim()}`;
+    }).join("\n");
+  }
+
+  const api = { maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AegisLib = api;
 })(typeof self !== "undefined" ? self : this);

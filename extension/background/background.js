@@ -171,7 +171,7 @@ async function releaseIfFired(res) {
   S.released.add(esc.alert_id);
 }
 
-async function classify(tabId, href, page, { card = false } = {}) {
+async function classify(tabId, href, page, { card = false, images = null } = {}) {
   const { domain, path } = L.cleanUrl(href);
   const key = domain + path;
   const minimal = S.config && S.config.agent_data_level === "minimal";
@@ -179,6 +179,7 @@ async function classify(tabId, href, page, { card = false } = {}) {
     schema_version: "2.1",
     request_id: crypto.randomUUID(),
     page: { ...page, domain, path: minimal ? "/" : path },
+    ...(images ? { image_signals: images } : {}),
     context: {
       repeat_visit_count: await AegisVault.visitsBefore(key),
       sensitive_input: { card_like_field_filled: !!card },
@@ -199,7 +200,8 @@ async function classify(tabId, href, page, { card = false } = {}) {
   await logEvent({ label: res.label, category, verdict: res.verdict, count_only: !!res.count_only,
                    injection: !!res.injection_detected, source: "server" });
   if (res.cache && res.cache.ttl_s > 0) S.cache.set(key, { res, exp: Date.now() + res.cache.ttl_s * 1000 });
-  if (res.save_to_vault && res.vault_key) await AegisVault.save(key, res.vault_key, page.main_text);
+  // chat text is never stored (ADR-24): the vault keeps only the address for a chat page
+  if (res.save_to_vault && res.vault_key) await AegisVault.save(key, res.vault_key, page.kind === "chat" ? "" : page.main_text);
   try { await releaseIfFired(res); } catch (_) { /* the alert itself already reached the parent */ }
   if (res.verdict === "allow" && !wantsHelp(res)) return { action: "open" };
   if (res.verdict === "allow") S.continueTo.set(tabId, { href, key });
@@ -312,10 +314,12 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   const tabId = sender.tab && sender.tab.id;
   switch (msg && msg.type) {
     case "page.start": return pageStart(tabId, msg.href).catch(() => ({ cover: true }));
-    case "page.check": return classify(tabId, msg.href, msg.page).catch(async () => {
+    case "images.scan": return AegisImages.scan(Array.isArray(msg.srcs) ? msg.srcs : [], 2000);
+    case "page.check": return classify(tabId, msg.href, msg.page, { images: msg.images || null }).catch(async () => {
       await go(tabId, ui("cant-check"));
       return { action: "redirect" };
     });
+    case "chat.update": return classify(tabId, msg.href, msg.page).catch(() => ({ action: "redirect" }));
     case "card.filled": {
       const t = S.tabs.get(tabId);
       if (t && t.card) return Promise.resolve({ ok: true });
@@ -344,6 +348,7 @@ browser.runtime.onInstalled.addListener(async () => {
   S.config = config || null;
   fetchConfig();
   refreshFeeds();
+  AegisImages.warm();  // load the image model once at start, not on the first page
   browser.alarms.create("minute", { periodInMinutes: 1 });
   browser.alarms.create("report", { delayInMinutes: 1, periodInMinutes: C.REPORT_EVERY_MIN });
   browser.alarms.create("feeds", { periodInMinutes: C.FEED_REFRESH_MIN });
