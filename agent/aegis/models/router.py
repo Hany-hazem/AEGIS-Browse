@@ -42,7 +42,7 @@ SYSTEM2_SCHEMA: dict[str, Any] = {
 
 
 class Breaker:
-    """Brief B7: 3 backend failures within 60 s open it for 30 s; while open the backend is skipped (ADR-30).
+    """Brief B7: 3 backend failures within 60 s open it for 30 s; while open the backend is skipped (ADR-33).
     Failures are not cleared when it opens, so one more failure right after the 30 s reopens it."""
     FAILS, WINDOW_S, OPEN_S = 3, 60.0, 30.0
 

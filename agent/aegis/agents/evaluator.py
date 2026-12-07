@@ -147,7 +147,7 @@ async def run_system2(pr: Prepared, judges: list[Judge], nsfw: int, t0: float, a
             out, src = await router.system2(system2_messages(pr, idx + 1, nsfw), deadline_s=left,
                                             allow_fallback=allow_fallback)
             rounds = 2
-        except WorkerUnavailable as e:  # keep the valid first answer (ADR-30)
+        except WorkerUnavailable as e:  # keep the valid first answer (ADR-33)
             log.warning("system2 read_more failed (%s); using the first answer", e)
     return router.validate_system2(out), src, rounds
 

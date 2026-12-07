@@ -1,4 +1,4 @@
-"""Router circuit breakers and the System 2 retry (ADR-30, brief B7 / B10 rule 1)."""
+"""Router circuit breakers and the System 2 retry (ADR-33, brief B7 / B10 rule 1)."""
 import asyncio
 
 import pytest

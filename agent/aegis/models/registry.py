@@ -25,7 +25,7 @@ class WorkerUnavailable(Exception):
 
 
 class NotAFault(WorkerUnavailable):
-    """Not counted by the router breakers (ADR-30): refused before sending (offline, model down, no time left)
+    """Not counted by the router breakers (ADR-33): refused before sending (offline, model down, no time left)
     or the socket dropped (the worker is gone and its status already says so)."""
 
 
