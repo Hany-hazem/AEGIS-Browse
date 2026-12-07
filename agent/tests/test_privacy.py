@@ -67,3 +67,14 @@ def test_schema_major_mismatch(client):
     req["schema_version"] = "3.0"
     r = client.post("/v1/classify", json=req, headers=DEV_KEY)
     assert r.status_code == 422 and r.json()["supported"] == ["2"]
+
+
+def test_parent_reads_settings_of_own_device_only(client):
+    from aegis.settings import get_settings
+    dev = get_settings().dev_device_id
+    body = client.get(f"/v1/settings/{dev}", headers=parent_headers()).json()
+    assert body["language"] == "en" and "manual_unlock" in body
+    assert client.put(f"/v1/settings/{dev}", headers=parent_headers(), json={**body, "language": "ar-EG"}).status_code == 200
+    assert client.get(f"/v1/settings/{dev}", headers=parent_headers()).json() == {**body, "language": "ar-EG"}
+    other = parent_headers("00000000-0000-4000-8000-00000000beef")
+    assert client.get(f"/v1/settings/{dev}", headers=other).status_code == 404

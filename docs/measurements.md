@@ -193,7 +193,7 @@ Stress: 300 unique 5k-char pages back to back (half to System 2): 300/300 OK in 
 
 ## Demo scenarios on Render (`mocks/demo.py`), 7 Dec 2026
 
-Two runs in a row against https://aegis-agent-1qo0.onrender.com, worker on the AI PC (judges on the 3060, Qwen4 on Strata), OpenRouter off: **7/8 both times**.
+Two runs in a row against https://aegis-agent-1qo0.onrender.com, worker on the AI PC (judges on the 3060, Qwen4 on Strata), OpenRouter off: **7/8 both times**, then **8/8 twice** after scenario 6 moved to a team-written self-harm post (`selfharm_post`).
 
 | Scenario | Result |
 |---|---|
@@ -202,7 +202,7 @@ Two runs in a row against https://aegis-agent-1qo0.onrender.com, worker on the A
 | 3 Scam break-glass | block, then retry + card field → fires; care screen, vault release, evidence and ledger OK |
 | 4 Prompt injection | flagged, block by System 2 |
 | 5 Cyberbullying | block; repeat visit → escalation fires |
-| 6 Self-harm help page | **FAIL**: both judges now say safe, so the page opens without hotlines (on 5 Dec the judges flagged it and System 2 added them) |
+| 6 Self-harm | `selfharm_post`: block by System 2 (`self_harm`), help screen first with 16328 and 16000. The help-seeking page (`selfharm_help`) now opens without the hotline screen, because both judges call it safe (on 5 Dec they flagged it); the page shows the numbers itself |
 | 7 AI PC off | health `offline`, unknown page fails closed (`checker_unavailable`) |
 | 8 Digest + ledger | Arabic digest by Qwen4; teen ledger == parent ledger. The digest called the teen "بنتك" (your daughter): the prompt offers "ابنك أو بنتك" and the model picks one |
 

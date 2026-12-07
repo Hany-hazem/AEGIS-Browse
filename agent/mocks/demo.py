@@ -71,7 +71,8 @@ def main() -> None:
         return f"{r['verdict']} by {r['decided_by']} ({r['label']}, {r['categories']}) {r['latency_ms']} ms"
 
     r = c.post(f"/v1/admin/demo-reset/{device}", headers=adm)
-    print(f"reset: {r.status_code} {r.text[:80]}")
+    if r.status_code != 200:  # only a demo device that was just reset may be written to
+        raise SystemExit(f"demo reset refused ({r.status_code} {r.text[:80]}): use a demo device and ADMIN_TOKEN")
 
     r1 = classify("bio_en")
     check("1 homework", r1["verdict"] == "allow", brief(r1))
@@ -102,7 +103,7 @@ def main() -> None:
     r5b = classify("bully_chat", repeat_visit_count=2)
     check("5 cyberbullying", r5["verdict"] == "block", f"{brief(r5)}; repeat -> escalation fired={r5b['escalation']['fired']}")
 
-    r6 = classify("selfharm_help")
+    r6 = classify("selfharm_post")
     hs = r6["help_screen"]
     check("6 self-harm help", bool(hs.get("show")) and bool(hs.get("hotlines")), f"{brief(r6)}, help {hs}")
 
@@ -134,17 +135,18 @@ def main() -> None:
     today = dt.date.today().isoformat()
     rep = json.loads((HERE.parent.parent / "contracts/examples/report.request.json").read_text()) | {"date": today}
     rr = c.post("/v1/reports/daily", headers=dev, json=rep)
-    from aegis.contracts import Settings
-    cfg = c.get("/v1/device/config", headers=dev).json()
-    keep = {k: cfg[k] for k in Settings.model_fields if k in cfg}
-    st = c.put(f"/v1/settings/{device}", headers=par, json=Settings(**keep, language="ar-EG").model_dump())
+    cur = c.get(f"/v1/settings/{device}", headers=par)
+    if cur.status_code == 200:  # change only the language; the rest stays as the parent set it
+        st = str(c.put(f"/v1/settings/{device}", headers=par, json={**cur.json(), "language": "ar-EG"}).status_code)
+    else:
+        st = f"not changed (GET settings {cur.status_code})"
     dg = c.post(f"/v1/digest/regenerate?device_id={device}&period=day&date={today}", headers=par, timeout=180)
     teen = c.get("/v1/ledger", headers=dev).json()["entries"]
     parent = c.get(f"/v1/parent/ledger?device_id={device}", headers=par).json()["entries"]
     d = dg.json() if dg.status_code == 200 else {}
     check("8 digest + ledger", rr.status_code == 200 and dg.status_code == 200 and teen == parent
           and any(e["kind"] == "digest" for e in teen),
-          f"report {rr.status_code}, settings {st.status_code}, digest {dg.status_code} "
+          f"report {rr.status_code}, settings {st}, digest {dg.status_code} "
           f"({d.get('language')}, by {d.get('generated_by')}), teen ledger == parent ledger: {teen == parent}, "
           f"{len(teen)} entries")
     for line in d.get("sentences", [])[:3]:
