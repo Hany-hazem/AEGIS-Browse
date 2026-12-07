@@ -1,0 +1,123 @@
+"""Create browser/branding/aegis in a Firefox source tree from Mozilla's "unofficial" branding.
+
+    python3 browser/make_branding.py <firefox-src>
+
+Names come from the branding files below; every PNG/ICO/BMP/SVG is redrawn at its original size with a
+placeholder AEGIS shield, so the build finds every file it expects. Task 3 can drop real artwork into
+browser/branding-art/ (same file names) and it is copied over the placeholders.
+"""
+import re
+import shutil
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFont
+
+NAME = "AEGIS"
+VENDOR = "AEGIS-Browse"
+BG, FG = (15, 23, 32, 255), (56, 189, 248, 255)  # dark navy, sky blue
+
+SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="{w}" height="{h}">
+<path d="M32 4 L56 13 V30 C56 45 46 55 32 60 C18 55 8 45 8 30 V13 Z" fill="#0f1720" stroke="#38bdf8" stroke-width="4"/>
+<text x="32" y="41" font-family="sans-serif" font-size="24" font-weight="700" text-anchor="middle" fill="#38bdf8">A</text>
+</svg>
+"""
+WORDMARK = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172 42" width="172" height="42">
+<text x="0" y="34" font-family="sans-serif" font-size="36" font-weight="700" fill="context-fill #20123a">AEGIS</text>
+</svg>
+"""
+
+
+def shield(size: tuple[int, int]) -> Image.Image:
+    w, h = size
+    img = Image.new("RGBA", size, (0, 0, 0, 0))
+    s = min(w, h)
+    ox, oy = (w - s) / 2, (h - s) / 2
+    pts = [(32, 4), (56, 13), (56, 30), (50, 46), (32, 60), (14, 46), (8, 30), (8, 13)]
+    d = ImageDraw.Draw(img)
+    d.polygon([(ox + x * s / 64, oy + y * s / 64) for x, y in pts], fill=BG, outline=FG, width=max(1, s // 16))
+    if s >= 20:
+        try:
+            font = ImageFont.truetype("DejaVuSans-Bold.ttf", int(s * 0.4))
+        except OSError:
+            font = ImageFont.load_default()
+        d.text((w / 2, oy + s * 0.52), "A", fill=FG, font=font, anchor="mm")
+    return img
+
+
+def banner(size: tuple[int, int]) -> Image.Image:
+    """Wide images (installer header/side bitmaps): navy background, shield on the left."""
+    w, h = size
+    img = Image.new("RGBA", size, BG)
+    s = min(h, w)
+    img.alpha_composite(shield((s, s)), (0, 0) if w > h else (0, (h - s) // 4))
+    return img
+
+
+def redraw(path: Path) -> None:
+    ext = path.suffix.lower()
+    if ext == ".svg":
+        text = path.read_text(errors="ignore")
+        m = re.search(r'viewBox="[\d.\s-]+"', text)
+        if "wordmark" in path.name:
+            path.write_text(WORDMARK)
+        else:
+            w = re.search(r'width="([\d.]+)', text)
+            h = re.search(r'height="([\d.]+)', text)
+            path.write_text(SVG.format(w=w.group(1) if w else 64, h=h.group(1) if h else 64))
+        return
+    with Image.open(path) as old:
+        if ext == ".ico":
+            sizes = sorted(old.info.get("sizes") or {old.size}, reverse=True)
+            sizes = [s for s in sizes if s[0] <= 256] or [(256, 256)]
+            shield(sizes[0]).save(path, format="ICO", sizes=sizes)
+            return
+        size, mode = old.size, old.mode
+    img = banner(size) if max(size) > 1.6 * min(size) else shield(size)
+    if ext == ".bmp":
+        img.convert("RGB").save(path, format="BMP")
+    else:
+        img.save(path)
+
+
+def main(src: Path) -> None:
+    base = src / "browser" / "branding"
+    out = base / "aegis"
+    if out.exists():
+        shutil.rmtree(out)
+    shutil.copytree(base / "unofficial", out)
+
+    for f in out.rglob("*"):
+        if f.is_file() and f.suffix.lower() in {".png", ".ico", ".bmp", ".svg"}:
+            redraw(f)
+
+    # names: configure.sh (MOZ_APP_DISPLAYNAME), brand.properties/brand.ftl (user-facing strings), branding prefs
+    for f in out.rglob("*"):
+        if f.is_file() and f.suffix in {".sh", ".properties", ".ftl", ".js", ".nsi", ".nsh", ".dtd", ".mozbuild", ".build"}:
+            t = f.read_text(errors="ignore")
+            n = (t.replace("Firefox Nightly", NAME).replace("Nightly", NAME)
+                  .replace("Mozilla Developer Preview", NAME).replace("Mozilla Firefox", NAME))
+            n = re.sub(r"(MOZ_APP_DISPLAYNAME=).*", rf"\1{NAME}", n)
+            n = re.sub(r"(MOZ_MACBUNDLE_ID=).*", r"\1aegisbrowser", n)
+            n = re.sub(r"(-brand-product-name = ).*", rf"\1{NAME}", n)
+            n = re.sub(r"(-vendor-short-name = ).*", rf"\1{VENDOR}", n)
+            n = re.sub(r'(!define CompanyName\s+)".*"', rf'\1"{VENDOR}"', n)
+            n = re.sub(r'(!define URLInfoAbout\s+)".*"', r'\1"https://github.com/Hany-hazem/AEGIS-Browse"', n)
+            if n != t:
+                f.write_text(n)
+
+    art = Path(__file__).parent / "branding-art"
+    if art.is_dir():
+        shutil.copytree(art, out, dirs_exist_ok=True)
+
+    # the built-in extension ships in distribution/extensions (see apply.sh); signing is not required on
+    # a non-release update channel, and this pref makes that explicit
+    prefs = out / "pref" / "firefox-branding.js"
+    prefs.parent.mkdir(exist_ok=True)
+    with prefs.open("a") as p:
+        p.write('\n// AEGIS\npref("xpinstall.signatures.required", false);\npref("browser.startup.homepage_override.mstone", "ignore");\n')
+    print(f"branding written to {out}")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

@@ -1,0 +1,19 @@
+{
+  "policies": {
+    "Extensions": {
+      "Locked": ["aegis@aegis-browse.example"]
+    },
+    "BlockAboutConfig": true,
+    "DisablePrivateBrowsing": true,
+    "DisableDeveloperTools": true,
+    "DisableTelemetry": true,
+    "DisableFirefoxStudies": true,
+    "DisableAppUpdate": true,
+    "DNSOverHTTPS": {
+      "Enabled": false,
+      "Locked": true
+    },
+    "OverrideFirstRunPage": "",
+    "OverridePostUpdatePage": ""
+  }
+}

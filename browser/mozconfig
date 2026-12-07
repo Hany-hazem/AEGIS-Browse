@@ -1,0 +1,18 @@
+# AEGIS browser: Windows x64 build, cross-compiled on Linux (clang-cl + lld-link).
+# --enable-bootstrap fetches clang, the Visual Studio/Windows SDK sysroot and the other toolchains into ~/.mozbuild.
+ac_add_options --target=x86_64-pc-windows-msvc
+ac_add_options --enable-bootstrap
+ac_add_options --enable-release
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+ac_add_options --disable-maintenance-service
+ac_add_options --disable-default-browser-agent
+ac_add_options --with-branding=browser/branding/aegis
+ac_add_options --with-app-name=aegis
+ac_add_options --with-app-basename=AEGIS
+
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-aegis-win64
+# leave a few threads and RAM headroom for the AI PC worker
+mk_add_options MOZ_PARALLEL_BUILD=20
