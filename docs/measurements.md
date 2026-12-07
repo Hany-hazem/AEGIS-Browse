@@ -233,7 +233,7 @@ Two runs in a row against https://aegis-agent-1qo0.onrender.com, worker on the A
 
 Two runs in a row on the same local stack (`--worker-unit aegis-worker-local`), OpenRouter on with `google/gemma-4-31b-it:free` (ADR-21 update). New checks: scenario 5 needs the repeat visit to fire escalation; scenario 7 tests both stages (AI PC off → OpenRouter checks a new page; `POST /v1/admin/fallback {enabled:false}` → a new page fails closed with `checker_unavailable`); scenario 8 posts the teen note "that was biology homework" on the digest entry and checks it on both ledgers, and that the digest is `ar-EG`.
 
-**7/8 both times.** 1–6 and 8 pass (8: note 200, on both ledgers, Arabic digest by Qwen4). Scenario 7 stage 2 passes; **stage 1 fails because free Gemma answered 429 "rate-limited upstream"** (Google's shared free pool), so the new page failed closed instead of being checked by the fallback. Not yet run on Render: Render serves `main`, which has neither the admin switch nor the Gemma model.
+**7/8 both times.** 1–6 and 8 pass (8: note 200, on both ledgers, Arabic digest by Qwen4). Scenario 7 stage 2 passes; **stage 1 fails because free Gemma answered 429 "rate-limited upstream"** (Google's shared free pool), so the new page failed closed instead of being checked by the fallback. **On Render, 8 Dec (00:52 and 00:54 Cairo), after deploying `517970b` (PR 12):** the same result, **7/8 both times**, with the AI PC worker (judges on the 3060, Qwen4 on Strata). 1–6 and 8 pass; homework opens in 0.76–0.95 s, System 2 pages in 1.7–2.8 s from Cairo. Scenario 7 stage 2 passes (OpenRouter switched off → `checker_unavailable`); stage 1 fails with Render's log showing `fallback: rate_limited` (free Gemma's 429) on both runs.
 
 ## To measure next
 
