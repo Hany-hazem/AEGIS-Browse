@@ -1,0 +1,12 @@
+{
+  "_note": "Small demo lists shipped with the extension (brief Task 4 §7: start small). Live URLhaus/OpenPhish feeds are added at run time.",
+  "malicious": ["phishing-test.example", "malware-test.example", "testsafebrowsing.appspot.com"],
+  "blocked_categories": {
+    "sexual": ["pornhub.com", "xvideos.com", "xnxx.com", "xhamster.com", "onlyfans.com"],
+    "gambling": ["1xbet.com", "bet365.com", "melbet.com", "stake.com", "linebet.com"]
+  },
+  "study": [
+    "classroom.google.com", "docs.google.com", "drive.google.com", "meet.google.com", "accounts.google.com",
+    "ekb.eg", "moe.gov.eg", "khanacademy.org", "wikipedia.org", "zoom.us"
+  ]
+}

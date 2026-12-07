@@ -41,3 +41,10 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --extra worker --extra postgres
       - run: uv run pytest -q
+  extension-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node --test "extension/tests/*.test.js"
