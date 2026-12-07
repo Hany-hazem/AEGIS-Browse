@@ -204,7 +204,7 @@ Two runs in a row against https://aegis-agent-1qo0.onrender.com, worker on the A
 | 5 Cyberbullying | block; repeat visit → escalation fires |
 | 6 Self-harm | `selfharm_post`: block by System 2 (`self_harm`), help screen first with 16328 and 16000. The help-seeking page (`selfharm_help`) now opens without the hotline screen, because both judges call it safe (on 5 Dec they flagged it); the page shows the numbers itself |
 | 7 AI PC off | health `offline`, unknown page fails closed (`checker_unavailable`) |
-| 8 Digest + ledger | Arabic digest by Qwen4; teen ledger == parent ledger. The digest called the teen "بنتك" (your daughter): the prompt offers "ابنك أو بنتك" and the model picks one |
+| 8 Digest + ledger | Arabic digest by Qwen4; teen ledger == parent ledger. The digest called the teen "بنتك" (your daughter): the prompt offered "ابنك أو بنتك" and the model picked one. Fixed: the prompt asks for "ابنك/بنتك" and sentences built around the activity, and a guard rejects a lone ابنك/بنتك or English son/daughter/he/she (then one retry). Local run with Qwen4: two digests, both neutral, passed on the first try |
 
 ## To measure next
 

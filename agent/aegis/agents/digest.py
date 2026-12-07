@@ -151,6 +151,21 @@ def number_problem(sentences: list[str]) -> str | None:
     return None
 
 
+_GENDER_EN = {"daughter", "son", "boy", "girl", "he", "she", "him", "his", "her", "hers", "himself", "herself"}
+_GENDER_AR = {"ابنك", "بنتك", "ولدك", "ابنكم", "بنتكم"}
+_BOTH_AR = re.compile(r"ابنك\s*(?:/|أو|او)\s*بنتك")  # the neutral form the prompt asks for
+
+
+def gender_problem(sentences: list[str]) -> str | None:
+    """The teen's gender is unknown: a sentence that names a son or a daughter is rejected (a gendered Arabic verb
+    can't be caught here; the prompt handles that)."""
+    for s in sentences:
+        for t in _TOKEN.findall(_BOTH_AR.sub(" ", s.lower())):
+            if t in _GENDER_EN or t in _GENDER_AR or _AR_PREFIX.sub("", t) in _GENDER_AR:
+                return f"gendered word '{t}'"
+    return None
+
+
 def tips_for(band: str) -> dict[str, dict[str, Any]]:
     return {t["tip_id"]: t for t in policy.load("tips.yaml")["tips"] if band in t["bands"]}
 
@@ -187,7 +202,7 @@ def check(out: dict[str, Any], sigs: list[dict[str, Any]], tips: dict[str, Any])
         return "bad status"
     if any(_URLISH.search(x) for x in sents):
         return "web address in a sentence"
-    return number_problem(sents)
+    return number_problem(sents) or gender_problem(sents)
 
 
 # ---------------------------------------------------------------- model + template
@@ -228,8 +243,8 @@ def messages(sigs: list[dict[str, Any]], tips: dict[str, Any], band: str, lang: 
             "tips": [{"tip_id": t, "area": v["area"], "text": v[lang]} for t, v in tips.items()]}
     user = json.dumps(data, ensure_ascii=False)
     if retry_note:
-        user += f"\n\nYour previous answer was rejected: {retry_note}. Write the sentences again with no digits " \
-                "and no number words at all."
+        user += f"\n\nYour previous answer was rejected: {retry_note}. Write the sentences again with no digits, " \
+                "no number words, and no word that shows the teen's gender."
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
