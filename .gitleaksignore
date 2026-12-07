@@ -1,0 +1,5 @@
+# Not secrets: SHA-256 verdict-cache / vault keys (hashes of page content) in contract examples and a cache-key test.
+0386d7e79b56503a65c97be2ec6de43a1e241957:contracts/examples/classify.block.json:generic-api-key:46
+0386d7e79b56503a65c97be2ec6de43a1e241957:contracts/examples/vault.release.request.json:generic-api-key:4
+0386d7e79b56503a65c97be2ec6de43a1e241957:contracts/examples/classify.fail_closed.json:generic-api-key:28
+2978c4a0126a1a1fac7c6e1b636cd58c76cade08:agent/tests/test_api.py:generic-api-key:101
