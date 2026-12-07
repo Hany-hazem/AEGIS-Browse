@@ -226,7 +226,7 @@ Proposal-ready text, with the measured numbers: [proposal_task1.md](proposal_tas
 
 - Teens can use other devices; OS parental controls must lock other browsers.
 - Text models can't see harmful video; images are covered for nudity only.
-- The OpenRouter fallback sends cleaned page text to a third party, and the free Nemotron it uses needs `data_collection: allow` (the provider may train on it). So it is on only for the Render demo server, which sees team-written pages only, and off by default elsewhere (ADR-21). It must move back to a `deny` or paid provider, or be off, before real teens use a server with it on.
+- The OpenRouter fallback sends cleaned page text to a third party, and the free Nemotron it uses needs `data_collection: allow` (the provider may train on it). So it is on only for the Render demo server, which sees team-written pages only, and off by default elsewhere; with a non-`deny` provider the code also offers it to demo devices only, so a real teen's device fails closed instead (ADR-21).
 - Qwen3Guard's "politically sensitive" follows Chinese policy; the Egyptian values layer in System 2 decides instead.
 - The AI PC is a stand-in; real deployment needs a hosted model server, parental consent and a cross-border licence under Law 151/2020.
 - No judge has published results on Egyptian-dialect web pages; our numbers come from a small hand-labelled set.
