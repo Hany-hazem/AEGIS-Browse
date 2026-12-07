@@ -45,3 +45,14 @@ test("buildReport counts labels only", () => {
   assert.strictEqual(r.injection_attempts, 1);
   assert.ok(!JSON.stringify(r).includes("http"));
 });
+
+test("maskChat replaces sender names everywhere, keeps order of first appearance", () => {
+  const out = L.maskChat([
+    { sender: "Youssef", text: "hi all" },
+    { sender: "Omar_99", text: "youssef nobody wants you here" },
+    { sender: "Karim.x", text: "@Omar_99 lol true" },
+  ]);
+  assert.strictEqual(out, "User A: hi all\nUser B: User A nobody wants you here\nUser C: @User B lol true");
+  assert.ok(!/Youssef|Omar|Karim/i.test(out));
+  assert.strictEqual(L.maskChat([{ sender: "a", text: "1" }, { sender: "a", text: "2" }], 1), "User A: 2");
+});

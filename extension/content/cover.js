@@ -39,8 +39,25 @@
 
   function clean(s) { return String(s || "").replace(/\s+/g, " ").trim(); }
 
+  function chatRoot() { return document.querySelector("[data-aegis-chat]"); }
+
+  // Chat page (ADR-24): only the last messages, sender names replaced by User A/B; never page chrome or names.
+  function extractChat(root) {
+    const msgs = [...root.querySelectorAll("[data-aegis-msg]")].map((m) => {
+      const name = m.getAttribute("data-sender") || "";
+      const body = m.cloneNode(true);
+      body.querySelectorAll("b, .sender, [data-sender-name]").forEach((x) => x.remove());
+      return { sender: name, text: clean(body.innerText || body.textContent) };
+    });
+    const text = L.maskChat(msgs, 30);
+    return { title: "", meta_description: "", headings: [], img_alt: [], main_text: L.cutWords(text, 12000),
+             lang: (document.documentElement.lang || "").slice(0, 12), kind: "chat", text_total_chars: text.length };
+  }
+
   function extract() {
     const d = document;
+    const chat = chatRoot();
+    if (chat) return extractChat(chat);
     const root = d.querySelector("article, main, [role=main]") || d.body;
     const full = clean(root ? root.innerText : "");
     const meta = d.querySelector('meta[name="description"], meta[property="og:description"]');
@@ -66,13 +83,47 @@
     });
   }
 
+  // Up to 12 of the largest images, scored in the background; flagged ones are blurred with a note.
+  function pickImages() {
+    return [...document.images]
+      .map((img) => {
+        const r = img.getBoundingClientRect();
+        const w = img.naturalWidth || r.width || +img.getAttribute("width") || 0;
+        const h = img.naturalHeight || r.height || +img.getAttribute("height") || 0;
+        return { img, src: img.currentSrc || img.src, area: w * h, w, h };
+      })
+      .filter((x) => /^(https?:|data:image\/)/.test(x.src) && (x.area === 0 || (x.w >= 80 && x.h >= 80)))
+      .sort((a, b) => b.area - a.area)
+      .slice(0, 12);
+  }
+
+  function hide(img) {
+    img.style.setProperty("filter", "blur(28px)", "important");
+    img.title = "Hidden by AEGIS";
+    const note = document.createElement("div");
+    note.textContent = "This image was hidden by AEGIS · الصورة دي اتخبّت";
+    note.setAttribute("style", "font:13px system-ui,sans-serif !important;color:#555 !important;margin:4px 0 !important");
+    img.insertAdjacentElement("afterend", note);
+  }
+
+  async function scanImages() {
+    const picked = pickImages();
+    if (!picked.length) return null;
+    const res = await browser.runtime.sendMessage({ type: "images.scan", srcs: picked.map((x) => x.src) });
+    (res && res.results || []).forEach((r, i) => { if (r && r.flagged) hide(picked[i].img); });
+    document.documentElement.dataset.aegisImagesChecked = String((res && res.signals && res.signals.images_checked) || 0);
+    if (res && res.error) document.documentElement.dataset.aegisImagesError = res.error.slice(0, 200);
+    return res ? res.signals : null;
+  }
+
   async function check() {
     await whenReady();
     // give client-rendered pages a moment to put their text in the DOM
     if (clean(document.body && document.body.innerText).length < 200) await new Promise((r) => setTimeout(r, 800));
     if (covered) pauseMedia();
-    const res = await browser.runtime.sendMessage({ type: "page.check", href: location.href, page: extract() });
-    if (res && res.action === "open") hideCover();
+    const images = chatRoot() ? null : await scanImages().catch(() => null);
+    const res = await browser.runtime.sendMessage({ type: "page.check", href: location.href, page: extract(), images });
+    if (res && res.action === "open") { hideCover(); watchChat(); }
     // "redirect": the background navigates the tab to the right AEGIS page
   }
 
@@ -91,6 +142,28 @@
     } catch (_) {
       showCover(["We can't check this page right now.", "مش قادرين نتأكد من الصفحة دي دلوقتي."]);
     }
+  }
+
+  // New chat messages: re-check the latest ones once the chat has been quiet for 2.5 s (a burst is checked as a
+  // whole), but at least every 10 s while messages keep coming, and never more than every 6 s (20 checks/min).
+  let chatObserver = null, chatTimer = null, chatFirst = 0, chatLast = 0;
+  function watchChat() {
+    const root = chatRoot();
+    if (!root || chatObserver) return;
+    const send = async () => {
+      chatTimer = null; chatFirst = 0; chatLast = Date.now();
+      try {
+        await browser.runtime.sendMessage({ type: "chat.update", href: location.href, page: extractChat(root) });
+      } catch (_) { /* the background shows the can't-check page itself */ }
+    };
+    chatObserver = new MutationObserver(() => {
+      const now = Date.now();
+      if (!chatFirst) chatFirst = now;
+      if (chatTimer) clearTimeout(chatTimer);
+      const wait = Math.max(Math.min(2500, chatFirst + 10000 - now), chatLast + 6000 - now, 0);
+      chatTimer = setTimeout(send, wait);
+    });
+    chatObserver.observe(root, { childList: true, subtree: true });
   }
 
   // Card-number signal: true/false only.
