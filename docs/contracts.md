@@ -25,7 +25,7 @@ The server takes `device_id` from the device key. A parent can only reach device
 | POST | `/v1/pair/start` | browser, no auth | → `{device_id, device_key, code, expires_at}`. Key works after the parent confirms. 10/min per client IP (ADR-31) |
 | GET | `/v1/pair/status` | device | `pending` / `active` + family display name |
 | POST | `/v1/pair/confirm` | parent | `{code, consent_version}` only: code 8 chars (any case), consent_version 1–20 chars; anything else → 422; 10/min per client IP (ADR-31) |
-| GET | `/v1/device/config` | device | **new**: age band, allowlist, extra blocks, strictness, `policy_key`, `config_etag` |
+| GET | `/v1/device/config` | device | **new**: age band, `language`, allowlist, extra blocks, strictness, `policy_key`, `config_etag` |
 | POST | `/v1/classify` | device | check one unknown page before it opens |
 | POST | `/v1/reports/daily` | device | upsert today's counts; response carries `config_etag` |
 | POST | `/v1/vault/release` | device | upload one vault entry after break-glass |

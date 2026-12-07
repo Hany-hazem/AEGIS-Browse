@@ -182,6 +182,7 @@ class Settings(Req):
 
 class DeviceConfig(Resp):
     age_band: AgeBand
+    language: Lang  # the family's language, for Task 3's UI pages (config.get)
     allowlist_domains: list[str]
     extra_blocked_categories: list[Category]
     values_strictness: str

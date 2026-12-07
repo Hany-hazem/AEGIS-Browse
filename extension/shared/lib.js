@@ -114,7 +114,24 @@
     return u !== String(url || "") && /^https?:/i.test(u) ? u : null;
   }
 
-  const api = { unwrapViewer, maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
+  // URLhaus/OpenPhish lines -> {hosts, urls} (ADR-35). A bare host or an IP blocks the whole host; a URL with a path
+  // blocks only that "host/path", so one payload on a shared host (github.com) does not block every page there.
+  function feedEntries(text) {
+    const hosts = [], urls = [];
+    for (const line of String(text || "").split("\n")) {
+      const t = line.trim();
+      if (!t || t.startsWith("#")) continue;
+      let u;
+      try { u = new URL(t); } catch (_) { continue; }
+      const host = u.hostname.toLowerCase().replace(/^www\./, "");
+      const ip = /^[\d.]+$/.test(host) || host.startsWith("[");
+      if (ip || u.pathname === "/" || u.pathname === "") hosts.push(host);
+      else urls.push(host + u.pathname);
+    }
+    return { hosts, urls };
+  }
+
+  const api = { feedEntries, unwrapViewer, maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AegisLib = api;
 })(typeof self !== "undefined" ? self : this);

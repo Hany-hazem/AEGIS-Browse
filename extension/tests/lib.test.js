@@ -65,3 +65,15 @@ test("unwrapViewer turns view-source: and about:reader into the real page", () =
   assert.strictEqual(L.unwrapViewer("view-source:file:///C:/x.html"), null);  // file:// is blocked by policy instead
   assert.strictEqual(L.unwrapViewer("about:addons"), null);
 });
+
+test("feedEntries: a URL with a path blocks only that path, a bare host or an IP blocks the host", () => {
+  const e = L.feedEntries([
+    "# URLhaus comment", "",
+    "https://github.com/x/y/raw/evil.exe",
+    "http://1.2.3.4/a",
+    "http://www.Bad.example/",
+    "not a url",
+  ].join("\n"));
+  assert.deepStrictEqual(e.urls, ["github.com/x/y/raw/evil.exe"]);
+  assert.deepStrictEqual(e.hosts, ["1.2.3.4", "bad.example"]);
+});

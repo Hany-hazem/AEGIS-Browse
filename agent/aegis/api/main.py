@@ -189,7 +189,7 @@ def _etag(settings: dict) -> str:
 @app.get("/v1/device/config", response_model=DeviceConfig)
 def device_config(dev: auth.DevicePrincipal = Depends(auth.device)) -> DeviceConfig:
     st = Settings(**dev.settings) if dev.settings else Settings()
-    return DeviceConfig(age_band=st.age_band, allowlist_domains=st.allowlist_domains,
+    return DeviceConfig(age_band=st.age_band, language=st.language, allowlist_domains=st.allowlist_domains,
                         extra_blocked_categories=st.extra_blocked_categories, values_strictness=st.values_strictness,
                         agent_data_level=st.agent_data_level, policy_key=policy.policy_key(st.model_dump()),
                         config_etag=_etag(st.model_dump()) + policy.policy_version()[:4])

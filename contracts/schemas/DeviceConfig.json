@@ -9,6 +9,14 @@
       "title": "Age Band",
       "type": "string"
     },
+    "language": {
+      "enum": [
+        "ar-EG",
+        "en"
+      ],
+      "title": "Language",
+      "type": "string"
+    },
     "allowlist_domains": {
       "items": {
         "type": "string"
@@ -66,6 +74,7 @@
   },
   "required": [
     "age_band",
+    "language",
     "allowlist_domains",
     "extra_blocked_categories",
     "values_strictness",
