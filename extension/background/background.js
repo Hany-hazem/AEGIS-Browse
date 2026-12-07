@@ -7,7 +7,7 @@ const store = browser.storage.local;
 
 const S = {
   lists: { malicious: new Set(), blocked: new Map(), study: new Set() },  // blocked: domain -> category
-  feeds: { hosts: new Set(), urls: new Set() },  // urls: "host/raw path" (ADR-31)
+  feeds: { hosts: new Set(), urls: new Set() },  // urls: "host/raw path" (ADR-35)
   config: null,
   cache: new Map(),       // "domain/path" -> {res, exp}   (local verdict cache, server ttl_s)
   tabs: new Map(),        // tabId -> {key, category, verdict, card}
@@ -55,7 +55,7 @@ async function loadLists() {
   S.lists.blocked = new Map();
   for (const [cat, domains] of Object.entries(demo.blocked_categories)) for (const d of domains) S.lists.blocked.set(d, cat);
   const { feeds } = await store.get("feeds");
-  // a cache from before ADR-31 (whole hosts only) is skipped; the refresh at start replaces it
+  // a cache from before ADR-35 (whole hosts only) is skipped; the refresh at start replaces it
   if (feeds && feeds.urls) S.feeds = { hosts: new Set(feeds.hosts), urls: new Set(feeds.urls) };
 }
 

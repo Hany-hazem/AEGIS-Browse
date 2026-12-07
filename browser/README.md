@@ -60,8 +60,8 @@ A child using the browser must not be able to turn the AEGIS extension off or ge
 | Firefox's built-in VPN (IP Protection), turned on by a remote rollout | `IPProtectionAvailable` off, `DisableRemoteImprovements`, `DisableFirefoxAccounts` |
 | Link Preview and the AI features read pages outside the check | `browser.ml.linkPreview.enabled` locked off, `GenerativeAI` off |
 | DNS-over-HTTPS (gets around the lists) | `DNSOverHTTPS` off and locked |
-| Turn tracking protection down to Standard or off in Settings | `EnableTrackingProtection`: Strict, locked (ADR-30). If Strict breaks Google sign-in, Classroom or YouTube embeds, drop `Category` and keep it locked with cryptomining and fingerprinting blocking on |
-| A site turns on the camera, microphone, location or notifications | `Permissions`: `BlockNewRequests` + `Locked` for all four (ADR-30). Camera and mic stay allowed for school video calls: `meet.google.com`, `zoom.us`, `app.zoom.us`, `classroom.google.com`, `teams.microsoft.com` (exact origins, no subdomains) |
+| Turn tracking protection down to Standard or off in Settings | `EnableTrackingProtection`: Strict, locked (ADR-34). If Strict breaks Google sign-in, Classroom or YouTube embeds, drop `Category` and keep it locked with cryptomining and fingerprinting blocking on |
+| A site turns on the camera, microphone, location or notifications | `Permissions`: `BlockNewRequests` + `Locked` for all four (ADR-34). Camera and mic stay allowed for school video calls: `meet.google.com`, `zoom.us`, `app.zoom.us`, `classroom.google.com`, `teams.microsoft.com` (exact origins, no subdomains) |
 
 Blocking every other add-on also blocks language packs and dictionaries. This build is English-only, and English spell-check is built in. To add Arabic, ship its language pack and dictionary in `distribution/extensions/` and give each ID its own `allowed` entry in `ExtensionSettings`.
 

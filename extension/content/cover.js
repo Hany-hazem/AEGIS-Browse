@@ -139,7 +139,7 @@
     } catch (_) {
       res = null;
     }
-    if (res && res.cover === false) {  // allowlisted or cached allow: no check, but images are still scored (ADR-32)
+    if (res && res.cover === false) {  // allowlisted or cached allow: no check, but images are still scored (ADR-36)
       hideCover();
       if (!chatRoot()) whenReady().then(() => { scanImages().catch(() => {}); watchImages(); });
       return;
@@ -152,7 +152,7 @@
     }
   }
 
-  // Images added after the page opened (lazy loading, infinite scroll): blur only, no new page check (ADR-32).
+  // Images added after the page opened (lazy loading, infinite scroll): blur only, no new page check (ADR-36).
   // At most one batch every 3 s; pickImages skips images already scored.
   let imagesWatched = false, imageTimer = null;
   function watchImages() {

@@ -114,7 +114,7 @@
     return u !== String(url || "") && /^https?:/i.test(u) ? u : null;
   }
 
-  // URLhaus/OpenPhish lines -> {hosts, urls} (ADR-31). A bare host or an IP blocks the whole host; a URL with a path
+  // URLhaus/OpenPhish lines -> {hosts, urls} (ADR-35). A bare host or an IP blocks the whole host; a URL with a path
   // blocks only that "host/path", so one payload on a shared host (github.com) does not block every page there.
   function feedEntries(text) {
     const hosts = [], urls = [];
