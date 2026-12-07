@@ -64,3 +64,23 @@ def test_teen_can_note_but_not_delete(client, fake):
     entry = client.get("/v1/ledger", headers=DEV_KEY).json()["entries"][0]["entry_id"]
     assert client.post(f"/v1/ledger/{entry}/note", headers=DEV_KEY, json={"text": "I didn't type anything"}).status_code == 200
     assert client.delete(f"/v1/ledger/{entry}", headers=DEV_KEY).status_code in (404, 405)  # no delete route exists
+
+
+def test_alert_summary_from_template_in_parent_language(client, fake):
+    """ADR-15/ADR-32: fixed template text, in the device's settings language, English as fallback."""
+    from aegis.agents.escalation import summary
+    from aegis.settings import get_settings
+    assert summary("scam.repeat_visit", "ar-EG") == "ابنك/بنتك رجع لصفحة شكلها نصب بعد ما اتقفلت."
+    assert summary("scam.repeat_visit", "fr").startswith("Your child went back")
+    assert summary("unknown.rule", "en") == "A safety alert was raised. Talk with your child."
+    test_scam_demo_end_to_end(client, fake)
+    dev = get_settings().dev_device_id
+    al = client.get(f"/v1/alerts?device_id={dev}", headers=parent_headers()).json()["alerts"][0]
+    assert al["summary"] == summary("scam.repeat_visit", "en") and al["summary_key"] == "scam.repeat_visit"
+    ledger = client.get("/v1/ledger", headers=DEV_KEY).json()["entries"]
+    entry = next(e for e in ledger if e["kind"] == "alert")
+    assert al["audit_entry_id"] == entry["entry_id"] and entry["payload"]["summary"] == al["summary"]
+    settings = client.get(f"/v1/settings/{dev}", headers=parent_headers()).json()
+    client.put(f"/v1/settings/{dev}", headers=parent_headers(), json={**settings, "language": "ar-EG"})
+    al = client.get(f"/v1/alerts?device_id={dev}", headers=parent_headers()).json()["alerts"][0]
+    assert al["summary"] == summary("scam.repeat_visit", "ar-EG")

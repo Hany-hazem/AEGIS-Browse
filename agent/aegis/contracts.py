@@ -223,6 +223,47 @@ class Ledger(Resp):
     entries: list[LedgerEntry]
 
 
+# ---------- pairing / alerts (ADR-04, ADR-15) ----------
+
+class PairConfirm(Req):
+    code: str = Field(min_length=8, max_length=8)
+    consent_version: str = Field(min_length=1, max_length=20)
+
+    @field_validator("code")
+    @classmethod
+    def _upper(cls, v: str) -> str:
+        return v.upper()
+
+
+EvidenceStatus = Literal["pending_upload", "released", "none", "expired"]
+
+
+class AlertEvidenceStatus(Resp):
+    status: EvidenceStatus
+
+
+class Alert(Resp):
+    alert_id: UUID
+    ts: datetime
+    category: Category
+    summary_key: str
+    summary: str                 # fixed template text (config/alert_templates.yaml), never model-written
+    trigger: dict
+    evidence: AlertEvidenceStatus
+    audit_entry_id: UUID | None  # the alert's ledger entry
+    audit: str = "every evidence view is logged"
+
+
+class Alerts(Resp):
+    alerts: list[Alert]
+
+
+class AlertEvidence(Resp):
+    status: EvidenceStatus
+    url: str | None = None
+    snippet_untrusted_page_text: str | None = None  # page text: show it labelled as untrusted
+
+
 # ---------- health ----------
 
 class Health(Resp):

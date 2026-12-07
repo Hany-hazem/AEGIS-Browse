@@ -20,9 +20,9 @@ from sqlalchemy import delete, select, update
 
 from aegis.agents import digest as digest_agent, escalation, evaluator
 from aegis.api import auth
-from aegis.contracts import (SCHEMA_MAJOR, ClassifyRequest, ClassifyResponse, DailyReport, Digest, DeviceConfig, Health,
-                             Ledger, LedgerEntry, LedgerNote, Period, ReportAck, Settings, Stats, TeenNote,
-                             VaultRelease)
+from aegis.contracts import (SCHEMA_MAJOR, Alert, AlertEvidence, Alerts, ClassifyRequest, ClassifyResponse, DailyReport,
+                             Digest, DeviceConfig, Health, Ledger, LedgerEntry, LedgerNote, PairConfirm, Period, ReportAck,
+                             Settings, Stats, TeenNote, VaultRelease)
 from aegis.guardrails import policy
 from aegis.guardrails.publish import publish
 from aegis.guardrails.redaction import Cleaner
@@ -30,7 +30,7 @@ from aegis.models import router
 from aegis.models.registry import registry
 from aegis.settings import get_settings
 from aegis.stats import engine as stats_engine
-from aegis.store import cache
+from aegis.store import cache, retention
 from aegis.store.db import (AlertRow, AuditRow, DailyCounter, DailyReportRow, Device, Family, LedgerNoteRow, LedgerRow, PairCode,
                             VerdictCacheRow, engine, new_id, now, session)
 
@@ -85,21 +85,36 @@ async def _crash(request: Request, exc: Exception):
 
 _hits: dict[str, deque] = defaultdict(deque)
 _day_hits: dict[tuple[str, str], int] = defaultdict(int)
+_inflight: dict[str, int] = defaultdict(int)   # classify calls running now, per device
+
+
+def _limit(key: str, per_min: int, per_day: int | None = None, concurrent: int | None = None) -> None:
+    t = time.monotonic()
+    q = _hits[key]
+    while q and t - q[0] > 60:
+        q.popleft()
+    day = now().date().isoformat()
+    if len(q) >= per_min or (per_day is not None and _day_hits[(key, day)] >= per_day) \
+            or (concurrent is not None and _inflight[key] >= concurrent):
+        raise HTTPException(429, detail={"reason": "rate_limited"})
+    q.append(t)
+    if per_day is not None:
+        _day_hits[(key, day)] += 1
 
 
 def _rate_limit(device_id: str) -> None:
     s = get_settings()
     if device_id in {x.strip() for x in s.rate_exempt_devices.split(",") if x.strip()}:
         return
-    t = time.monotonic()
-    q = _hits[device_id]
-    while q and t - q[0] > 60:
-        q.popleft()
-    day = now().date().isoformat()
-    if len(q) >= s.rate_per_min or _day_hits[(device_id, day)] >= s.rate_per_day:
-        raise HTTPException(429, detail={"reason": "rate_limited"})
-    q.append(t)
-    _day_hits[(device_id, day)] += 1
+    _limit(device_id, s.rate_per_min, s.rate_per_day, s.rate_concurrent)
+
+
+def _ip_limit(request: Request) -> None:
+    """ADR-04/ADR-31: pairing is limited per client IP. Behind Render's proxy the client IP is the LAST
+    X-Forwarded-For hop (the one the proxy appended); earlier hops are whatever the caller sent."""
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    ip = hops[-1] if hops else (request.client.host if request.client else "unknown")
+    _limit("ip:" + ip, get_settings().pair_per_min_per_ip)
 
 
 def _global_budget() -> None:
@@ -149,16 +164,20 @@ async def worker_socket(ws: WebSocket):
 @app.post("/v1/classify", response_model=ClassifyResponse, response_model_exclude_none=False)
 async def classify(req: ClassifyRequest, dev: auth.DevicePrincipal = Depends(auth.device)) -> ClassifyResponse:
     _rate_limit(dev.device_id)
-    _global_budget()
-    t0 = time.monotonic()
-    settings = {**Settings().model_dump(), **dev.settings}  # stored settings win; client age_band ignored (ADR-20)
-    pr = evaluator.prepare(req, settings)
-    core = await evaluator.core_verdict(pr, t0, allow_fallback=get_settings().allow_third_party_fallback)
-    if "fail_closed" in core:
-        return evaluator.fail_closed(req, pr.key, core["fail_closed"], t0)
-    esc, help_override = escalation.check_and_fire(core, dev.device_id, pr.vault_key, req.context.repeat_visit_count,
-                                                   req.context.sensitive_input.card_like_field_filled)
-    return evaluator.build_response(pr, core, t0, esc, help_override)
+    _inflight[dev.device_id] += 1  # one event loop (ADR-01): no lock needed
+    try:
+        _global_budget()
+        t0 = time.monotonic()
+        settings = {**Settings().model_dump(), **dev.settings}  # stored settings win; client age_band ignored (ADR-20)
+        pr = evaluator.prepare(req, settings)
+        core = await evaluator.core_verdict(pr, t0, allow_fallback=get_settings().allow_third_party_fallback)
+        if "fail_closed" in core:
+            return evaluator.fail_closed(req, pr.key, core["fail_closed"], t0)
+        esc, help_override = escalation.check_and_fire(core, dev.device_id, pr.vault_key, req.context.repeat_visit_count,
+                                                       req.context.sensitive_input.card_like_field_filled)
+        return evaluator.build_response(pr, core, t0, esc, help_override)
+    finally:
+        _inflight[dev.device_id] -= 1
 
 
 # ---------------------------------------------------------------- device config + settings (ADR-20)
@@ -215,6 +234,8 @@ def daily_report(rep: DailyReport, bg: BackgroundTasks,
     due = digest_agent.due(dev.device_id, rep.date, st["digest_periods"]) if fresh else []
     if due:
         bg.add_task(digest_agent.run_due, dev.device_id, due, st)
+    if retention.due():  # ADR-30: retention runs on this event too, at most once a UTC day
+        bg.add_task(retention.purge)
     return ReportAck(config_etag=_etag(st) + policy.policy_version()[:4])
 
 
@@ -265,7 +286,8 @@ _CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 
 @app.post("/v1/pair/start")
-def pair_start() -> dict:
+def pair_start(request: Request) -> dict:
+    _ip_limit(request)
     key = secrets.token_urlsafe(32)
     code = "".join(secrets.choice(_CROCKFORD) for _ in range(8))
     with session() as s:
@@ -287,10 +309,9 @@ def pair_status(device_id: str = Depends(auth.device_any_state)) -> dict:
 
 
 @app.post("/v1/pair/confirm")
-def pair_confirm(body: dict, p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
-    code, consent = str(body.get("code", "")).upper()[:8], str(body.get("consent_version", ""))[:20]
-    if not consent:
-        raise HTTPException(422, "consent_version required")
+def pair_confirm(body: PairConfirm, request: Request, p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
+    _ip_limit(request)
+    code, consent = body.code, body.consent_version
     with session() as s:
         pc = s.get(PairCode, code)
         exp = pc.expires_at if pc and pc.expires_at.tzinfo else (pc.expires_at.replace(tzinfo=now().tzinfo) if pc else None)
@@ -328,6 +349,8 @@ def vault_release(body: VaultRelease, dev: auth.DevicePrincipal = Depends(auth.d
             return {"ok": True, "status": "released"}
         if a.evidence_status == "none":  # Digest pattern alert: built from counts, no page to release
             raise HTTPException(409, "this alert takes no evidence")
+        if a.evidence_status == "expired":  # past the 30-day retention (ADR-30): no re-upload
+            raise HTTPException(409, "evidence expired")
         cl = Cleaner()
         domain, _, path = body.url.partition("/")
         url = domain.lower() + cl.path("/" + path)
@@ -342,18 +365,18 @@ def vault_release(body: VaultRelease, dev: auth.DevicePrincipal = Depends(auth.d
     return {"ok": True, "status": "released"}
 
 
-@app.get("/v1/alerts")
-def list_alerts(device_id: str = Depends(auth.parent_owns)) -> dict:
+@app.get("/v1/alerts", response_model=Alerts)
+def list_alerts(device_id: str = Depends(auth.parent_owns)) -> Alerts:
+    lang = _device_settings(device_id)["language"]  # re-rendered on read: the parent's current language
     with session() as s:
         rows = s.scalars(select(AlertRow).where(AlertRow.device_id == device_id).order_by(AlertRow.ts.desc())).all()
-        texts = policy.load("help_texts.yaml")
-        return {"alerts": [{"alert_id": a.alert_id, "ts": a.ts.isoformat(), "category": a.category,
-                            "summary_key": a.summary_key, "trigger": a.trigger,
-                            "evidence": {"status": a.evidence_status}, "audit": "every evidence view is logged"}
-                           for a in rows], "_texts_version": bool(texts)}
+        return Alerts(alerts=[Alert(alert_id=a.alert_id, ts=a.ts, category=a.category, summary_key=a.summary_key,
+                                    summary=escalation.summary(a.summary_key, lang), trigger=a.trigger,
+                                    evidence={"status": a.evidence_status}, audit_entry_id=a.ledger_entry_id)
+                              for a in rows])
 
 
-@app.get("/v1/alerts/{alert_id}/evidence")
+@app.get("/v1/alerts/{alert_id}/evidence", response_model=AlertEvidence, response_model_exclude_none=True)
 def alert_evidence(alert_id: str, p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
     with session() as s:
         a = s.get(AlertRow, alert_id)
@@ -419,4 +442,8 @@ def demo_reset(device_id: str, _: None = Depends(auth.admin)) -> dict:
         s.add(AuditRow(device_id=device_id, actor="system", action="demo_reset", detail={"id": new_id()}))
         s.commit()
     cache.clear_memory()
+    # per-device rate-limit counters too; the global daily budget (ADR-23) is kept on purpose
+    _hits.pop(device_id, None)
+    for k in [k for k in _day_hits if k[0] == device_id]:
+        del _day_hits[k]
     return {"ok": True}

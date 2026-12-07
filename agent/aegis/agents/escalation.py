@@ -2,7 +2,8 @@
 
 Fires only when ALL three hold: (1) both harm judges say Unsafe in the same severe family,
 (2) System 2 confirms that family as unsafe, (3) a pattern or fixed rule (repeat visit, card details on
-a scam page). Never on a fallback verdict (only one judge there). The alert text is a template key."""
+a scam page). Never on a fallback verdict (only one judge there). The alert text comes from
+config/alert_templates.yaml, never from a model."""
 from __future__ import annotations
 
 import logging
@@ -15,7 +16,7 @@ from sqlalchemy import select
 from aegis.contracts import Escalation, HelpScreen
 from aegis.guardrails import policy
 from aegis.guardrails.publish import publish
-from aegis.store.db import AlertRow, AuditRow, session
+from aegis.store.db import AlertRow, AuditRow, Device, session
 
 log = logging.getLogger("aegis.escalation")
 CAIRO = ZoneInfo("Africa/Cairo")
@@ -43,6 +44,13 @@ def trigger(core: dict[str, Any], repeat_visit_count: int, card_filled: bool) ->
     return {"judges_agreed": True, "system2_confirmed": True, "rule": rule, "family": fam}
 
 
+def summary(key: str, lang: str) -> str:
+    """Fixed parent-facing text for a summary_key in the parent's language, English if that one is missing."""
+    t = policy.load("alert_templates.yaml")
+    texts = t["templates"].get(key) or t["fallback"]
+    return texts.get(lang) or texts["en"]
+
+
 def fire(device_id: str, vault_key: str, trig: dict[str, Any], evidence: str | None = "requested from the browser vault") -> str:
     """Creates (or returns today's) alert, publishes it to the ledger immediately, writes audit.
     evidence=None: a Digest pattern alert (Flow 4 rule 3), built from daily counts, so there is nothing to release."""
@@ -57,8 +65,11 @@ def fire(device_id: str, vault_key: str, trig: dict[str, Any], evidence: str | N
                          evidence_status="pending_upload" if evidence else "none")
         s.add(alert)
         s.flush()
+        d = s.get(Device, device_id)
+        text = summary(alert.summary_key, ((d.settings or {}) if d else {}).get("language", "en"))
         entry = publish(s, device_id=device_id, kind="alert", immediate=True, reason="Safety alert (break-glass)" if evidence else "Safety alert (pattern over several days)",
                         payload={"alert_id": alert.alert_id, "category": trig["family"], "summary_key": alert.summary_key,
+                                 "summary": text,
                                  "trigger": trig, "evidence": evidence or "none: pattern from daily counts"})
         alert.ledger_entry_id = entry.entry_id
         s.add(AuditRow(device_id=device_id, actor="system", action="breakglass_fired",

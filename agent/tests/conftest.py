@@ -35,6 +35,7 @@ def client(tmp_path, monkeypatch):
     from aegis.api import main
     main._hits.clear()
     main._day_hits.clear()
+    main._inflight.clear()
     with TestClient(main.app) as c:
         yield c
     db.reset_engine_for_tests()
