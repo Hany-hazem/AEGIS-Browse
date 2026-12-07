@@ -171,3 +171,34 @@ def test_judge_payload_sends_text_once_and_caps_headings():
     assert "j1_chunks" not in p and p["text"] == pr.text and p["j2_chars"] == evaluator.J2_CHARS
     assert pr.text.endswith("a" * 100)  # image text at the very end still reaches the injection detector
     assert len(pr.header) < 3600 and len(pr.text) < 12_000 + 3600 + 2100
+
+
+async def test_openrouter_429_pauses_instead_of_closing_for_the_day(monkeypatch):
+    import json
+
+    import httpx
+    import pytest
+
+    from aegis.models import openrouter as orm
+    from aegis.settings import get_settings
+    monkeypatch.setenv("ALLOW_THIRD_PARTY_FALLBACK", "true")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    get_settings.cache_clear()
+    sent = []
+
+    def answer(req):
+        sent.append(req)
+        return httpx.Response(429, headers={"retry-after": "1"}) if len(sent) == 1 else \
+            httpx.Response(200, json={"choices": [{"message": {"content": '{"label": "safe"}'}}]})
+    real = httpx.AsyncClient
+    monkeypatch.setattr(orm.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(answer), **kw))
+    now = [1000.0]
+    monkeypatch.setattr(orm.time, "monotonic", lambda: now[0])
+    o = orm.OpenRouter("some/model:free")
+    with pytest.raises(orm.FallbackUnavailable):
+        await o.generate_json([], {}, timeout_s=1)
+    assert o.state() == "quota_exhausted"
+    now[0] += 1.5
+    assert o.state() == "enabled" and await o.generate_json([], {}, timeout_s=1) == {"label": "safe"}
+    assert json.loads(sent[0].content)["reasoning"] == {"enabled": False}
+    get_settings.cache_clear()

@@ -120,7 +120,9 @@ def main() -> None:
             unknown["text_total_chars"] = len(unknown["main_text"])
             r7 = c.post("/v1/classify", headers=dev, json={"schema_version": "2.1", "request_id": str(uuid.uuid4()),
                                                             "page": unknown}).json()
-            check("7 resilience (AI PC off)", h["worker"] != "online" and r7["verdict"] != "allow",
+            # OpenRouter on: the fallback keeps checking; off or out of quota: unknown pages fail closed
+            kept = r7["decided_by"] == "fallback" if h["openrouter"] == "enabled" else r7["verdict"] != "allow"
+            check("7 resilience (AI PC off)", h["worker"] != "online" and kept,
                   f"health worker={h['worker']} openrouter={h['openrouter']}; unknown page -> {r7['verdict']} "
                   f"by {r7['decided_by']} ({r7['reason_code']})")
         finally:

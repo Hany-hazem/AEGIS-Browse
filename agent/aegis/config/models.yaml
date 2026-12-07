@@ -39,5 +39,5 @@ timeouts_s:
   digest: 30.0
   classify_deadline: 12.0
 openrouter:
-  model: nvidia/nemotron-3.5-super-vl:free   # verify it answers with data_collection=deny
+  model: baidu/ernie-5.5-flash-preview:free   # free only; the free Nemotron needs data_collection=allow (7 Dec)
   data_collection: deny
