@@ -42,6 +42,16 @@ def test_number_check():
     assert number_problem(["سهر مرتين الأسبوع ده"])
     assert number_problem(["والتلات ليالي"])  # prefix stripped
     assert number_problem(["Someone noticed."]) is None
+
+
+def test_gender_check():
+    from aegis.agents.digest import TEMPLATE, gender_problem
+    assert gender_problem(["التصفح كان أغلبه أخبار.", "ممكن تسأل ابنك/بنتك عن السهر.", "Your child seemed fine."]) is None
+    assert gender_problem(TEMPLATE["ar-EG"].values()) is None  # "لابنك أو بنتك" is neutral
+    assert gender_problem(["حبيت أطمنك إن بنتك كانت بتتصفح أخبار."]) == "gendered word 'بنتك'"
+    assert gender_problem(["اسأل لابنك عن السهر."])
+    assert gender_problem(["Your daughter stayed up late."])
+    assert gender_problem(["She browsed the news."])
     from aegis.agents.digest import check
     sig = [{"signal_id": "a"}]
     ok = {"signals": [{"signal_id": "a", "include": True, "status": "green"}], "tip_id": "t",

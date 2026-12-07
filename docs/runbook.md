@@ -37,6 +37,16 @@ uv run python -m worker.main          # dials ws://127.0.0.1:8200/v1/worker
 
 Check: `curl localhost:8200/v1/health` shows `worker: online` and each model `up`.
 
+**Start at login (the live AI PC):** two user services in `agent/scripts/systemd/` start the models (`run_models.sh`, after the model disk is mounted) and the worker (restarted 5 s after any exit). They start at login, not at boot (no linger), because the model disk is mounted by the desktop.
+
+```bash
+systemctl --user link agent/scripts/systemd/aegis-models.service agent/scripts/systemd/aegis-worker.service
+systemctl --user enable --now aegis-models aegis-worker
+journalctl --user -u aegis-worker -f      # "connected to wss://..."
+```
+
+A crashed judge is not restarted by itself: `systemctl --user restart aegis-models`.
+
 ### 4. Try it
 
 ```bash
@@ -44,7 +54,7 @@ uv run python -m mocks.fake_browser   # replays test pages through /v1/classify
 uv run pytest
 ```
 
-Parent view without Task 2 (local only, mints a dev parent token): `uv run python -m mocks.fake_dashboard --regenerate` prints stats, the digest, alerts and the ledger. Held-out evaluation (ADR-26): `uv run python eval/run.py --set heldout --reset` (see `agent/eval/README.md`). Regenerate the shared contract files after changing `contracts.py`: `uv run python scripts/export_contracts.py`.
+All 8 demo scenarios (brief B14), PASS/FAIL each: `uv run python -m mocks.demo` (local), or against Render with `--base https://aegis-agent-1qo0.onrender.com --env-file render.env --key-file <device key file> --device <id> --family <id> --resilience` (`--resilience` stops the local `aegis-worker` for scenario 7; the device must be `is_demo` for the reset). Parent view without Task 2 (local only, mints a dev parent token): `uv run python -m mocks.fake_dashboard --regenerate` prints stats, the digest, alerts and the ledger. Held-out evaluation (ADR-26): `uv run python eval/run.py --set heldout --reset` (see `agent/eval/README.md`). Regenerate the shared contract files after changing `contracts.py`: `uv run python scripts/export_contracts.py`.
 
 ## Ports used on the AI PC
 

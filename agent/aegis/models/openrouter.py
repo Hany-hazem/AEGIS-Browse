@@ -5,6 +5,7 @@ verdict, nothing is cached, kind=chat is never sent (enforced by the caller)."""
 from __future__ import annotations
 
 import logging
+import time
 from datetime import UTC, datetime
 from typing import Any
 
@@ -26,14 +27,14 @@ class OpenRouter:
         self.data_collection = data_collection
         self._day = ""
         self._count = 0
-        self._open_until_day = ""   # 429 opens the breaker until the next UTC day
+        self._open_until = 0.0      # 429 pauses calls until this monotonic time (free tier: 20/min)
 
     def state(self) -> str:
         s = get_settings()
         if not (s.allow_third_party_fallback and s.openrouter_api_key):
             return "disabled"
         today = datetime.now(UTC).date().isoformat()
-        if self._open_until_day == today or (self._day == today and self._count >= s.openrouter_daily_cap):
+        if time.monotonic() < self._open_until or (self._day == today and self._count >= s.openrouter_daily_cap):
             return "quota_exhausted"
         return "enabled"
 
@@ -47,6 +48,7 @@ class OpenRouter:
         self._count += 1
         body = {
             "model": self.model, "messages": messages, "temperature": 0, "max_tokens": max_tokens,
+            "reasoning": {"enabled": False},  # a thinking model spends max_tokens on reasoning and returns no answer
             "response_format": {"type": "json_schema", "json_schema": {"name": "verdict", "strict": True, "schema": schema}},
             "provider": {"data_collection": self.data_collection, "require_parameters": True},
         }
@@ -56,8 +58,12 @@ class OpenRouter:
                 r = await client.post(URL, json=body, headers=headers)
         except httpx.HTTPError as e:
             raise FallbackUnavailable(type(e).__name__) from e
-        if r.status_code == 429:
-            self._open_until_day = today
+        if r.status_code == 429:  # usually the per-minute limit: pause, don't lose the fallback for the day
+            try:
+                wait = min(float(r.headers.get("retry-after", 60)), 3600.0)
+            except ValueError:
+                wait = 60.0
+            self._open_until = time.monotonic() + wait
             raise FallbackUnavailable("rate_limited")
         if r.status_code != 200:
             raise FallbackUnavailable(f"http {r.status_code}")

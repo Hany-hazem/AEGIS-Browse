@@ -176,6 +176,13 @@ def device_config(dev: auth.DevicePrincipal = Depends(auth.device)) -> DeviceCon
                         config_etag=_etag(st.model_dump()) + policy.policy_version()[:4])
 
 
+@app.get("/v1/settings/{device_id}", response_model=Settings)
+def get_settings_for_parent(device_id: str = Depends(auth.parent_owns)) -> Settings:
+    with session() as s:
+        d = s.get(Device, device_id)
+        return Settings(**(d.settings or {})) if d else Settings()
+
+
 @app.put("/v1/settings/{device_id}")
 def put_settings(body: Settings, device_id: str = Depends(auth.parent_owns)) -> dict:
     with session() as s:

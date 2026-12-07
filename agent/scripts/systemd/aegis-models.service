@@ -1,0 +1,17 @@
+# The AI PC's model servers (judges + Strata), started at login. Install: see docs/runbook.md "Start at login".
+# shortcut: run_models.sh starts them detached, so a crashed judge is not restarted; `systemctl --user restart aegis-models` does it.
+[Unit]
+Description=AEGIS model servers (judges on the 3060, Qwen4 on Strata)
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# The model disk is mounted by the desktop at login (not in fstab): wait up to 5 min for it.
+ExecStartPre=/bin/sh -c 'for i in $(seq 300); do [ -e /run/media/hani/data/ai-models/guards ] && exit 0; sleep 1; done; exit 1'
+ExecStart=/home/hani/projects/AEGIS-Browse/agent/scripts/run_models.sh
+TimeoutStartSec=20min
+# The servers outlive this unit's start script; stopping the unit must not kill models started by hand or by strata-meter.
+KillMode=process
+
+[Install]
+WantedBy=default.target
