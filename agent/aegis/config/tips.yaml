@@ -1,72 +1,351 @@
-# Conversation-tip library for the Digest agent (brief Flow 3, ADR-16). The model may only PICK a tip_id;
+# Conversation-tip library for the Digest agent (brief Flow 3, ADR-16, ADR-30). The model may only PICK a tip_id;
 # the parent sees the library text below, never model-written advice.
-# PLACEHOLDER: the academic teammate replaces these with 30-50 tips based on UNICEF and WHO parenting
-# guidance, each with a real citation in `source`. Until then `source` says so; do not present these as cited.
-version: 0.1-placeholder
+# Every `source` is "Organisation: page title" and `url` is that public page, opened and read, which supports
+# the tip. Only `source` goes into the digest: published payloads may not carry URLs (guardrails/publish.py).
+# Tips are short paraphrases, not quotes. `area` must be an area the digest rules emit (agents/digest.py) or `general`; tests check that every area has a tip for every band.
+version: "1.0"
 tips:
+  # --- sleep_late_night ---
   - tip_id: late_night_01
     area: sleep_late_night
     bands: ["8-12", "13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "UNICEF Parenting: 10 ways to create healthy digital habits at home"
+    url: https://www.unicef.org/parenting/child-care/healthy-digital-habits
     en: Agree together on a time when phones and laptops go to charge outside the bedroom, and keep to it yourself too.
     ar-EG: اتفقوا مع بعض على معاد التليفونات واللابتوب تتشحن فيه برّه أوضة النوم، والتزم إنت كمان بنفس المعاد.
   - tip_id: late_night_02
     area: sleep_late_night
     bands: ["13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "UNICEF Parenting: 10 ways to create healthy digital habits at home"
+    url: https://www.unicef.org/parenting/child-care/healthy-digital-habits
     en: Ask what keeps them up late (a game, friends, worry about school) before setting any rule; listen first.
     ar-EG: اسأله إيه اللي مسهّره (لعبة، صحابه، قلق من المذاكرة) قبل ما تحط أي قاعدة؛ اسمع الأول.
+  - tip_id: late_night_03
+    area: sleep_late_night
+    bands: ["8-12", "13-15", "16-17"]
+    source: "AAP HealthyChildren.org: My teen is having trouble falling asleep at night. How can I help?"
+    url: https://www.healthychildren.org/English/tips-tools/ask-the-pediatrician/Pages/My-teen-is-having-more-trouble-falling-asleep.aspx
+    en: Put screens away about an hour before bed and swap them for something calm, like a paper book or soft music.
+    ar-EG: الشاشات تتقفل قبل النوم بحوالي ساعة، وبدالها حاجة هادية زي كتاب ورق أو مزيكا هادية.
+  - tip_id: late_night_04
+    area: sleep_late_night
+    bands: ["13-15", "16-17"]
+    source: "AAP HealthyChildren.org: How to Help Your Teen Succeed in School: Sleep, Study Habits & More"
+    url: https://www.healthychildren.org/English/ages-stages/teen/school/Pages/Helping-Your-Teen-Succeed-In-School.aspx
+    en: If the phone has to stay in the room, turn on do-not-disturb or use a separate alarm clock so night messages do not wake them.
+    ar-EG: لو التليفون لازم يفضل في الأوضة، شغّلوا "عدم الإزعاج" أو هاتوا منبّه منفصل عشان رسايل الليل ما تصحّيهوش.
+  - tip_id: late_night_05
+    area: sleep_late_night
+    bands: ["8-12", "13-15", "16-17"]
+    source: "AAP HealthyChildren.org: My teen is having trouble falling asleep at night. How can I help?"
+    url: https://www.healthychildren.org/English/tips-tools/ask-the-pediatrician/Pages/My-teen-is-having-more-trouble-falling-asleep.aspx
+    en: Check the after-school schedule together; too many activities push homework, and bedtime, late into the night.
+    ar-EG: راجعوا جدول بعد المدرسة سوا؛ كترة الأنشطة بتأخّر المذاكرة ومعاها معاد النوم لآخر الليل.
+  - tip_id: late_night_06
+    area: sleep_late_night
+    bands: ["13-15", "16-17"]
+    source: "UNICEF Parenting: Teen mental health and social media"
+    url: https://www.unicef.org/parenting/mental-health/social-media-teens
+    en: Talk about how late-night scrolling and notifications eat into sleep, and ask what would help them switch off.
+    ar-EG: اتكلموا إزاي التقليب في الموبايل والإشعارات بالليل بياكلوا من النوم، واسأله إيه اللي ممكن يساعده يقفل.
+  - tip_id: late_night_07
+    area: sleep_late_night
+    bands: ["8-12", "13-15", "16-17"]
+    source: "Common Sense Media: How to Help Kids Balance Phones and Screens with Sleep"
+    url: https://www.commonsensemedia.org/articles/how-to-turn-kids-phones-off-at-night-or-anytime-really
+    en: Put your own phone down in the evening too; children follow what adults do more than what they say.
+    ar-EG: سيب موبايلك إنت كمان بالليل؛ الولاد بيقلّدوا اللي الكبار بيعملوه أكتر من اللي بيقولوه.
+  - tip_id: late_night_08
+    area: sleep_late_night
+    bands: ["8-12", "13-15", "16-17"]
+    source: "AAP HealthyChildren.org: My teen is having trouble falling asleep at night. How can I help?"
+    url: https://www.healthychildren.org/English/tips-tools/ask-the-pediatrician/Pages/My-teen-is-having-more-trouble-falling-asleep.aspx
+    en: Encourage some exercise and time outdoors every day, but not hard workouts late in the evening; it helps them fall asleep.
+    ar-EG: شجّعه على شوية رياضة ووقت في الهوا كل يوم، بس مش تمرين جامد آخر الليل؛ ده بيساعده ينام أسرع.
+  # --- study_leisure ---
   - tip_id: study_01
     area: study_leisure
     bands: ["8-12", "13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "AAP HealthyChildren.org: How to Help Your Teen Succeed in School: Sleep, Study Habits & More"
+    url: https://www.healthychildren.org/English/ages-stages/teen/school/Pages/Helping-Your-Teen-Succeed-In-School.aspx
     en: Notice and praise the effort they put into studying, not only the marks.
     ar-EG: لاحظ المجهود اللي بيعمله في المذاكرة وشجّعه عليه، مش الدرجات بس.
   - tip_id: study_02
     area: study_leisure
     bands: ["13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "UNICEF Parenting: Four things you can do to support your teen's mental health"
+    url: https://www.unicef.org/parenting/health/four-things-you-can-do-support-your-teens-mental-health
     en: Plan the week together, with study blocks and free time both written in, so leisure is not a reward to fight over.
     ar-EG: خطّطوا للأسبوع سوا، وحطّوا وقت للمذاكرة ووقت للترفيه، عشان الترفيه ما يبقاش حاجة تتخانقوا عليها.
+  - tip_id: study_03
+    area: study_leisure
+    bands: ["8-12", "13-15", "16-17"]
+    source: "AAP HealthyChildren.org: How to Help Your Teen Succeed in School: Sleep, Study Habits & More"
+    url: https://www.healthychildren.org/English/ages-stages/teen/school/Pages/Helping-Your-Teen-Succeed-In-School.aspx
+    en: Set up a quiet, well-lit study spot with everything ready before they start, and keep the TV off during homework time.
+    ar-EG: جهّزوا مكان هادي ومنوّر للمذاكرة وكل حاجته جاهزة قبل ما يبدأ، والتلفزيون يفضل مقفول وقت الواجب.
+  - tip_id: study_04
+    area: study_leisure
+    bands: ["13-15", "16-17"]
+    source: "CDC: Tips for Understanding and Adapting to the Teen Years"
+    url: https://www.cdc.gov/parenting-teens/tips-understanding-and-adapting/
+    en: When they are stuck, coach instead of solving it for them; ask questions and offer suggestions.
+    ar-EG: لما يقف قدام حاجة، ساعده يفكّر بدل ما تحلّها له؛ اسأله أسئلة واقترح عليه.
+  - tip_id: study_05
+    area: study_leisure
+    bands: ["13-15", "16-17"]
+    source: "UNICEF Parenting: Teen mental health and social media"
+    url: https://www.unicef.org/parenting/mental-health/social-media-teens
+    en: A quick social media break is fine; agree together how to keep it short so it does not swallow homework time.
+    ar-EG: بريك صغير على السوشيال ميديا مش مشكلة؛ اتفقوا سوا إزاي يفضل قصير عشان ما ياكلش وقت المذاكرة.
+  - tip_id: study_06
+    area: study_leisure
+    bands: ["8-12", "13-15", "16-17"]
+    source: "AAP HealthyChildren.org: How to Help Your Teen Succeed in School: Sleep, Study Habits & More"
+    url: https://www.healthychildren.org/English/ages-stages/teen/school/Pages/Helping-Your-Teen-Succeed-In-School.aspx
+    en: Show that learning matters to you by asking about their school day and sharing something you learned yourself.
+    ar-EG: وريه إن التعلّم مهم عندك؛ اسأله عن يومه في المدرسة واحكي له حاجة جديدة إنت اتعلمتها.
+  - tip_id: study_07
+    area: study_leisure
+    bands: ["13-15", "16-17"]
+    source: "UNICEF Egypt: Raising Teenagers from 13-18"
+    url: https://www.unicef.org/egypt/raising-teenagers
+    en: If school gets harder, be realistic and understanding, agree on study rules together, and link subjects to things they enjoy.
+    ar-EG: لو المذاكرة بقت أصعب، خليك واقعي ومتفهّم، اتفقوا على قواعد المذاكرة سوا، واربط المواد بحاجات بيحبها.
+  # --- screen_time ---
   - tip_id: screen_time_01
     area: screen_time
     bands: ["8-12", "13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "AAP HealthyChildren.org: How to Make a Family Media Plan"
+    url: https://www.healthychildren.org/English/family-life/Media/Pages/How-to-Make-a-Family-Media-Use-Plan.aspx
     en: Plan one screen-free activity this week that you both enjoy, such as a walk, cooking or a visit.
     ar-EG: خطّط لنشاط واحد الأسبوع ده من غير شاشات تحبّوه انتوا الاتنين، زي مشوار أو طبخة أو زيارة.
   - tip_id: screen_time_02
     area: screen_time
     bands: ["13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "UNICEF Parenting: 10 ways to create healthy digital habits at home"
+    url: https://www.unicef.org/parenting/child-care/healthy-digital-habits
     en: Ask them to show you something they enjoyed online this week; interest opens more doors than limits.
     ar-EG: اطلب منه يوريك حاجة عجبته على النت الأسبوع ده؛ الاهتمام بيفتح كلام أكتر من المنع.
+  - tip_id: screen_time_03
+    area: screen_time
+    bands: ["8-12", "13-15", "16-17"]
+    source: "UNICEF Parenting: Teen mental health and social media"
+    url: https://www.unicef.org/parenting/mental-health/social-media-teens
+    en: Keep phones off the table at family meals, yours included.
+    ar-EG: التليفونات تبعد عن السفرة وقت الأكل مع العيلة، وتليفونك إنت كمان.
+  - tip_id: screen_time_04
+    area: screen_time
+    bands: ["8-12", "13-15", "16-17"]
+    source: "AAP HealthyChildren.org: How to Make a Family Media Plan"
+    url: https://www.healthychildren.org/English/family-life/Media/Pages/How-to-Make-a-Family-Media-Use-Plan.aspx
+    en: Write a family media plan together that has rules for every family member, including you, and review it as they grow.
+    ar-EG: اكتبوا سوا خطة للشاشات في البيت فيها قواعد لكل واحد في العيلة وإنت منهم، وراجعوها كل ما يكبر.
+  - tip_id: screen_time_05
+    area: screen_time
+    bands: ["13-15", "16-17"]
+    source: "UNICEF Parenting: Teen mental health and social media"
+    url: https://www.unicef.org/parenting/mental-health/social-media-teens
+    en: Judge screen time by balance, not only hours; check together that sleep, homework, friends and exercise still fit in.
+    ar-EG: احكم على وقت الشاشة بالتوازن مش بالساعات بس؛ اتأكدوا سوا إن النوم والمذاكرة والصحاب والرياضة لسه ليهم مكان.
+  - tip_id: screen_time_06
+    area: screen_time
+    bands: ["8-12", "13-15", "16-17"]
+    source: "AAP HealthyChildren.org: How to Make a Family Media Plan"
+    url: https://www.healthychildren.org/English/family-life/Media/Pages/How-to-Make-a-Family-Media-Use-Plan.aspx
+    en: Turn off autoplay and non-essential notifications together; they are designed to keep everyone watching longer.
+    ar-EG: اقفلوا سوا التشغيل التلقائي والإشعارات اللي مش ضرورية؛ معمولة عشان تخلّينا نتفرج أكتر.
+  - tip_id: screen_time_07
+    area: screen_time
+    bands: ["13-15", "16-17"]
+    source: "UNICEF Parenting: Teen mental health and social media"
+    url: https://www.unicef.org/parenting/mental-health/social-media-teens
+    en: Explain how feeds learn from what they watch and like, so what they see is shaped by their own clicks.
+    ar-EG: اشرح له إن التطبيقات بتتعلّم من اللي بيتفرج عليه وبيعمله لايك، فاللي بيظهر له بيتحدد بضغطاته هو.
+  - tip_id: screen_time_08
+    area: screen_time
+    bands: ["8-12", "13-15", "16-17"]
+    source: "UNICEF Parenting: 10 ways to create healthy digital habits at home"
+    url: https://www.unicef.org/parenting/child-care/healthy-digital-habits
+    en: Use screens together sometimes, a game or a video about a hobby you share, so tech is also family time.
+    ar-EG: استخدموا الشاشات سوا من وقت للتاني، لعبة أو فيديو عن هواية بتحبوها، عشان التكنولوجيا تبقى وقت عيلة كمان.
+  # --- online_safety ---
   - tip_id: safety_01
     area: online_safety
     bands: ["8-12", "13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "US FTC: Slow your scroll: Spot and avoid social media giveaway scams"
+    url: https://consumer.ftc.gov/consumer-alerts/2023/11/slow-your-scroll-spot-avoid-social-media-giveaway-scams
     en: Remind them that real prizes never ask for card numbers or passwords, and that they can always ask you first without getting into trouble.
     ar-EG: فكّره إن الجوايز الحقيقية عمرها ما بتطلب رقم الكارت أو الباسورد، وإنه يقدر يسألك الأول من غير ما يتعاقب.
   - tip_id: safety_02
     area: online_safety
     bands: ["13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "US FTC: Parents: Talking to your kids about text scams"
+    url: https://consumer.ftc.gov/consumer-alerts/2025/03/parents-talking-your-kids-about-text-scams
     en: Talk about a scam you heard about recently and ask how they would spot it.
     ar-EG: احكي له عن نصباية سمعت عنها قريب واسأله إزاي كان هيكتشفها.
+  - tip_id: safety_03
+    area: online_safety
+    bands: ["8-12", "13-15", "16-17"]
+    source: "US FTC: Parents: Talking to your kids about text scams"
+    url: https://consumer.ftc.gov/consumer-alerts/2025/03/parents-talking-your-kids-about-text-scams
+    en: Make spotting scams a game; when they show you a suspicious message and explain why it is fake, they score a point.
+    ar-EG: خلّوا كشف النصب لعبة؛ كل ما يوريك رسالة مشكوك فيها ويشرح ليه مضروبة ياخد نقطة.
+  - tip_id: safety_04
+    area: online_safety
+    bands: ["8-12", "13-15", "16-17"]
+    source: "US FTC: Parents: Talking to your kids about text scams"
+    url: https://consumer.ftc.gov/consumer-alerts/2025/03/parents-talking-your-kids-about-text-scams
+    en: Teach them that a message pushing them to act fast is a warning sign; slow down and check with you first.
+    ar-EG: علّمه إن أي رسالة بتستعجله يتصرف بسرعة دي علامة خطر؛ يهدّى ويسألك الأول.
+  - tip_id: safety_05
+    area: online_safety
+    bands: ["13-15", "16-17"]
+    source: "UNICEF: Cyberbullying: What is it and how to stop it"
+    url: https://www.unicef.org/stories/how-to-stop-cyberbullying
+    en: Check privacy settings together, and keep home address, phone number and school name off public profiles.
+    ar-EG: راجعوا إعدادات الخصوصية سوا، وخلّوا عنوان البيت ورقم التليفون واسم المدرسة بعيد عن البروفايلات العامة.
+  - tip_id: safety_06
+    area: online_safety
+    bands: ["8-12", "13-15", "16-17"]
+    source: "Common Sense Media: Cyber Threats Lurk in Kids' Gaming: What Parents Should Know"
+    url: https://www.commonsensemedia.org/kids-action/articles/cyber-threats-lurk-in-kids-gaming-what-parents-should-know
+    en: Explain that a stranger asking to move to another app, or for their full name or school, is a red flag to tell you about.
+    ar-EG: فهّمه إن أي حد غريب يطلب ينقلوا الكلام لتطبيق تاني، أو يسأل عن اسمه كامل أو مدرسته، دي علامة خطر لازم يقولك عليها.
+  - tip_id: safety_07
+    area: online_safety
+    bands: ["13-15", "16-17"]
+    source: "UNICEF Egypt: Cyberbullying and Internet Safety"
+    url: https://www.unicef.org/egypt/protecting-children-cyberbullying
+    en: If someone bullies them online, agree on the plan in advance; do not reply, take screenshots, then block and report.
+    ar-EG: لو حد اتنمّر عليه على النت، اتفقوا على الخطة من بدري؛ ما يردّش، ياخد سكرين شوت، وبعدين يعمل بلوك وريبورت.
+  - tip_id: safety_08
+    area: online_safety
+    bands: ["13-15", "16-17"]
+    source: "UNICEF Parenting: Teen mental health and social media"
+    url: https://www.unicef.org/parenting/mental-health/social-media-teens
+    en: Before a new app goes on the phone, ask them to explain why they want it and what it does; decide together.
+    ar-EG: قبل ما أي تطبيق جديد يتنزّل، اطلب منه يشرح ليه عايزه وبيعمل إيه؛ وقرّروا سوا.
+  # --- values_layer ---
   - tip_id: values_01
     area: values_layer
     bands: ["8-12", "13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "UNICEF Parenting: 11 tips for communicating with your teen"
+    url: https://www.unicef.org/parenting/child-care/11-tips-communicating-your-teen
     en: Share why your family's values matter to you, calmly and without lecturing, and ask what they think.
     ar-EG: احكي له بهدوء ومن غير محاضرات ليه قيم عيلتكم مهمة بالنسبالك، واسمع رأيه.
+  - tip_id: values_02
+    area: values_layer
+    bands: ["13-15", "16-17"]
+    source: "UNICEF Egypt: Raising Teenagers from 13-18"
+    url: https://www.unicef.org/egypt/raising-teenagers
+    en: When they see things differently, let them finish without interrupting or judging, then share your view.
+    ar-EG: لما يكون شايف الموضوع بشكل مختلف، سيبه يكمّل كلامه من غير مقاطعة ولا حكم، وبعدين قول رأيك.
+  - tip_id: values_03
+    area: values_layer
+    bands: ["13-15", "16-17"]
+    source: "UNICEF Egypt: Raising Teenagers from 13-18"
+    url: https://www.unicef.org/egypt/raising-teenagers
+    en: Share a story from when you were their age, mistakes included; it makes it easier for them to open up.
+    ar-EG: احكي له موقف من وإنت في سنّه، وحتى غلطاتك؛ ده بيسهّل عليه يفتح قلبه.
+  - tip_id: values_04
+    area: values_layer
+    bands: ["8-12", "13-15", "16-17"]
+    source: "UNICEF Parenting: 10 ways to create healthy digital habits at home"
+    url: https://www.unicef.org/parenting/child-care/healthy-digital-habits
+    en: Along with the "no" rules, agree on "yes" rules for good online behaviour, like being kind and respectful.
+    ar-EG: جنب قواعد "لأ"، اتفقوا على قواعد "أيوه" للتصرف الكويس على النت، زي اللطف والاحترام.
+  # --- severe_pattern ---
   - tip_id: wellbeing_01
     area: severe_pattern
     bands: ["8-12", "13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "UNICEF Parenting: Four things you can do to support your teen's mental health"
+    url: https://www.unicef.org/parenting/health/four-things-you-can-do-support-your-teens-mental-health
     en: Find a quiet moment to ask how they are really doing; let them know they can come to you about anything online.
     ar-EG: اختار وقت هادي واسأله هو عامل إيه بجد؛ وطمّنه إنه يقدر ييجي لك في أي حاجة حصلت على النت.
+  - tip_id: wellbeing_02
+    area: severe_pattern
+    bands: ["8-12", "13-15", "16-17"]
+    source: "UNICEF Egypt: Cyberbullying and Internet Safety"
+    url: https://www.unicef.org/egypt/protecting-children-cyberbullying
+    en: If they tell you something worrying happened online, stay calm, leave blame for later, and focus first on solving it together.
+    ar-EG: لو حكى لك عن حاجة مقلقة حصلت على النت، خليك هادي، وسيب اللوم لبعدين، وركّزوا الأول إزاي تحلّوها سوا.
+  - tip_id: wellbeing_03
+    area: severe_pattern
+    bands: ["8-12", "13-15", "16-17"]
+    source: "UNICEF Egypt: Cyberbullying and Internet Safety"
+    url: https://www.unicef.org/egypt/protecting-children-cyberbullying
+    en: If anyone threatens them online, for example with a photo, they should not reply; keep screenshots and call the free Child Helpline 16000.
+    ar-EG: لو حد هدّده على النت، مثلاً بصورة، ما يردّش خالص؛ احتفظوا بسكرين شوت واتصلوا بخط نجدة الطفل المجاني 16000.
+  - tip_id: wellbeing_04
+    area: severe_pattern
+    bands: ["13-15", "16-17"]
+    source: "CDC: Tips for Coaching Teens to Recognize and Manage Emotions"
+    url: https://www.cdc.gov/parenting-teens/tips-coaching-emotions/index.html
+    en: Before a hard talk, check that you are calm; if you are not, tell them you will talk a bit later, and come back to it.
+    ar-EG: قبل أي كلام صعب، اتأكد إنك هادي؛ ولو مش هادي قول له هنتكلم كمان شوية، وارجع للموضوع فعلاً.
+  - tip_id: wellbeing_05
+    area: severe_pattern
+    bands: ["8-12", "13-15", "16-17"]
+    source: "UNICEF Parenting: Teen mental health and social media"
+    url: https://www.unicef.org/parenting/mental-health/social-media-teens
+    en: Hear the whole story before deciding on any punishment, so they keep coming to you when something goes wrong.
+    ar-EG: اسمع الحكاية كلها قبل ما تقرر أي عقاب، عشان يفضل ييجي لك لما حاجة تحصل.
+  # --- reported_counts (news / politics and piracy blocks) ---
+  - tip_id: news_01
+    area: reported_counts
+    bands: ["8-12", "13-15", "16-17"]
+    source: "Common Sense Media: Explaining the News to Our Kids"
+    url: https://www.commonsensemedia.org/articles/explaining-the-news-to-our-kids
+    en: Ask what they have been seeing about the news online, listen without dismissing their view, then share yours.
+    ar-EG: اسأله شاف إيه عن الأخبار على النت، واسمع رأيه من غير ما تقلّل منه، وبعدين قول رأيك.
+  # --- general ---
   - tip_id: general_01
     area: general
     bands: ["8-12", "13-15", "16-17"]
-    source: placeholder (to be cited by the academic teammate)
+    source: "UNICEF Parenting: 11 tips for communicating with your teen"
+    url: https://www.unicef.org/parenting/child-care/11-tips-communicating-your-teen
     en: Keep it a conversation, not an inspection; ask open questions about their week.
     ar-EG: خليها دردشة مش تفتيش؛ اسأل أسئلة مفتوحة عن أسبوعه.
+  - tip_id: general_02
+    area: general
+    bands: ["8-12", "13-15", "16-17"]
+    source: "CDC: Tips for Praising Your Teen"
+    url: https://www.cdc.gov/parenting-teens/tips-praising-teens/
+    en: When you see something good, tell them exactly what you liked about it; specific praise means more.
+    ar-EG: لما تشوف منه حاجة حلوة، قول له بالظبط إيه اللي عجبك فيها؛ المدح المحدد بيفرق أكتر.
+  - tip_id: general_03
+    area: general
+    bands: ["13-15", "16-17"]
+    source: "CDC: Tips for Understanding and Adapting to the Teen Years"
+    url: https://www.cdc.gov/parenting-teens/tips-understanding-and-adapting/
+    en: Give them some space; wanting independence is a normal part of growing up, and your relationship still matters a lot.
+    ar-EG: سيب له مساحة؛ إنه عايز يستقل ده طبيعي وهو بيكبر، وعلاقتكم لسه فارقة معاه جداً.
+  - tip_id: general_04
+    area: general
+    bands: ["8-12", "13-15", "16-17"]
+    source: "UNICEF Parenting: Four things you can do to support your teen's mental health"
+    url: https://www.unicef.org/parenting/health/four-things-you-can-do-support-your-teens-mental-health
+    en: Look after yourself too; ask for help when you feel overwhelmed, so you have the patience your child needs.
+    ar-EG: خد بالك من نفسك إنت كمان؛ اطلب مساعدة لما تحس إنك مضغوط، عشان يبقى عندك الصبر اللي ابنك محتاجه.
+  - tip_id: general_05
+    area: general
+    bands: ["8-12", "13-15", "16-17"]
+    source: "UNICEF Parenting: Teen mental health and social media"
+    url: https://www.unicef.org/parenting/mental-health/social-media-teens
+    en: Spend a short, focused one-on-one time with them every day, phone away, even just a few minutes.
+    ar-EG: اقضي معاه وقت قصير لوحدكم كل يوم وانت مركّز معاه والموبايل بعيد، ولو دقايق بس.
+  - tip_id: general_06
+    area: general
+    bands: ["13-15", "16-17"]
+    source: "UNICEF Parenting: 11 tips for communicating with your teen"
+    url: https://www.unicef.org/parenting/child-care/11-tips-communicating-your-teen
+    en: Share the lighter moments too, a joke, good news, a laugh together; not every talk has to be about rules.
+    ar-EG: شاركوا اللحظات الحلوة كمان، نكتة أو خبر حلو أو ضحكة سوا؛ مش كل كلام لازم يبقى عن القواعد.
+  - tip_id: general_07
+    area: general
+    bands: ["8-12", "13-15", "16-17"]
+    source: "WHO: Mental health of adolescents (fact sheet)"
+    url: https://www.who.int/news-room/fact-sheets/detail/adolescent-mental-health
+    en: Help them keep steady routines of sleep and exercise, and practise calming down and solving problems together.
+    ar-EG: ساعده يحافظ على مواعيد ثابتة للنوم والرياضة، واتدرّبوا سوا إزاي تهدّوا وتحلّوا المشاكل.
