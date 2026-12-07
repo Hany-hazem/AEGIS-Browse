@@ -76,5 +76,6 @@ def test_parent_reads_settings_of_own_device_only(client):
     assert body["language"] == "en" and "manual_unlock" in body
     assert client.put(f"/v1/settings/{dev}", headers=parent_headers(), json={**body, "language": "ar-EG"}).status_code == 200
     assert client.get(f"/v1/settings/{dev}", headers=parent_headers()).json() == {**body, "language": "ar-EG"}
+    assert client.get("/v1/device/config", headers=DEV_KEY).json()["language"] == "ar-EG"  # Task 3's config.get
     other = parent_headers("00000000-0000-4000-8000-00000000beef")
     assert client.get(f"/v1/settings/{dev}", headers=other).status_code == 404

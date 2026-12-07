@@ -17,6 +17,13 @@ CANARY = "CANARYxq7"
 DEV_KEY = {"Authorization": "Bearer test-device-key"}
 
 
+@pytest.fixture(autouse=True)
+def _fresh_breakers():
+    from aegis.models import router
+    for b in router.breakers.values():
+        b.ok()
+
+
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     # TEST_DATABASE_URL=postgresql://... runs the same tests on Postgres (Neon parity); tables are wiped per test
@@ -35,6 +42,9 @@ def client(tmp_path, monkeypatch):
     from aegis.api import main
     main._hits.clear()
     main._day_hits.clear()
+    main._inflight.clear()
+    from aegis.store import retention
+    retention._last_run = None
     with TestClient(main.app) as c:
         yield c
     db.reset_engine_for_tests()

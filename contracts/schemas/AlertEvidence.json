@@ -1,0 +1,43 @@
+{
+  "properties": {
+    "status": {
+      "enum": [
+        "pending_upload",
+        "released",
+        "none",
+        "expired"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Url"
+    },
+    "snippet_untrusted_page_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Snippet Untrusted Page Text"
+    }
+  },
+  "required": [
+    "status"
+  ],
+  "title": "AlertEvidence",
+  "type": "object"
+}

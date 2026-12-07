@@ -1,0 +1,23 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "maxLength": 8,
+      "minLength": 8,
+      "title": "Code",
+      "type": "string"
+    },
+    "consent_version": {
+      "maxLength": 20,
+      "minLength": 1,
+      "title": "Consent Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "consent_version"
+  ],
+  "title": "PairConfirm",
+  "type": "object"
+}

@@ -1,0 +1,129 @@
+"""API guards: pairing and classify limits (ADR-04, ADR-23, ADR-31), demo reset (ADR-14), retention (ADR-30),
+cache-key formula (ADR-13)."""
+import uuid
+from datetime import timedelta
+
+from conftest import DEV_KEY, page_request, parent_headers
+
+from aegis.settings import get_settings
+
+
+def test_pair_start_is_limited_per_ip(client):
+    ip = {"X-Forwarded-For": "6.6.6.6, 203.0.113.9"}  # first hop is caller-chosen; the last one counts
+    for i in range(10):
+        assert client.post("/v1/pair/start", headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.9"}).status_code == 200
+    r = client.post("/v1/pair/start", headers=ip)
+    assert r.status_code == 429 and r.json()["detail"] == {"reason": "rate_limited"}
+    assert client.post("/v1/pair/start", headers={"X-Forwarded-For": "203.0.113.10"}).status_code == 200
+
+
+def test_pair_confirm_validates_body(client):
+    code = client.post("/v1/pair/start").json()["code"]
+    bad = client.post("/v1/pair/confirm", headers=parent_headers(), json={"code": code, "consent_version": "v1", "x": 1})
+    assert bad.status_code == 422
+    assert client.post("/v1/pair/confirm", headers=parent_headers(), json={"code": code}).status_code == 422
+    ok = client.post("/v1/pair/confirm", headers=parent_headers(), json={"code": code.lower(), "consent_version": "v1"})
+    assert ok.status_code == 200
+
+
+def test_classify_concurrency_cap(client, fake):
+    from aegis.api import main
+    fake(judges=("safe", "safe"))
+    dev = get_settings().dev_device_id
+    main._inflight[dev] = 2  # two checks already running for this device
+    r = client.post("/v1/classify", json=page_request(), headers=DEV_KEY)
+    assert r.status_code == 429 and r.json()["detail"] == {"reason": "rate_limited"}
+    main._inflight[dev] = 1
+    assert client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code == 200
+    assert main._inflight[dev] == 1  # released again in the finally
+
+
+def test_demo_reset_clears_device_rate_limits(client, fake, monkeypatch):
+    fake(judges=("safe", "safe"))
+    monkeypatch.setattr(get_settings(), "rate_per_min", 1)
+    assert client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code == 200
+    assert client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code == 429
+    admin = {"Authorization": "Bearer test-admin"}
+    assert client.post(f"/v1/admin/demo-reset/{get_settings().dev_device_id}", headers=admin).status_code == 200
+    assert client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code == 200
+
+
+def test_rate_limit_keys_are_swept(monkeypatch):
+    from aegis.api import main
+    t = [5000.0]
+    monkeypatch.setattr(main.time, "monotonic", lambda: t[0])
+    monkeypatch.setattr(main, "_hits", main.defaultdict(main.deque))
+    monkeypatch.setattr(main, "_day_hits", main.defaultdict(int))
+    monkeypatch.setattr(main, "_sweep_at", 1000)
+    for i in range(1001):  # 1,001 one-off pairing callers
+        main._limit(f"ip:10.0.{i // 256}.{i % 256}", 10)
+    main._day_hits[("dev-old", "2000-01-01")] = 3
+    t[0] += 61
+    main._limit("ip:10.9.9.9", 10)  # past the threshold: the stale keys and the old day go
+    assert set(main._hits) == {"ip:10.9.9.9"} and ("dev-old", "2000-01-01") not in main._day_hits
+    assert main._sweep_at == 1000
+
+
+def test_admin_fallback_toggle(client, monkeypatch):
+    s = get_settings()
+    monkeypatch.setattr(s, "openrouter_api_key", "k")
+    monkeypatch.setattr(s, "allow_third_party_fallback", True)
+    admin = {"Authorization": "Bearer test-admin"}
+    assert client.post("/v1/admin/fallback", json={"enabled": False}).status_code in (401, 403)
+    r = client.post("/v1/admin/fallback", json={"enabled": False}, headers=admin)
+    assert r.json() == {"openrouter": "disabled"} and client.get("/v1/health").json()["openrouter"] == "disabled"
+    client.post("/v1/admin/fallback", json={"enabled": True}, headers=admin)
+    assert client.get("/v1/health").json()["openrouter"] == "enabled"
+
+
+def test_retention_purge(client):
+    from aegis.store import retention
+    from aegis.store.db import (AlertRow, DailyReportRow, LedgerNoteRow, LedgerRow, PairCode, VerdictCacheRow, now,
+                                session)
+    dev, t = get_settings().dev_device_id, now()
+    old, new = t - timedelta(days=31), t - timedelta(days=1)
+    old_id = str(uuid.uuid4())
+    with session() as s:
+        for ts, aid in ((old, old_id), (new, "a-new")):
+            s.add(AlertRow(alert_id=aid, device_id=dev, ts=ts, day=ts.date(), vault_key=aid, category="scam",
+                           trigger={}, summary_key="scam.repeat_visit", evidence_status="released", evidence_enc=b"x"))
+        s.add(AlertRow(alert_id="a-none", device_id=dev, ts=old, day=old.date(), vault_key="n", category="scam",
+                       trigger={}, summary_key="scam.digest_pattern", evidence_status="none"))
+        for d in (t.date() - timedelta(days=366), t.date()):
+            s.add(DailyReportRow(device_id=dev, date=d, tz="Africa/Cairo", report={}))
+        s.add(LedgerRow(entry_id="d-old", device_id=dev, ts=t - timedelta(days=366), kind="digest", payload={}, reason="r"))
+        s.add(LedgerRow(entry_id="al-old", device_id=dev, ts=t - timedelta(days=366), kind="alert", payload={}, reason="r"))
+        s.flush()
+        s.add(LedgerNoteRow(entry_id="d-old", text="note"))
+        s.add(VerdictCacheRow(key_hash="k-old", verdict={}, expires_at=t - timedelta(seconds=1)))
+        s.add(VerdictCacheRow(key_hash="k-new", verdict={}, expires_at=t + timedelta(hours=1)))
+        s.add(PairCode(code="USED0000", device_id=dev, expires_at=t + timedelta(minutes=5), used=True))
+        s.add(PairCode(code="EXPD0000", device_id=dev, expires_at=t - timedelta(minutes=1)))
+        s.add(PairCode(code="LIVE0000", device_id=dev, expires_at=t + timedelta(minutes=5)))
+        s.commit()
+    retention.purge()
+    assert not retention.due()
+    with session() as s:
+        a = s.get(AlertRow, old_id)
+        assert a.evidence_enc is None and a.evidence_status == "expired"
+        assert s.get(AlertRow, "a-new").evidence_status == "released"
+        assert s.get(AlertRow, "a-none").evidence_status == "none"
+        assert [r.date for r in s.query(DailyReportRow).all()] == [t.date()]
+        assert s.get(LedgerRow, "d-old") is None and s.get(LedgerRow, "al-old") is not None
+        assert {r.key_hash for r in s.query(VerdictCacheRow).all()} == {"k-new"}
+        assert {r.code for r in s.query(PairCode).all()} == {"LIVE0000"}
+    rel = client.post("/v1/vault/release", headers=DEV_KEY, json={
+        "schema_version": "2.1", "alert_id": old_id, "vault_key": old_id, "url": "x.example/a", "snippet": "s"})
+    assert rel.status_code == 409  # expired evidence can't be uploaded again
+
+
+def test_cache_key_formula_is_pinned(monkeypatch):
+    """ADR-13: the server owns the key; this pins the formula so it can't drift silently."""
+    from aegis.agents import evaluator
+    from aegis.contracts import ClassifyRequest, Settings
+    from aegis.guardrails import policy
+    monkeypatch.setattr(policy, "policy_version", lambda: "pinned")
+    req = ClassifyRequest.model_validate({**page_request(domain="Example.COM.", path="/watch/123?x=1",
+                                                         main_text="Hello  World 2026", text_total_chars=16)})
+    p = evaluator.prepare(req, Settings().model_dump())
+    assert p.key == "a88790db275dcd9dc6583511b726427d4ffc5291f5aee38b0308bf6310bb2910"

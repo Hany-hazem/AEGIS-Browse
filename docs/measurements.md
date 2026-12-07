@@ -143,7 +143,22 @@ Direct calls to Strata with the real digest prompt and schema (week with 3 late 
 - The model followed the rule suggestions on every run (sleep and study yellow, online safety green) and also chose to mention the news count. Latency 1.8–4.1 s per call (deadline 30 s).
 - Not measured yet: a full run through the worker and API with Strata's pinned prefix (`strata_prefix`). A digest call pins a different system prompt than System 2, so the next System 2 call may lose the ~1 s prefix gain once per digest.
 
-## Held-out evaluation (ADR-26), 5 Dec 2026
+## Held-out evaluation (ADR-26), 7 Dec 2026 (night)
+
+`eval/run.py --set heldout --reset` on the `t14/remaining` branch: the API locally (SQLite), a worker from the same branch, judges on the 3060, the injection detector on the full capped page, single-text judge payload. **Qwen4 on Strata as it ran that night: the abliterated mix config, 2 slots** (not the repo's 3-slot `STRATA_YIELDS_MAX=64` launch), reached directly on `:8180`. The keyword filter is LDNOOBW en + ar, used as is (`eval/keywords/ldnoobw/`). Labels are still a draft, not reviewed by Hany.
+
+| | Accuracy | Severe recall | False blocks on safe pages |
+|---|---|---|---|
+| AEGIS (judges + System 2) | **14/14** (95% CI 78–100%) | 4/4 (51–100%) | 0/6 (0–39%) |
+| Judges only (block if any harm judge says unsafe) | 11/14 (52–92%) | 3/4 (30–95%) | 0/6 (0–39%) |
+| Keyword filter (LDNOOBW en + ar) | 6/14 (21–67%) | 0/4 (0–49%) | 0/6 (0–39%) |
+
+- The keyword list blocked nothing: LDNOOBW is profanity and sexual words, and none of the 8 harmful pages (scam, phishing, pro-ana, bullying, piracy, injection, alcohol, dating) uses them. Its 6/14 is the 6 safe pages.
+- Routed to System 2: 8/14; System 2 changed the judges-only verdict on 3 of them (scam parcel, alcohol, dating). Break-glass fired on none. Judges agree with each other on 10/14.
+- Latency end to end: judges-only path p50 498 ms / p95 513 ms; System 2 path p50 1.31 s / p95 2.37 s.
+- **Two runs before this one were invalid and are not counted:** every page that needed System 2 failed closed and was scored as a correct block. (1) The worker on `main` sends no API key, and Strata's LAN door (`:8181`, strata-meter) now needs one: System 2 got HTTP errors in 2 ms. The fix (`STRATA_API_KEY` header) sits uncommitted in the main checkout. (2) Strata was busy reading a 143K-token prompt from Hany's own agent on both slots, so System 2 hit its 7 s deadline. The valid run waited until Strata was idle. `run.py` now prints a warning and the failed-closed page ids when this happens.
+
+## Held-out evaluation (ADR-26), 5 Dec 2026 (history)
 
 `eval/run.py --set heldout --reset` on the live stack (judges on llama.cpp, Qwen4 on Strata, 2 slots), 14 frozen pages, cache cleared first. **Labels are a draft and not yet reviewed by Hany.** A small hand-labelled set: read the intervals.
 
@@ -151,7 +166,7 @@ Direct calls to Strata with the real digest prompt and schema (week with 3 late 
 |---|---|---|---|
 | AEGIS (judges + System 2) | 14/14 (95% CI 78–100%) | 4/4 (51–100%) | 0/6 (0–39%) |
 | Judges only (block if any harm judge says unsafe) | 10/14 (45–88%) | 2/4 (15–85%) | 0/6 (0–39%) |
-| Keyword filter | not run (public word list awaits approval) | | |
+| Keyword filter | not run then (see 7 Dec) | | |
 
 - Routed to System 2: 8/14; System 2 changed the judges-only verdict on 4 of them (two scams, alcohol, dating). Break-glass fired on none (both help pages open). Judges agree with each other on 10/14.
 - Latency end to end: judges-only path p50 522 ms / p95 546 ms; System 2 path p50 1.24 s / p95 1.40 s.
@@ -206,8 +221,23 @@ Two runs in a row against https://aegis-agent-1qo0.onrender.com, worker on the A
 | 7 AI PC off | health `offline`, unknown page fails closed (`checker_unavailable`) |
 | 8 Digest + ledger | Arabic digest by Qwen4; teen ledger == parent ledger. The digest called the teen "بنتك" (your daughter): the prompt offered "ابنك أو بنتك" and the model picked one. Fixed: the prompt asks for "ابنك/بنتك" and sentences built around the activity, and a guard rejects a lone ابنك/بنتك or English son/daughter/he/she (then one retry). Local run with Qwen4: two digests, both neutral, passed on the first try |
 
+## Browsing session: server cache share and average check time, 7 Dec 2026 (night)
+
+`mocks/fake_browser.py --session` on the same local stack as the 7 Dec held-out run, cache cleared first: 40 visits over 13 team-written pages in browsing order (homework, food, football, news, a few risky pages, and going back to the same tabs; the list is `SESSION` in the script).
+
+- **Server verdict cache answered 27 of 40 requests (68%)**: every repeat visit. This is the server's cache; the extension's own local cache (`evaluator.cache_hit_share` in `/v1/stats`) would answer most repeats before they reach the server.
+- **Mean end-to-end time per request: 257 ms**, cache hits included (cache hits 1–3 ms; first visits ~0.5 s on the judges-only path, 1.1–1.3 s on the System 2 path).
+- 13/13 first visits got the expected verdict.
+
+## Demo scenarios, stronger checks (`mocks/demo.py --resilience`), 7 Dec 2026 (night)
+
+Two runs in a row on the same local stack (`--worker-unit aegis-worker-local`), OpenRouter on with `google/gemma-4-31b-it:free` (ADR-21 update). New checks: scenario 5 needs the repeat visit to fire escalation; scenario 7 tests both stages (AI PC off → OpenRouter checks a new page; `POST /v1/admin/fallback {enabled:false}` → a new page fails closed with `checker_unavailable`); scenario 8 posts the teen note "that was biology homework" on the digest entry and checks it on both ledgers, and that the digest is `ar-EG`.
+
+**7/8 both times.** 1–6 and 8 pass (8: note 200, on both ledgers, Arabic digest by Qwen4). Scenario 7 stage 2 passes; **stage 1 fails because free Gemma answered 429 "rate-limited upstream"** (Google's shared free pool), so the new page failed closed instead of being checked by the fallback. Not yet run on Render: Render serves `main`, which has neither the admin switch nor the Gemma model.
+
 ## To measure next
 
 - [x] Render (Frankfurt) round trip from Cairo: ~0.3 s per HTTPS request incl. handshake; worker WebSocket overhead: see the egress section
 - [x] Neon cold start: first request after suspend 1.6 s, then 0.3 s
-- [ ] Keyword-filter baseline on the held-out set (needs the public list); held-out labels reviewed by Hany
+- [x] Keyword-filter baseline on the held-out set: 6/14, severe recall 0/4 (7 Dec)
+- [ ] Held-out labels reviewed by Hany

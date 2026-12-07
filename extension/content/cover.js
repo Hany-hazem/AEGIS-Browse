@@ -59,7 +59,16 @@
     const chat = chatRoot();
     if (chat) return extractChat(chat);
     const root = d.querySelector("article, main, [role=main]") || d.body;
-    const full = clean(root ? root.innerText : "");
+    let full = clean(root ? root.innerText : "");
+    // Readability finds the main text on pages without <article>/<main>; keep the plain text if it finds little (ADR-38)
+    try {
+      const copy = d.cloneNode(true);
+      const own = copy.getElementById("aegis-cover");
+      if (own) own.remove();
+      const art = new Readability(copy, { charThreshold: 200 }).parse();
+      const text = clean(art && art.textContent);
+      if (text.length >= 500 && text.length >= full.length / 4) full = text;
+    } catch (_) { /* fall back to innerText */ }
     const meta = d.querySelector('meta[name="description"], meta[property="og:description"]');
     const ogType = d.querySelector('meta[property="og:type"]');
     const headings = [...d.querySelectorAll("h1, h2, h3")].map((h) => clean(h.innerText).slice(0, 200)).filter(Boolean).slice(0, 50);
@@ -83,9 +92,11 @@
     });
   }
 
-  // Up to 12 of the largest images, scored in the background; flagged ones are blurred with a note.
+  // Up to 12 of the largest images not scored yet, scored in the background; flagged ones are blurred with a note.
+  // scanned: img -> the src scored, so a lazy image whose placeholder src is swapped for the real one is scored again.
+  const scanned = new WeakMap();
   function pickImages() {
-    return [...document.images]
+    return [...document.images].filter((img) => scanned.get(img) !== (img.currentSrc || img.src))
       .map((img) => {
         const r = img.getBoundingClientRect();
         const w = img.naturalWidth || r.width || +img.getAttribute("width") || 0;
@@ -109,9 +120,11 @@
   async function scanImages() {
     const picked = pickImages();
     if (!picked.length) return null;
+    picked.forEach((x) => scanned.set(x.img, x.src));
     const res = await browser.runtime.sendMessage({ type: "images.scan", srcs: picked.map((x) => x.src) });
     (res && res.results || []).forEach((r, i) => { if (r && r.flagged) hide(picked[i].img); });
-    document.documentElement.dataset.aegisImagesChecked = String((res && res.signals && res.signals.images_checked) || 0);
+    const ds = document.documentElement.dataset;  // a running total over all batches (the e2e test reads it)
+    ds.aegisImagesChecked = String((+ds.aegisImagesChecked || 0) + ((res && res.signals && res.signals.images_checked) || 0));
     if (res && res.error) document.documentElement.dataset.aegisImagesError = res.error.slice(0, 200);
     return res ? res.signals : null;
   }
@@ -123,7 +136,7 @@
     if (covered) pauseMedia();
     const images = chatRoot() ? null : await scanImages().catch(() => null);
     const res = await browser.runtime.sendMessage({ type: "page.check", href: location.href, page: extract(), images });
-    if (res && res.action === "open") { hideCover(); watchChat(); }
+    if (res && res.action === "open") { hideCover(); watchChat(); watchImages(); }
     // "redirect": the background navigates the tab to the right AEGIS page
   }
 
@@ -135,13 +148,31 @@
     } catch (_) {
       res = null;
     }
-    if (res && res.cover === false) { hideCover(); return; }
+    if (res && res.cover === false) {  // allowlisted or cached allow: no check, but images are still scored (ADR-36)
+      hideCover();
+      if (!chatRoot()) whenReady().then(() => { scanImages().catch(() => {}); watchImages(); });
+      return;
+    }
     if (!res) { showCover(["We can't check this page right now.", "مش قادرين نتأكد من الصفحة دي دلوقتي."]); return; }
     try {
       await check();
     } catch (_) {
       showCover(["We can't check this page right now.", "مش قادرين نتأكد من الصفحة دي دلوقتي."]);
     }
+  }
+
+  // Images added after the page opened (lazy loading, infinite scroll): blur only, no new page check (ADR-36).
+  // At most one batch every 3 s; pickImages skips images already scored.
+  let imagesWatched = false, imageTimer = null;
+  function watchImages() {
+    if (imagesWatched || chatRoot() || !document.body) return;
+    imagesWatched = true;
+    const later = () => {
+      if (imageTimer) return;
+      imageTimer = setTimeout(() => { imageTimer = null; scanImages().catch(() => {}); }, 3000);
+    };
+    new MutationObserver(later).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener("load", (e) => { if (e.target && e.target.tagName === "IMG") later(); }, true);
   }
 
   // New chat messages: re-check the latest ones once the chat has been quiet for 2.5 s (a burst is checked as a

@@ -1,0 +1,7 @@
+{
+  "ok": true,
+  "changed": [
+    "allowlist_domains",
+    "values_strictness"
+  ]
+}

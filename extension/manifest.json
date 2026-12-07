@@ -42,6 +42,7 @@
       ],
       "js": [
         "shared/lib.js",
+        "vendor/Readability.js",
         "content/cover.js"
       ],
       "run_at": "document_start",

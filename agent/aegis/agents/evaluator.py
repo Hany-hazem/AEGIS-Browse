@@ -143,19 +143,13 @@ async def run_system2(pr: Prepared, judges: list[Judge], nsfw: int, t0: float, a
     rounds = 1
     left = CLASSIFY_DEADLINE_S - (time.monotonic() - t0)
     if out.get("action") == "read_more" and idx + 1 < len(pr.chunks) and left >= READ_MORE_MIN_LEFT_S:
-        out, src = await router.system2(system2_messages(pr, idx + 1, nsfw), deadline_s=left,
-                                        allow_fallback=allow_fallback)
-        rounds = 2
-    return _validate_s2(out), src, rounds
-
-
-def _validate_s2(out: dict[str, Any]) -> dict[str, Any]:
-    props = router.SYSTEM2_SCHEMA["properties"]
-    for k in ("label", "category", "severity", "reason_code", "action"):
-        if out.get(k) not in props[k]["enum"]:
-            raise WorkerUnavailable(f"system2 invalid {k}")
-    out["injection_seen"] = bool(out.get("injection_seen"))
-    return out
+        try:
+            out, src = await router.system2(system2_messages(pr, idx + 1, nsfw), deadline_s=left,
+                                            allow_fallback=allow_fallback)
+            rounds = 2
+        except WorkerUnavailable as e:  # keep the valid first answer (ADR-33)
+            log.warning("system2 read_more failed (%s); using the first answer", e)
+    return router.validate_system2(out), src, rounds
 
 
 # ------------------------------------------------------------------ decision

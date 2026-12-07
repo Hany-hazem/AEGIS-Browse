@@ -114,7 +114,40 @@
     return u !== String(url || "") && /^https?:/i.test(u) ? u : null;
   }
 
-  const api = { unwrapViewer, maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
+  // URLhaus/OpenPhish lines -> {hosts, urls} (ADR-35). A bare host or an IP blocks the whole host; a URL with a path
+  // blocks only that "host/path", so one payload on a shared host (github.com) does not block every page there.
+  function feedEntries(text) {
+    const hosts = [], urls = [];
+    for (const line of String(text || "").split("\n")) {
+      const t = line.trim();
+      if (!t || t.startsWith("#")) continue;
+      let u;
+      try { u = new URL(t); } catch (_) { continue; }
+      const host = u.hostname.toLowerCase().replace(/^www\./, "");
+      const ip = /^[\d.]+$/.test(host) || host.startsWith("[");
+      if (ip || u.pathname === "/" || u.pathname === "") hosts.push(host);
+      else urls.push(host + u.pathname);
+    }
+    return { hosts, urls };
+  }
+
+  // Bloom filter lookup for the big UT1 adult list; must match tools/build_ut1.py (32-bit FNV-1a, double hashing).
+  function fnv(s, seed) {
+    let h = seed >>> 0;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+    return h;
+  }
+  function bloomHas(bits, m, k, s) {
+    if (/[^\x00-\x7f]/.test(s)) return false;  // the list is ASCII (punycode) only
+    const h1 = fnv(s, 2166136261), h2 = (fnv(s, 0x5bd1e995) | 1) >>> 0;
+    for (let i = 0; i < k; i++) {
+      const x = ((h1 + Math.imul(i, h2)) >>> 0) % m;
+      if (!(bits[x >>> 3] & (1 << (x & 7)))) return false;
+    }
+    return true;
+  }
+
+  const api = { bloomHas, feedEntries, unwrapViewer, maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AegisLib = api;
 })(typeof self !== "undefined" ? self : this);

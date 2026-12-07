@@ -22,30 +22,33 @@ The server takes `device_id` from the device key. A parent can only reach device
 
 | Method | Path | Who | Notes |
 |---|---|---|---|
-| POST | `/v1/pair/start` | browser, no auth | → `{device_id, device_key, code, expires_at}`. Key works after the parent confirms |
+| POST | `/v1/pair/start` | browser, no auth | → `{device_id, device_key, code, expires_at}`. Key works after the parent confirms. 10/min per client IP (ADR-31) |
 | GET | `/v1/pair/status` | device | `pending` / `active` + family display name |
-| POST | `/v1/pair/confirm` | parent | `{code, consent_version}` |
-| GET | `/v1/device/config` | device | **new**: age band, allowlist, extra blocks, strictness, `policy_key`, `config_etag` |
+| POST | `/v1/pair/confirm` | parent | `{code, consent_version}` only: code 8 chars (any case), consent_version 1–20 chars; anything else → 422; 10/min per client IP (ADR-31) |
+| GET | `/v1/device/config` | device | **new**: age band, `language`, allowlist, extra blocks, strictness, `policy_key`, `config_etag` |
 | POST | `/v1/classify` | device | check one unknown page before it opens |
 | POST | `/v1/reports/daily` | device | upsert today's counts; response carries `config_etag` |
 | POST | `/v1/vault/release` | device | upload one vault entry after break-glass |
-| GET | `/v1/ledger` | device or parent | "What My Parent Sees" |
+| GET | `/v1/ledger` | device | "What My Parent Sees" |
+| GET | `/v1/parent/ledger?device_id` | parent | same entries, word for word, as the teen sees |
 | POST | `/v1/ledger/{entry_id}/note` | device | teen note; can't delete entries |
 | GET | `/v1/stats?device_id&period&date` | parent | numbers only, no AI |
 | GET | `/v1/digest?device_id&period` | parent | reads only (generated on report upload) |
 | POST | `/v1/digest/regenerate` | parent | demo |
-| GET | `/v1/alerts?device_id` | parent | |
+| GET | `/v1/alerts?device_id` | parent | `summary` (template text), `audit_entry_id` (the alert's ledger entry) |
 | GET | `/v1/alerts/{id}/evidence` | parent | audited on every read |
+| GET | `/v1/settings/{device_id}` | parent | current settings |
 | PUT | `/v1/settings/{device_id}` | parent | writes a `settings_change` ledger entry |
 | GET | `/v1/health` | anyone | `{worker: online/offline, models, openrouter}` |
-| POST | `/v1/admin/demo-reset` | admin token | demo devices only |
+| POST | `/v1/admin/demo-reset/{device_id}` | admin token | demo devices only |
+| POST | `/v1/admin/fallback` | admin token | `{enabled: bool}`: OpenRouter off/on in the running process only (demo scenario 7); returns `{openrouter: state}` |
 | WS | `/v1/worker` | worker | AI PC dials out |
 
 ## `POST /v1/classify`
 
 Call it **only** for the committed top-level document (after redirects; no iframes; on pushState only if the cleaned path changed) that is not allowlisted, not blocked by Sentinel, not in the category lists, and not in your local verdict cache.
 
-Request (abridged; see `contracts/examples/classify_request.json`):
+Request (abridged; see `contracts/examples/classify.request.json`):
 
 ```json
 {
@@ -105,7 +108,7 @@ Response:
 | `vault_key` added (ADR-14) | Key vault entries by it; count `repeat_visit_count` on the vault entry (prior attempts at this severe page) |
 | Vault entries store **cleaned** domain + masked path and a ≤300-char Readability snippet (ADR-15) | Never `location.href`, never input/textarea values |
 | Chat senders replaced by `User A`, `User B` (ADR-24) | Do this before sending `kind: chat` |
-| `429 {reason: "rate_limited"}` (ADR-23) | Show it differently from "can't check" |
+| `429 {reason: "rate_limited"}` (ADR-23: 20/min, 500/day, 2 at once per device) | Show it differently from "can't check" |
 | **Client timeout 15 s → fail closed in the browser** (ADR-12) | Timeout / 5xx / network error → "We can't check this page right now" |
 | `decided_by: fallback`, `reason_code` added | Display only |
 
@@ -130,5 +133,6 @@ Accepted only for an open alert of your device with a matching `vault_key`. The 
 - Digest `areas[].change` strings are written by code (numbers are always correct); `sentences` contain no numbers. Status `red` = handed off to Escalation. New fields: `tip.source`, `differs_from_rules` (where the model overrode the rule suggestion), `guard_failures`, `alert_ids`. `GET /v1/digest` answers 404 until a digest exists for that period.
 - `contracts/` is generated from the code: `cd agent && uv run python scripts/export_contracts.py` writes `openapi.json`, `schemas/`, `categories.json` and `examples/` (real responses, fake models); `tests/test_contracts.py` checks every example.
 - Ledger entries have `send_at`; `status` is computed (`pending_send` until `send_at`).
-- Alerts' `summary` comes from a template; `evidence.snippet` must be shown labelled as *page text (untrusted)*.
-- Evidence is kept 30 days (was 90).
+- Alerts' `summary` comes from a template (`agent/aegis/config/alert_templates.yaml`, key = `summary_key` = `family.rule`) in the settings `language`, re-rendered on every read (ADR-32). `audit_entry_id` is the alert's ledger entry. The evidence endpoint's `snippet_untrusted_page_text` must be shown labelled as *page text (untrusted)*. Shapes: `contracts/schemas/Alerts.json`, `AlertEvidence.json`, examples `alerts.json`, `alert.evidence.json`.
+- Evidence is kept 30 days (was 90), then its status becomes `expired` (evidence statuses: `pending_upload`, `released`, `none` for a Digest pattern alert, `expired`). Daily reports and digests are kept 1 year (ADR-30).
+- `manual_unlock` is still accepted in settings but does nothing: manual unlock was cut (ADR-15).

@@ -24,6 +24,11 @@ class WorkerUnavailable(Exception):
     """No fresh worker, model down, socket dropped, deadline passed or bad output."""
 
 
+class NotAFault(WorkerUnavailable):
+    """Not counted by the router breakers (ADR-33): refused before sending (offline, model down, no time left)
+    or the socket dropped (the worker is gone and its status already says so)."""
+
+
 @dataclass
 class _Conn:
     ws: WebSocket
@@ -96,7 +101,7 @@ class WorkerRegistry:
     def _fail_all(conn: _Conn, why: str) -> None:
         for fut in conn.pending.values():
             if not fut.done():
-                fut.set_exception(WorkerUnavailable(why))
+                fut.set_exception(NotAFault(why))
         conn.pending.clear()
 
     # ---- jobs ----
@@ -104,12 +109,12 @@ class WorkerRegistry:
                   needs: tuple[str, ...] = ()) -> dict[str, Any]:
         c = self._conn
         if not self.online() or c is None:
-            raise WorkerUnavailable("worker offline")
+            raise NotAFault("worker offline")
         for name in needs:
             if c.models.get(name) != "up":
-                raise WorkerUnavailable(f"model {name} not up")
+                raise NotAFault(f"model {name} not up")
         if deadline_s <= 0.05:
-            raise WorkerUnavailable("deadline passed")
+            raise NotAFault("deadline passed")
         job_id = str(uuid.uuid4())
         fut: asyncio.Future = asyncio.get_running_loop().create_future()
         c.pending[job_id] = fut
@@ -123,8 +128,8 @@ class WorkerRegistry:
             raise WorkerUnavailable(f"{task} timed out") from e
         except WorkerUnavailable:
             raise
-        except Exception as e:  # noqa: BLE001  (socket send failure etc.)
-            raise WorkerUnavailable(f"{task} send failed: {type(e).__name__}") from e
+        except Exception as e:  # noqa: BLE001  (socket send failure: the socket is gone, like _fail_all)
+            raise NotAFault(f"{task} send failed: {type(e).__name__}") from e
         finally:
             c.pending.pop(job_id, None)
         if not res.get("ok"):

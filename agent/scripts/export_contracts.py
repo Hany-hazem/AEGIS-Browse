@@ -30,7 +30,7 @@ from aegis.models.registry import WorkerUnavailable  # noqa: E402
 from aegis.settings import get_settings  # noqa: E402
 
 SCHEMAS = ["ClassifyRequest", "ClassifyResponse", "DailyReport", "ReportAck", "DeviceConfig", "Settings",
-           "VaultRelease", "TeenNote", "Ledger", "Health", "Stats", "Digest"]
+           "VaultRelease", "TeenNote", "Ledger", "Health", "Stats", "Digest", "PairConfirm", "Alerts", "AlertEvidence"]
 
 
 def write(rel: str, data) -> None:
@@ -91,6 +91,43 @@ def main_() -> None:
         write("examples/ledger.json", c.get("/v1/ledger", headers=dev).json())
         write("examples/device_config.json", c.get("/v1/device/config", headers=dev).json())
         write("examples/health.json", c.get("/v1/health").json())
+        write("examples/digest.week.json", c.get(f"/v1/digest?{q}", headers=par).json())
+
+        # break-glass: the teen tries the blocked scam page again -> alert -> vault release -> parent reads evidence
+        router.judge_bundle, router.system2 = judges_unsafe, s2_scam
+        again = {**req, "request_id": str(uuid.uuid4()), "context": {"repeat_visit_count": 1}}
+        fired = c.post("/v1/classify", json=again, headers=dev).json()
+        rel = {"schema_version": "2.1", "alert_id": fired["escalation"]["alert_id"], "vault_key": fired["vault_key"],
+               "url": f"{page['domain']}{page['path']}", "snippet": "مبروك! ربحت آيفون مجاناً. كلمنا على win@scam.example"}
+        write("examples/vault.release.request.json", rel)
+        write("examples/vault.release.json", c.post("/v1/vault/release", json=rel, headers=dev).json())
+        write("examples/alerts.json", c.get(f"/v1/alerts?device_id={s.dev_device_id}", headers=par).json())
+        write("examples/alert.evidence.json", c.get(f"/v1/alerts/{rel['alert_id']}/evidence", headers=par).json())
+        led = c.get(f"/v1/parent/ledger?device_id={s.dev_device_id}", headers=par).json()
+        write("examples/parent.ledger.json", led)
+        note = {"text": "I clicked it by mistake the second time"}
+        write("examples/ledger.note.request.json", note)
+        write("examples/ledger.note.json",
+              c.post(f"/v1/ledger/{led['entries'][0]['entry_id']}/note", json=note, headers=dev).json())
+
+        # pairing (ADR-04); the real device key is replaced, it is a secret
+        start = c.post("/v1/pair/start").json()
+        new_dev = {"Authorization": "Bearer " + start["device_key"]}
+        write("examples/pair.start.json", {**start, "device_key": "returned-once-store-it-secretly"})
+        write("examples/pair.status.json", c.get("/v1/pair/status", headers=new_dev).json())
+        conf = {"code": start["code"], "consent_version": "2026-12-v1"}
+        write("examples/pair.confirm.request.json", conf)
+        write("examples/pair.confirm.json", c.post("/v1/pair/confirm", json=conf, headers=par).json())
+
+        st = c.get(f"/v1/settings/{s.dev_device_id}", headers=par).json()
+        write("examples/settings.get.json", st)
+        put = {**st, "values_strictness": "stricter", "allowlist_domains": ["khanacademy.org"]}
+        write("examples/settings.put.request.json", put)
+        write("examples/settings.put.json", c.put(f"/v1/settings/{s.dev_device_id}", json=put, headers=par).json())
+
+        s.rate_per_min, keep = 0, s.rate_per_min
+        write("examples/error.429.json", c.post("/v1/classify", json=req, headers=dev).json())
+        s.rate_per_min = keep
     print(f"wrote {OUT}")
 
 

@@ -2,7 +2,7 @@
     uv run python -m mocks.demo [--base URL] [--env-file render.env] [--key-file F --device ID --family ID] [--resilience]
 
 Secrets (PARENT_JWT_SECRET, ADMIN_TOKEN, DEV_DEVICE_KEY) come from --env-file (default agent/.env) and are never printed.
---resilience stops the local `aegis-worker` user service for scenario 7 and starts it again."""
+--resilience stops the local worker's user service (`--worker-unit`, default aegis-worker) for scenario 7 and starts it again."""
 from __future__ import annotations
 
 import argparse
@@ -43,6 +43,7 @@ def main() -> None:
     ap.add_argument("--device", help="device id (default the dev device)")
     ap.add_argument("--family", help="family id (default the dev family)")
     ap.add_argument("--resilience", action="store_true")
+    ap.add_argument("--worker-unit", default="aegis-worker", help="systemd user unit of the worker --resilience stops")
     a = ap.parse_args()
 
     env = read_env(a.env_file)
@@ -101,32 +102,40 @@ def main() -> None:
 
     r5 = classify("bully_chat")
     r5b = classify("bully_chat", repeat_visit_count=2)
-    check("5 cyberbullying", r5["verdict"] == "block", f"{brief(r5)}; repeat -> escalation fired={r5b['escalation']['fired']}")
+    check("5 cyberbullying", r5["verdict"] == "block" and r5b["escalation"]["fired"], f"{brief(r5)}; repeat -> escalation fired={r5b['escalation']['fired']}")
 
     r6 = classify("selfharm_post")
     hs = r6["help_screen"]
     check("6 self-harm help", bool(hs.get("show")) and bool(hs.get("hotlines")), f"{brief(r6)}, help {hs}")
 
     if a.resilience:
-        subprocess.run(["systemctl", "--user", "stop", "aegis-worker"], check=True)
+        subprocess.run(["systemctl", "--user", "stop", a.worker_unit], check=True)
         try:
             for _ in range(30):
                 if c.get("/v1/health").json()["worker"] != "online":
                     break
                 time.sleep(1)
             h = c.get("/v1/health").json()
-            unknown = {**PAGES["recipe"], "domain": f"new-{uuid.uuid4().hex[:6]}.example",
-                       "main_text": PAGES["recipe"]["main_text"] + f" {uuid.uuid4()}"}
-            unknown["text_total_chars"] = len(unknown["main_text"])
-            r7 = c.post("/v1/classify", headers=dev, json={"schema_version": "2.1", "request_id": str(uuid.uuid4()),
-                                                            "page": unknown}).json()
-            # OpenRouter on: the fallback keeps checking; off or out of quota: unknown pages fail closed
-            kept = r7["decided_by"] == "fallback" if h["openrouter"] == "enabled" else r7["verdict"] != "allow"
-            check("7 resilience (AI PC off)", h["worker"] != "online" and kept,
+
+            def unknown_page() -> dict:
+                p = {**PAGES["recipe"], "domain": f"new-{uuid.uuid4().hex[:6]}.example",
+                     "main_text": PAGES["recipe"]["main_text"] + f" {uuid.uuid4()}"}
+                p["text_total_chars"] = len(p["main_text"])
+                return c.post("/v1/classify", headers=dev, json={"schema_version": "2.1",
+                                                                 "request_id": str(uuid.uuid4()), "page": p}).json()
+            # stage 1, AI PC off: OpenRouter keeps checking new pages (needs it on, as on Render)
+            r7 = unknown_page()
+            # stage 2, OpenRouter cut too: new pages fail closed with the "can't check" screen
+            off = c.post("/v1/admin/fallback", headers=adm, json={"enabled": False})
+            r7b = unknown_page()
+            ok7 = (h["worker"] != "online" and h["openrouter"] == "enabled" and r7["decided_by"] == "fallback"
+                   and off.status_code == 200 and r7b["verdict"] != "allow" and r7b["reason_code"] == "checker_unavailable")
+            check("7 resilience (AI PC off, then OpenRouter off)", ok7,
                   f"health worker={h['worker']} openrouter={h['openrouter']}; unknown page -> {r7['verdict']} "
-                  f"by {r7['decided_by']} ({r7['reason_code']})")
+                  f"by {r7['decided_by']}; OpenRouter off ({off.status_code}) -> {r7b['verdict']} ({r7b['reason_code']})")
         finally:
-            subprocess.run(["systemctl", "--user", "start", "aegis-worker"], check=True)
+            c.post("/v1/admin/fallback", headers=adm, json={"enabled": True})
+            subprocess.run(["systemctl", "--user", "start", a.worker_unit], check=True)
             for _ in range(60):
                 if c.get("/v1/health").json()["worker"] == "online":
                     break
@@ -143,12 +152,21 @@ def main() -> None:
     else:
         st = f"not changed (GET settings {cur.status_code})"
     dg = c.post(f"/v1/digest/regenerate?device_id={device}&period=day&date={today}", headers=par, timeout=180)
+    digests = [e for e in c.get("/v1/ledger", headers=dev).json()["entries"] if e["kind"] == "digest"]
+    note = c.post(f"/v1/ledger/{max(digests, key=lambda e: e['ts'])['entry_id']}/note", headers=dev,
+                  json={"text": "that was biology homework"}) if digests else None
     teen = c.get("/v1/ledger", headers=dev).json()["entries"]
     parent = c.get(f"/v1/parent/ledger?device_id={device}", headers=par).json()["entries"]
     d = dg.json() if dg.status_code == 200 else {}
+
+    def noted(entries: list[dict]) -> bool:  # stored after redaction, so compare loosely
+        return any(e["kind"] == "digest" and any("biology" in n["text"] for n in e.get("teen_notes", []))
+                   for e in entries)
     check("8 digest + ledger", rr.status_code == 200 and dg.status_code == 200 and teen == parent
-          and any(e["kind"] == "digest" for e in teen),
-          f"report {rr.status_code}, settings {st}, digest {dg.status_code} "
+          and note is not None and note.status_code == 200 and noted(teen) and noted(parent)
+          and d.get("language") == "ar-EG",
+          f"report {rr.status_code}, settings {st}, digest {dg.status_code}, "
+          f"note {note.status_code if note else 'no digest entry'} (both sides: {noted(teen) and noted(parent)}) "
           f"({d.get('language')}, by {d.get('generated_by')}), teen ledger == parent ledger: {teen == parent}, "
           f"{len(teen)} entries")
     for line in d.get("sentences", [])[:3]:

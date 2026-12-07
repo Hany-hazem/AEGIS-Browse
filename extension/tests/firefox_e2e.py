@@ -201,6 +201,27 @@ def main() -> None:
             for e in errs or []:
                 print("      console:", str(e)[:300])
 
+        def images_checked(want: str, after: float) -> str:  # images are scored after the page opens (3 s batches)
+            end, n = time.time() + after, ""
+            while time.time() < end:
+                n = wd.cmd("POST", "/execute/sync", {"script": "return document.documentElement.dataset.aegisImagesChecked || ''", "args": []})
+                if n == want:
+                    break
+                time.sleep(0.5)
+            return n
+        if u == "opened":
+            wd.cmd("POST", "/execute/sync", {"script": (
+                "const i = document.createElement('img'); i.src = 'img0.png?late'; i.width = 200; i.height = 200;"
+                "document.body.appendChild(i);"), "args": []})
+            n = images_checked("4", 10)
+            check("image added after the page opened is scored", n == "4", f"images checked: {n!r}")
+            wd.cmd("POST", "/execute/sync", {"script": "document.images[3].src = 'img1.png?swap';", "args": []})
+            n = images_checked("5", 10)  # lazy loading swaps a placeholder src for the real one
+            check("image whose src changed is scored again", n == "5", f"images checked: {n!r}")
+        u = landed(visit(f"{base}/images.html"))  # second visit: cached allow, no page check
+        n = images_checked("3", 6) if u == "opened" else ""
+        check("images scored on a cached-allow page", u == "opened" and n == "3", f"{u}, images checked: {n!r}")
+
         def chat_visit() -> tuple[str, str]:
             first = landed(visit(f"{base}/chat.html"))
             end, u = time.time() + 30, ""

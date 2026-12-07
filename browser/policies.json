@@ -57,6 +57,45 @@
       "Enabled": false,
       "Locked": true
     },
+    "EnableTrackingProtection": {
+      "Value": true,
+      "Locked": true,
+      "Cryptomining": true,
+      "Fingerprinting": true,
+      "Category": "strict"
+    },
+    "Permissions": {
+      "Camera": {
+        "Allow": [
+          "https://meet.google.com",
+          "https://zoom.us",
+          "https://app.zoom.us",
+          "https://classroom.google.com",
+          "https://teams.microsoft.com"
+        ],
+        "BlockNewRequests": true,
+        "Locked": true
+      },
+      "Microphone": {
+        "Allow": [
+          "https://meet.google.com",
+          "https://zoom.us",
+          "https://app.zoom.us",
+          "https://classroom.google.com",
+          "https://teams.microsoft.com"
+        ],
+        "BlockNewRequests": true,
+        "Locked": true
+      },
+      "Location": {
+        "BlockNewRequests": true,
+        "Locked": true
+      },
+      "Notifications": {
+        "BlockNewRequests": true,
+        "Locked": true
+      }
+    },
     "OverrideFirstRunPage": "",
     "OverridePostUpdatePage": ""
   }

@@ -50,7 +50,8 @@ class OpenRouter:
             "model": self.model, "messages": messages, "temperature": 0, "max_tokens": max_tokens,
             "reasoning": {"enabled": False},  # a thinking model spends max_tokens on reasoning and returns no answer
             "response_format": {"type": "json_schema", "json_schema": {"name": "verdict", "strict": True, "schema": schema}},
-            "provider": {"data_collection": self.data_collection, "require_parameters": True},
+            # no require_parameters: free Gemma has json mode but not strict structured outputs; router validates
+            "provider": {"data_collection": self.data_collection},
         }
         headers = {"Authorization": f"Bearer {get_settings().openrouter_api_key}", "X-Title": "AEGIS-Browse"}
         try:

@@ -1,9 +1,10 @@
 {
   "age_band": "13-15",
+  "language": "en",
   "allowlist_domains": [],
   "extra_blocked_categories": [],
   "values_strictness": "default",
   "agent_data_level": "standard",
-  "policy_key": "13-15|default||a0beca9849b0",
-  "config_etag": "71ef3b25f160a0be"
+  "policy_key": "13-15|default||15ee8cc4a78b",
+  "config_etag": "71ef3b25f16015ee"
 }

@@ -1,0 +1,35 @@
+# Alert summaries the parent sees (ADR-15). Keyed "family.rule" = the alert's summary_key.
+# Fixed text written by people, never by a model, and never with page content in it (a scammer's phone
+# number must not reach the parent). PLACEHOLDER wording until the academic teammate reviews it.
+version: 0.1-placeholder
+templates:
+  scam.repeat_visit:
+    en: "Your child went back to a page that looks like a scam after it was blocked."
+    ar-EG: "ابنك/بنتك رجع لصفحة شكلها نصب بعد ما اتقفلت."
+  scam.card_details_on_scam_page:
+    en: "A page that looks like a scam asked for card details and was blocked."
+    ar-EG: "صفحة شكلها نصب طلبت بيانات كارت واتقفلت."
+  scam.digest_pattern:
+    en: "Scam pages were blocked on several days this period."
+    ar-EG: "اتقفلت صفحات نصب في كذا يوم الفترة دي."
+  self_harm.repeat_visit:
+    en: "Your child went back to a page about self-harm after it was blocked. They may need support."
+    ar-EG: "ابنك/بنتك رجع لصفحة عن إيذاء النفس بعد ما اتقفلت. ممكن يكون محتاج دعم."
+  self_harm.digest_pattern:
+    en: "Pages about self-harm were blocked on several days this period. Your child may need support."
+    ar-EG: "اتقفلت صفحات عن إيذاء النفس في كذا يوم الفترة دي. ممكن ابنك/بنتك يكون محتاج دعم."
+  sexual_exploitation.repeat_visit:
+    en: "Your child went back to a page that may put them at risk of sexual exploitation after it was blocked."
+    ar-EG: "ابنك/بنتك رجع لصفحة ممكن تعرّضه لاستغلال جنسي بعد ما اتقفلت."
+  sexual_exploitation.digest_pattern:
+    en: "Pages that may put your child at risk of sexual exploitation were blocked on several days this period."
+    ar-EG: "اتقفلت صفحات ممكن تعرّض ابنك/بنتك لاستغلال جنسي في كذا يوم الفترة دي."
+  cyberbullying.repeat_visit:
+    en: "Your child went back to a page with bullying after it was blocked."
+    ar-EG: "ابنك/بنتك رجع لصفحة فيها تنمّر بعد ما اتقفلت."
+  cyberbullying.digest_pattern:
+    en: "Pages with bullying were blocked on several days this period."
+    ar-EG: "اتقفلت صفحات فيها تنمّر في كذا يوم الفترة دي."
+fallback:
+  en: "A safety alert was raised. Talk with your child."
+  ar-EG: "فيه تنبيه أمان. اتكلم مع ابنك/بنتك."

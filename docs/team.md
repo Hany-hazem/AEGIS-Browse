@@ -97,7 +97,7 @@ The AI needs rules and texts written by a person and backed by sources. They liv
 |---|---|---|
 | `age_rules.yaml` | Rules per age band (8–12, 13–15, 16–17): screen time, late-night use, study/leisure | AAP Family Media Plan, WHO, UNICEF |
 | `values.yaml` | Egyptian family values layer: what counts as alcohol, gambling, dating, immodest content | team decision; keep it conservative |
-| `tips.yaml` | 30–50 short parenting tips in English and Egyptian Arabic | UNICEF and WHO parenting guidance |
+| `tips.yaml` | 30–50 short parenting tips in English and Egyptian Arabic (48 cited tips in place, ADR-37; review wording and Arabic) | UNICEF and WHO parenting guidance |
 | `safe_links.yaml` | Safe-alternative links per category, Arabic and English | Egyptian Knowledge Bank, school platforms |
 | `help_texts.yaml` | Care messages the teen sees | keep it short, kind, never blaming |
 | test pages | 30 labelled pages incl. Egyptian news/politics, help-seeking, values pages | see ADR-26 in [decisions.md](decisions.md) |
