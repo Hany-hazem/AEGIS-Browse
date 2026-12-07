@@ -7,7 +7,7 @@ const store = browser.storage.local;
 
 const S = {
   lists: { malicious: new Set(), blocked: new Map(), study: new Set() },  // blocked: domain -> category
-  feeds: new Set(),
+  feeds: { hosts: new Set(), urls: new Set() },  // urls: "host/raw path" (ADR-31)
   config: null,
   cache: new Map(),       // "domain/path" -> {res, exp}   (local verdict cache, server ttl_s)
   tabs: new Map(),        // tabId -> {key, category, verdict, card}
@@ -55,30 +55,24 @@ async function loadLists() {
   S.lists.blocked = new Map();
   for (const [cat, domains] of Object.entries(demo.blocked_categories)) for (const d of domains) S.lists.blocked.set(d, cat);
   const { feeds } = await store.get("feeds");
-  if (feeds && feeds.hosts) S.feeds = new Set(feeds.hosts);
-}
-
-function hostsFromFeed(text) {
-  const out = [];
-  for (const line of text.split("\n")) {
-    const t = line.trim();
-    if (!t || t.startsWith("#")) continue;
-    try { out.push(new URL(t).hostname.toLowerCase().replace(/^www\./, "")); } catch (_) { /* skip */ }
-  }
-  return out;
+  // a cache from before ADR-31 (whole hosts only) is skipped; the refresh at start replaces it
+  if (feeds && feeds.urls) S.feeds = { hosts: new Set(feeds.hosts), urls: new Set(feeds.urls) };
 }
 
 async function refreshFeeds() {
-  const hosts = new Set();
+  const hosts = new Set(), urls = new Set();
   for (const url of Object.values(C.FEEDS)) {
     try {
       const r = await fetch(url, { cache: "no-store" });
-      if (r.ok) hostsFromFeed(await r.text()).forEach((h) => hosts.add(h));
+      if (!r.ok) continue;
+      const e = L.feedEntries(await r.text());
+      e.hosts.forEach((h) => hosts.add(h));
+      e.urls.forEach((u) => urls.add(u));
     } catch (_) { /* keep the last good copy */ }
   }
-  if (hosts.size) {
-    S.feeds = hosts;
-    await store.set({ feeds: { at: Date.now(), hosts: [...hosts] } });
+  if (hosts.size || urls.size) {
+    S.feeds = { hosts, urls };
+    await store.set({ feeds: { at: Date.now(), hosts: [...hosts], urls: [...urls] } });
   }
 }
 
@@ -87,8 +81,9 @@ function allowlisted(domain) {
   return L.domainIn(domain, S.lists.study) || L.domainIn(domain, parent);
 }
 
-function listBlock(domain) {
-  if (L.domainIn(domain, S.lists.malicious) || S.feeds.has(domain)) return "phishing";
+// rawPath: the unmasked pathname, because feed paths hold the long IDs cleanUrl would turn into [id]
+function listBlock(domain, rawPath) {
+  if (L.domainIn(domain, S.lists.malicious) || S.feeds.hosts.has(domain) || S.feeds.urls.has(domain + rawPath)) return "phishing";
   const parts = domain.split(".");
   for (let i = 0; i < parts.length - 1; i++) {
     const cat = S.lists.blocked.get(parts.slice(i).join("."));
@@ -241,7 +236,7 @@ browser.webRequest.onBeforeRequest.addListener((d) => {
   let cleaned;
   try { cleaned = L.cleanUrl(d.url); } catch (_) { return {}; }
   if (!/^https?:/.test(d.url) || allowlisted(cleaned.domain)) return {};
-  const cat = listBlock(cleaned.domain);
+  const cat = listBlock(cleaned.domain, new URL(d.url).pathname);
   if (!cat) return {};
   logEvent({ label: "unsafe", category: cat, verdict: "block", source: "list" });
   return { redirectUrl: ui("blocked", { reason: "list_block", links: "generic", cat }) };
