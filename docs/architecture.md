@@ -16,6 +16,8 @@ Decisions and their reasons: [decisions.md](decisions.md). Numbers: [measurement
 
 ## 1. System overview
 
+For the video and the proposal: [diagrams/system-overview.html](diagrams/system-overview.html) (interactive, exports PNG/SVG; source `diagrams/system-overview.json`, made with Archify).
+
 ```mermaid
 flowchart LR
   subgraph PC["Teen's Windows PC"]

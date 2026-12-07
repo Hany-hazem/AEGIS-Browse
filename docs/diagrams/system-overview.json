@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "AEGIS-Browse: system overview",
+    "output": "docs/diagrams/system-overview.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    { "id": "teen", "type": "external", "label": "Teen", "sublabel": "AEGIS browser (Firefox)", "icon": "person", "pos": [40, 300], "size": [140, 64] },
+    { "id": "ext", "type": "frontend", "label": "Built-in extension", "sublabel": "lists · cover · NSFWJS · vault", "pos": [300, 300], "size": [170, 64], "tag": "evidence stays here" },
+    { "id": "api", "type": "backend", "label": "Agent API", "sublabel": "FastAPI on Render", "pos": [640, 300], "size": [150, 64] },
+    { "id": "agents", "type": "backend", "label": "Three agents", "sublabel": "Evaluator · Digest · Escalation", "pos": [860, 300], "size": [180, 64] },
+    { "id": "router", "type": "backend", "label": "Model router", "sublabel": "deadlines · fail closed", "pos": [1140, 300], "size": [160, 64] },
+    { "id": "openrouter", "type": "external", "label": "OpenRouter :free", "sublabel": "fallback, no data kept", "pos": [1400, 300], "size": [160, 64] },
+    { "id": "dashboard", "type": "frontend", "label": "Parent dashboard", "sublabel": "digest · alerts · ledger", "pos": [640, 120], "size": [150, 64] },
+    { "id": "guard", "type": "security", "label": "Guardrails (code)", "sublabel": "re-clean · publish() · checks", "pos": [860, 460], "size": [180, 64] },
+    { "id": "db", "type": "database", "label": "Neon Postgres", "sublabel": "labels · counts · ledger", "pos": [860, 620], "size": [180, 64] },
+    { "id": "worker", "type": "backend", "label": "AI PC worker", "sublabel": "dials out · heartbeat 5 s", "pos": [1140, 600], "size": [160, 64] },
+    { "id": "judges", "type": "security", "label": "Two harm judges", "sublabel": "Qwen3Guard · Nemotron", "pos": [1090, 760], "size": [160, 64] },
+    { "id": "s2", "type": "backend", "label": "Qwen4-35B-A3B", "sublabel": "System 2 · Digest", "pos": [1290, 760], "size": [160, 64] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Teen's Windows PC", "wraps": ["teen", "ext"] },
+    { "kind": "region", "label": "Render free tier", "wraps": ["api", "agents", "router", "guard"] },
+    { "kind": "region", "label": "AI PC (nothing listens)", "wraps": ["worker", "judges", "s2"] }
+  ],
+  "connections": [
+    { "id": "visit", "from": "teen", "to": "ext", "label": "opens a page", "variant": "emphasis" },
+    { "id": "classify", "from": "ext", "to": "api", "label": "cleaned text, no URL", "variant": "emphasis" },
+    { "id": "to-agents", "from": "api", "to": "agents", "variant": "emphasis" },
+    { "id": "to-router", "from": "agents", "to": "router", "label": "model calls", "variant": "emphasis" },
+    { "id": "fallback", "from": "router", "to": "openrouter", "label": "fallback", "variant": "dashed" },
+    { "id": "parent", "from": "dashboard", "to": "api", "label": "parent JWT", "variant": "security" },
+    { "id": "redact", "from": "agents", "to": "guard", "label": "labels only", "variant": "security" },
+    { "id": "store", "from": "guard", "to": "db", "label": "writes" },
+    { "id": "wss", "from": "worker", "to": "router", "label": "WSS, outbound" },
+    { "id": "judge-jobs", "from": "worker", "to": "judges" },
+    { "id": "s2-jobs", "from": "worker", "to": "s2" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Agents", "items": ["Evaluator: two judges, reads more when unsure, escalates to System 2", "Digest: compares with the teen's own pattern", "Escalation: break-glass only on agreement + a pattern"] },
+    { "dot": "rose", "title": "Privacy", "items": ["Only domain + masked path leave the browser", "Server keeps labels and counts", "Severe pages stay in the browser's encrypted vault"] },
+    { "dot": "cyan", "title": "Fail closed", "items": ["AI PC off: fallback model, no break-glass", "Nothing can judge: the page stays covered"] }
+  ]
+}
