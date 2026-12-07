@@ -60,7 +60,7 @@ Moving to a hosted model server is a configuration change.
 | Accuracy vs a keyword filter (LDNOOBW en + ar, as is) | on the held-out set: keyword filter **6/14**, severe recall **0/4** (it blocked nothing); AEGIS 14/14. The brief's 30-page set is not built | measurements.md, 7 Dec |
 | Average check time | judges-only path p50 0.52 s; System 2 path p50 1.24 s; cache hit 1–6 ms. On Render from Cairo, a homework page opens in 0.6–0.7 s | measurements.md, 5 and 7 Dec |
 | Share of pages answered from the cache | **68%** (27 of 40) from the server cache in a 40-visit, 13-page browsing session; mean **257 ms** per request, cache hits included | measurements.md, 7 Dec |
-| Demo scenarios | On Render **8/8**, twice in a row (OpenRouter off, older checks). With the stronger checks, locally and on Render (8 Dec): **7/8** twice; scenario 7's OpenRouter stage fails while free Gemma answers 429 | measurements.md, 7 Dec |
+| Demo scenarios | On Render **8/8**, twice in a row (OpenRouter off, older checks). With the stronger checks on Render after the Nemotron fallback (8 Dec): **7/8** twice; scenario 7 passes; scenario 2's verdict is right but came from the fallback because Strata was busy with another agent's long prompt | measurements.md, 7 Dec |
 | Browser extension end to end (headless Firefox against Render) | **17/17**: pairing, help screens, break-glass, vault release, list block, cache, images, chat, daily report | extension/README.md, 7 Dec |
 
 ## 6. Honest limits
