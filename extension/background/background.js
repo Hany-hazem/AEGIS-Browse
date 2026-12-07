@@ -54,6 +54,18 @@ async function loadLists() {
   S.lists.study = new Set(demo.study);
   S.lists.blocked = new Map();
   for (const [cat, domains] of Object.entries(demo.blocked_categories)) for (const d of domains) S.lists.blocked.set(d, cat);
+  // UT1 category lists (ADR-38): small ones as domain lists, the adult list as a Bloom filter
+  const get = (f) => fetch(browser.runtime.getURL("lists/ut1/" + f));
+  const ut1 = await (await get("ut1.json")).json();
+  for (const [cat, l] of Object.entries(ut1.lists)) {
+    const set = cat === "phishing" ? S.lists.malicious : null;
+    for (const d of (await (await get(l.file)).text()).split("\n")) {
+      if (!d) continue;
+      if (set) set.add(d); else if (!S.lists.blocked.has(d)) S.lists.blocked.set(d, cat);
+    }
+  }
+  S.blooms = [];
+  for (const [cat, b] of Object.entries(ut1.bloom)) S.blooms.push({ cat, m: b.m, k: b.k, bits: new Uint8Array(await (await get(b.file)).arrayBuffer()) });
   const { feeds } = await store.get("feeds");
   // a cache from before ADR-35 (whole hosts only) is skipped; the refresh at start replaces it
   if (feeds && feeds.urls) S.feeds = { hosts: new Set(feeds.hosts), urls: new Set(feeds.urls) };
@@ -86,7 +98,8 @@ function listBlock(domain, rawPath) {
   if (L.domainIn(domain, S.lists.malicious) || S.feeds.hosts.has(domain) || S.feeds.urls.has(domain + rawPath)) return "phishing";
   const parts = domain.split(".");
   for (let i = 0; i < parts.length - 1; i++) {
-    const cat = S.lists.blocked.get(parts.slice(i).join("."));
+    const d = parts.slice(i).join(".");
+    const cat = S.lists.blocked.get(d) || (S.blooms || []).find((b) => L.bloomHas(b.bits, b.m, b.k, d))?.cat;
     if (cat) return cat;
   }
   return null;

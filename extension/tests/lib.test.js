@@ -77,3 +77,18 @@ test("feedEntries: a URL with a path blocks only that path, a bare host or an IP
   assert.deepStrictEqual(e.urls, ["github.com/x/y/raw/evil.exe"]);
   assert.deepStrictEqual(e.hosts, ["1.2.3.4", "bad.example"]);
 });
+
+test("UT1 adult Bloom filter: the build's sample domains hit, other domains almost never do", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const dir = path.join(__dirname, "..", "lists", "ut1");
+  const meta = JSON.parse(fs.readFileSync(path.join(dir, "ut1.json"), "utf8"));
+  const b = meta.bloom.sexual;
+  const bits = new Uint8Array(fs.readFileSync(path.join(dir, b.file)));
+  assert.strictEqual(bits.length, Math.ceil(b.m / 8));
+  for (const d of b.check) assert.ok(L.bloomHas(bits, b.m, b.k, d), d);  // same hash as tools/build_ut1.py
+  let fp = 0;
+  for (let i = 0; i < 20000; i++) if (L.bloomHas(bits, b.m, b.k, `aegis-test-${i}-${i * 7919}.example`)) fp++;
+  assert.ok(fp <= 5, `false positives: ${fp}/20000`);
+  for (const d of ["google.com", "wikipedia.org", "ekb.eg", "classroom.google.com", "youtube.com", "github.com"])
+    assert.ok(!L.bloomHas(bits, b.m, b.k, d), d);
+});

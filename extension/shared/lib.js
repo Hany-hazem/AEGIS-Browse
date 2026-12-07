@@ -131,7 +131,23 @@
     return { hosts, urls };
   }
 
-  const api = { feedEntries, unwrapViewer, maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
+  // Bloom filter lookup for the big UT1 adult list; must match tools/build_ut1.py (32-bit FNV-1a, double hashing).
+  function fnv(s, seed) {
+    let h = seed >>> 0;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
+    return h;
+  }
+  function bloomHas(bits, m, k, s) {
+    if (/[^\x00-\x7f]/.test(s)) return false;  // the list is ASCII (punycode) only
+    const h1 = fnv(s, 2166136261), h2 = (fnv(s, 0x5bd1e995) | 1) >>> 0;
+    for (let i = 0; i < k; i++) {
+      const x = ((h1 + Math.imul(i, h2)) >>> 0) % m;
+      if (!(bits[x >>> 3] & (1 << (x & 7)))) return false;
+    }
+    return true;
+  }
+
+  const api = { bloomHas, feedEntries, unwrapViewer, maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AegisLib = api;
 })(typeof self !== "undefined" ? self : this);

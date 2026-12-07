@@ -1,0 +1,54 @@
+{
+ "source": "UT1 blacklists, Université Toulouse Capitole (dsi.ut-capitole.fr/blacklists), CC BY-SA 4.0",
+ "built": "2026-12-07",
+ "lists": {
+  "gambling": {
+   "file": "gambling.txt",
+   "count": 95194
+  },
+  "dating": {
+   "file": "dating.txt",
+   "count": 10563
+  },
+  "drugs": {
+   "file": "drugs.txt",
+   "count": 614
+  },
+  "phishing": {
+   "file": "phishing.txt",
+   "count": 246294
+  }
+ },
+ "bloom": {
+  "sexual": {
+   "file": "sexual.bloom",
+   "count": 4598263,
+   "m": 110186549,
+   "k": 17,
+   "p": 1e-05,
+   "sha256": "b0c5f9077d83ccd9c3a502652448c10a55a3b33f8a438a04b7e4ef31bf274cee",
+   "check": [
+    "0-12kids.com",
+    "anal-clip-free-movie-porn.blogspot.rs",
+    "beast-6zii.blogspot.co.il",
+    "briceitkattwr.blogspot.co.il",
+    "cllvlryclo.blogspot.lu",
+    "diaryofbarbiesworstenemy.blogspot.com.br",
+    "excellent-porn-ugyyge.blogspot.lu",
+    "freepicsandmovies.com",
+    "granporno.blogspot.it",
+    "hotsexgif.blogspot.ru",
+    "k9vidz.blogspot.li",
+    "love-the-family.tumblr.com",
+    "mrfreelancexx.blogspot.co.il",
+    "onlyfansexx.blogspot.tw",
+    "porno-show.blogspot.fi",
+    "ruffsstuffblog.blogspot.dk",
+    "sexy-babe-world.blogspot.hr",
+    "srvagrimssgrionline.com",
+    "tiny-titties.blogspot.sk",
+    "watchmeonline6.blogspot.co.za"
+   ]
+  }
+ }
+}

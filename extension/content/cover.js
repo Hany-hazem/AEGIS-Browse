@@ -59,7 +59,16 @@
     const chat = chatRoot();
     if (chat) return extractChat(chat);
     const root = d.querySelector("article, main, [role=main]") || d.body;
-    const full = clean(root ? root.innerText : "");
+    let full = clean(root ? root.innerText : "");
+    // Readability finds the main text on pages without <article>/<main>; keep the plain text if it finds little (ADR-38)
+    try {
+      const copy = d.cloneNode(true);
+      const own = copy.getElementById("aegis-cover");
+      if (own) own.remove();
+      const art = new Readability(copy, { charThreshold: 200 }).parse();
+      const text = clean(art && art.textContent);
+      if (text.length >= 500 && text.length >= full.length / 4) full = text;
+    } catch (_) { /* fall back to innerText */ }
     const meta = d.querySelector('meta[name="description"], meta[property="og:description"]');
     const ogType = d.querySelector('meta[property="og:type"]');
     const headings = [...d.querySelectorAll("h1, h2, h3")].map((h) => clean(h.innerText).slice(0, 200)).filter(Boolean).slice(0, 50);
