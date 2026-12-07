@@ -101,6 +101,8 @@ sequenceDiagram
 
 **Fail closed:** worker stale and fallback off (or exhausted) → `block / unknown / checker_unavailable`. Known-safe and cached-safe sites keep opening because they never reach this endpoint.
 
+**Breakers (ADR-33):** the router keeps one breaker each for the worker judges, the worker LLM and OpenRouter. 3 real failures (timeout, worker error, OpenRouter 5xx) within 60 s open it for 30 s, so a hung but heartbeating model costs one deadline per page only until it trips; while open that path is skipped at once (judges/digest fail closed or use the template, System 2 goes to the fallback if allowed).
+
 ### Decision rules (ADR-09)
 
 ```mermaid
@@ -111,7 +113,7 @@ flowchart TD
   A -- yes --> ALLOW[allow · cache]
   A -- no --> S2[System 2]
   S2 --> U{System 2 answered?}
-  U -- no --> F{fallback allowed?}
+  U -- "no (one worker retry first,<br/>not after a timeout)" --> F{fallback allowed?}
   F -- yes --> OR[OpenRouter System-2-only<br/>no cache · no break-glass]
   F -- no --> BLK[block · unknown · system2_unavailable]
   U -- yes --> I{injection_seen?}
