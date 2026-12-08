@@ -126,6 +126,13 @@ def main(src: Path) -> None:
   --toolbarbutton-border-radius: 10px !important;
 }}
 """)
+    # User-Agent says "Firefox/153.0", not "AEGIS/153.8.0": sites with bot filters (ekb.eg) reset unknown browsers.
+    # Only the project's moz.configure may set this (mozconfig is refused).
+    mc = src / "browser" / "moz.configure"
+    marker = "# AEGIS: standard User-Agent"
+    t = mc.read_text()
+    if marker not in t:
+        mc.write_text(t + f'\n{marker}\nimply_option("MOZ_APP_UA_NAME", "Firefox")\n')
     # What My Parent Sees opens at 330px (Firefox's 18em squeezed the ledger); a width the user drags to still wins,
     # since Firefox keeps it as an inline style
     marker = "/* AEGIS sidebar width */"
