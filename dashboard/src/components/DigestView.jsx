@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { formatTs } from "../i18n/useI18n";
 import { ApiError } from "../api/client";
 
 const PERIODS = ["day", "week", "month", "year"];
@@ -125,7 +126,7 @@ export default function DigestView({ client, deviceId, t, onOpenAlerts }) {
               <div>
                 <h2>{t("digestSummaryTitle")}</h2>
                 <div className="code-tag">
-                  {digest.period?.from} → {digest.period?.to} · {digest.age_band} · {digest.language}
+                  {formatTs(digest.period?.from, { dateStyle: "medium" })} → {formatTs(digest.period?.to, { dateStyle: "medium" })}
                 </div>
               </div>
             </div>
@@ -149,7 +150,6 @@ export default function DigestView({ client, deviceId, t, onOpenAlerts }) {
                         {areaTitle === `area_${a.area}` ? a.area : areaTitle}
                       </div>
                       <div dir="auto">{a.change}</div>
-                      <div className="code-tag">{a.rule_id}</div>
                     </div>
                     <span className={`status-badge badge-${cls}`}>
                       <span className={`dot dot-${cls}`} />

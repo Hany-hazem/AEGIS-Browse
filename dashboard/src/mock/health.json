@@ -1,6 +1,6 @@
 {
   "status": "ok",
-  "worker": "offline",
-  "models": {},
-  "openrouter": "disabled"
+  "worker": "online",
+  "models": {"qwen3guard-gen-4b": "up", "nemotron-3.5-cs": "up", "qwen4-35b-a3b": "up"},
+  "openrouter": "enabled"
 }

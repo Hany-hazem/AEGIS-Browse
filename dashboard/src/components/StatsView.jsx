@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { formatTs } from "../i18n/useI18n";
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -40,7 +41,10 @@ export default function StatsView({ client, deviceId, t }) {
   }, [load]);
 
   const byDay = stats?.screen_time_min?.by_day || [];
-  const dayLabels = byDay.map((_, i) => `#${i + 1}`);
+  const from = stats?.period?.from ? new Date(`${stats.period.from}T12:00:00`) : null;
+  const dayLabels = byDay.map((_, i) => from
+    ? formatTs(new Date(from.getTime() + i * 864e5).toISOString(), byDay.length <= 7 ? { weekday: "short", day: "numeric" } : { day: "numeric", month: "short" })
+    : `${i + 1}`);
   const study = stats?.minutes_by_kind?.study || 0;
   const leisure = stats?.minutes_by_kind?.leisure || 0;
   const other = stats?.minutes_by_kind?.other || 0;

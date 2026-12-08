@@ -12,7 +12,8 @@
       },
       "aegis@aegis-browse.example": {
         "installation_mode": "allowed",
-        "updates_disabled": true
+        "updates_disabled": true,
+        "default_area": "navbar"
       }
     },
     "InstallAddonsPermission": {
@@ -44,6 +45,14 @@
       },
       "browser.download.open_pdf_attachments_inline": {
         "Value": true,
+        "Status": "locked"
+      },
+      "browser.startup.homepage": {
+        "Value": "about:newtab",
+        "Status": "locked"
+      },
+      "browser.tabs.firefox-view": {
+        "Value": false,
         "Status": "locked"
       }
     },
@@ -97,6 +106,7 @@
       }
     },
     "OverrideFirstRunPage": "",
-    "OverridePostUpdatePage": ""
+    "OverridePostUpdatePage": "",
+    "NoDefaultBookmarks": true
   }
 }

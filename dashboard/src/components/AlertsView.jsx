@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { formatTs } from "../i18n/useI18n";
 
 export default function AlertsView({ client, deviceId, t }) {
   const [alerts, setAlerts] = useState([]);
@@ -79,7 +80,7 @@ export default function AlertsView({ client, deviceId, t }) {
                     <span className="dot dot-red" />
                     {catLabel === `cat_${al.category}` ? al.category : catLabel}
                   </span>
-                  <span className="code-tag">{al.ts}</span>
+                  <span className="code-tag">{formatTs(al.ts)}</span>
                 </div>
                 <span className="status-badge badge-neutral">
                   {t(`evidence_${evStatus}`)}
@@ -92,14 +93,9 @@ export default function AlertsView({ client, deviceId, t }) {
                 <strong>{t("alertTriggerLabel")}:</strong>{" "}
                 {al.trigger?.judges_agreed ? `${t("alertJudgesAgreed")} · ` : ""}
                 {al.trigger?.system2_confirmed ? `${t("alertSystem2Confirmed")} · ` : ""}
-                {t("alertRuleLabel")} <span className="code-tag">{al.trigger?.rule || al.summary_key}</span>
+                {(() => { const r = al.trigger?.rule; const l = t(`rule_${r}`); return r && l !== `rule_${r}` ? l : ""; })()}
               </div>
 
-              {al.audit_entry_id ? (
-                <div className="code-tag" style={{ marginTop: 4 }}>
-                  {t("alertAuditRef")} {al.audit_entry_id}
-                </div>
-              ) : null}
 
               <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 {canReveal && !evData ? (

@@ -1,0 +1,13 @@
+# AEGIS browser: Linux x86_64 build (native). Same branding and options as the Windows mozconfig.
+ac_add_options --target=x86_64-pc-linux-gnu
+ac_add_options --enable-bootstrap
+ac_add_options --enable-release
+ac_add_options --disable-debug
+ac_add_options --disable-tests
+ac_add_options --disable-crashreporter
+ac_add_options --disable-updater
+ac_add_options --with-branding=browser/branding/aegis
+ac_add_options --with-app-name=aegis
+ac_add_options --with-app-basename=AEGIS
+
+mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-aegis-linux64
