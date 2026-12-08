@@ -9,6 +9,15 @@ export function applyDocumentDirection(lang) {
   document.documentElement.dir = isAr ? "rtl" : "ltr";
 }
 
+// Same format as the browser sidebar (extension/ui/ui-core.js formatTs), so both ledgers read alike.
+export function formatTs(iso, opts = { dateStyle: "medium", timeStyle: "short" }) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return String(iso);
+  const isAr = document.documentElement.lang === "ar-EG";
+  return new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-GB", { ...opts, numberingSystem: "latn" }).format(d);
+}
+
 export function useI18n(initial = "en") {
   const [lang, setLangState] = useState(() => {
     try {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { formatTs } from "../i18n/useI18n";
 
 function statusDotClass(status) {
   if (status === "red") return "dot-red";
@@ -59,10 +60,7 @@ function LedgerPayload({ entry, t }) {
     return (
       <div className="ledger-payload">
         {p.summary ? <div dir="auto" style={{ fontWeight: 600 }}>{p.summary}</div> : null}
-        <div className="code-tag">
-          {p.category ? `${p.category} · ` : ""}
-          {p.trigger?.rule || ""}
-        </div>
+        {p.category ? <div className="muted" dir="auto">{p.category}</div> : null}
       </div>
     );
   }
@@ -158,8 +156,8 @@ export default function LedgerView({ client, deviceId, t }) {
               </div>
 
               <div className="code-tag">
-                {entry.ts}
-                {isPending && entry.send_at ? ` · ${t("ledgerWillSendAt", { ts: entry.send_at })}` : ""}
+                {formatTs(entry.ts)}
+                {isPending && entry.send_at ? ` · ${t("ledgerWillSendAt", { ts: formatTs(entry.send_at) })}` : ""}
               </div>
 
               <LedgerPayload entry={entry} t={t} />

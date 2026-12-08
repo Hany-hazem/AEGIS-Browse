@@ -25,6 +25,7 @@ rustup target add x86_64-pc-windows-msvc
 
 - **Needs:** about 40 GB of disk for the source, objdir and toolchains (`~/.mozbuild` alone is 11 GB), and about 30 GB of free RAM. On the AI PC, stop Strata first (`kill` the `serve.server` process on :8180), then restart it afterwards with `agent/scripts/run_models.sh 8180`.
 - **Output:** `obj-aegis-win64/dist/aegis-153.8.0.en-US.win64.zip`. Unzip it on Windows and run `aegis.exe`.
+- **Linux build (x86_64):** same steps with `MOZCONFIG=browser/mozconfig.linux` (objdir `obj-aegis-linux64`; no `msitools` or Windows Rust target needed). Then copy the `.xpi` and `policies.json` into `obj-aegis-linux64/dist/bin/distribution` as `build.sh` does, and `./mach package`. Output: `obj-aegis-linux64/dist/aegis-153.8.0.en-US.linux-x86_64.tar.xz` (101 MB, about 15 minutes with 10 jobs on 8 Dec). Run `./aegis/aegis`.
 
 ## Status (7 Dec 2026)
 
