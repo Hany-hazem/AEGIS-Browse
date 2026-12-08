@@ -32,6 +32,8 @@ class ServerSettings(BaseSettings):
     rate_per_day: int = 500
     rate_concurrent: int = 2
     pair_per_min_per_ip: int = 10              # ADR-04: pair/start and pair/confirm, no auth on start
+    ask_per_min: int = 10                      # "Ask AEGIS", per device (same pattern as ADR-31)
+    ask_per_day: int = 50
     rate_exempt_devices: str = ""              # comma-separated device ids (eval device)
     global_classify_per_day: int = 1500        # all devices together; caps Render egress at ~3.5 GB/month (docs/measurements.md)
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"  # comma-separated CORS origins for the static dashboard

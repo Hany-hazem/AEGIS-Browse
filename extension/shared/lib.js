@@ -147,7 +147,16 @@
     return true;
   }
 
-  const api = { bloomHas, feedEntries, unwrapViewer, maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport };
+  // "Ask AEGIS" request body: question trimmed and capped; the page only as domain + cleaned path, and only for web pages.
+  function askBody(question, href) {
+    const body = { schema_version: "2.1", question: String(question || "").trim().slice(0, 500) };
+    if (href && /^https?:/i.test(href)) {
+      try { body.page = cleanUrl(href); } catch (_) { /* not a URL: ask without the page */ }
+    }
+    return body;
+  }
+
+  const api = { bloomHas, feedEntries, unwrapViewer, maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport, askBody };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AegisLib = api;
 })(typeof self !== "undefined" ? self : this);

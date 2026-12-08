@@ -29,6 +29,7 @@ The server takes `device_id` from the device key. A parent can only reach device
 | POST | `/v1/classify` | device | check one unknown page before it opens |
 | POST | `/v1/reports/daily` | device | upsert today's counts; response carries `config_etag` |
 | POST | `/v1/vault/release` | device | upload one vault entry after break-glass |
+| POST | `/v1/ask` | device | "Ask AEGIS" online-safety helper; 10/min and 50/day per device; never stored |
 | GET | `/v1/ledger` | device | "What My Parent Sees" |
 | GET | `/v1/parent/ledger?device_id` | parent | same entries, word for word, as the teen sees |
 | POST | `/v1/ledger/{entry_id}/note` | device | teen note; can't delete entries |
@@ -126,6 +127,25 @@ Same as v2.0 (B3.4), plus `local_cache_hits` and `list_hits` (so the cache-share
 ```
 
 Accepted only for an open alert of your device with a matching `vault_key`. The server masks emails and card-like numbers.
+
+## `POST /v1/ask` ("Ask AEGIS")
+
+```json
+{"schema_version": "2.1", "question": "Is this site safe? It says I won free Robux",
+ "page": {"domain": "free-robux.example", "path": "/claim"}}
+```
+
+`question` 1–500 chars; `page` is optional and is domain + cleaned path only (the server drops any `?query`/`#fragment` again). Response (`contracts/schemas/AskResponse.json`):
+
+```json
+{"kind": "answer", "text": "No. Sites that promise free Robux …", "hotlines": []}
+```
+
+- `kind`: `answer` (System 2 text: plain text, at most 120 words), `refused` (off-topic or harmful: the hand-written `ask_refused` text), `help` (self-harm: the hand-written `self_harm_help` text plus `hotlines`). Show `text` as **text, never HTML**.
+- Scope: online safety only (is a link/site/message safe, scams, privacy, bullying, why a page was blocked), in the device's `age_band` and `language` (prompt `agent/aegis/prompts/ask.v1.txt`).
+- Guardrails: the question is cleaned (emails, cards, phones masked), then goes through the harm judges and the injection detector before System 2; the answer goes through the judges again and is replaced by `ask_refused` if any judge says unsafe. Worker only: never sent to OpenRouter.
+- Errors: `429 {"detail": {"reason": "rate_limited"}}` (10/min, 50/day per device, its own budget, apart from classify; `ASK_PER_MIN`, `ASK_PER_DAY`), `503 {"detail": {"reason": "assistant_unavailable"}}` (judges or System 2 down, ~8 s timeout).
+- Privacy: the question and answer are never stored or logged; only a daily count (`daily_counters`, name `ask`).
 
 ## Task 2 endpoints
 

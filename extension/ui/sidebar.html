@@ -6,6 +6,7 @@
   <title>AEGIS — What My Parent Sees</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="sidebar.css">
+  <link rel="stylesheet" href="ask.css">
 </head>
 <body data-page="sidebar">
   <header class="sidebar-head">
@@ -25,6 +26,18 @@
     <p class="sidebar-sub" id="sb-sub">You and your parent see the exact same summary. You can add a note to any entry.</p>
   </header>
 
+  <section class="ask" id="ask" aria-labelledby="ask-title">
+    <h2 class="ask-title" id="ask-title">Ask AEGIS</h2>
+    <form class="ask-form" id="ask-form">
+      <textarea class="ask-input" id="ask-input" maxlength="500" rows="2" dir="auto" required></textarea>
+      <div class="ask-actions">
+        <label class="ask-page"><input type="checkbox" id="ask-page" checked> <span id="ask-page-label">About the page I'm on</span></label>
+        <button type="submit" class="btn btn-primary ask-submit" id="ask-submit">Ask</button>
+      </div>
+    </form>
+    <div class="ask-out" id="ask-out" aria-live="polite" hidden></div>
+  </section>
+
   <main class="sidebar-body">
     <div id="sb-state" class="sb-state" hidden></div>
     <div id="entries" class="entries" aria-live="polite"></div>
@@ -32,5 +45,6 @@
 
   <script src="ui-core.js"></script>
   <script src="sidebar.js"></script>
+  <script src="ask.js"></script>
 </body>
 </html>

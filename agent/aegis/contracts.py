@@ -191,6 +191,26 @@ class DeviceConfig(Resp):
     config_etag: str
 
 
+# ---------- /v1/ask ("Ask AEGIS" helper) ----------
+
+class AskPage(Req):
+    """The page the teen is on, already cleaned by the extension: domain + masked path, never a query or page text."""
+    domain: str = Field(max_length=253)
+    path: str = Field(default="/", max_length=512)
+
+
+class AskRequest(Versioned):
+    question: str = Field(min_length=1, max_length=500)
+    page: AskPage | None = None
+
+
+class AskResponse(Resp):
+    """kind=answer: model text (plain text, <=120 words). refused / help: hand-written text from help_texts.yaml."""
+    kind: Literal["answer", "refused", "help"]
+    text: str
+    hotlines: list[str] = Field(default_factory=list)
+
+
 # ---------- vault / ledger ----------
 
 class VaultRelease(Versioned):
