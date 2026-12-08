@@ -350,13 +350,84 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   }
 });
 
+// ---------------------------------------------------------------- Task 3 theme + toolbar shortcut
+const THEME_LIGHT = {
+  frame: "#efece3",
+  tab_background_text: "#4a4a52",
+  toolbar: "#ffffff",
+  toolbar_text: "#18181b",
+  toolbar_field: "#f6f4ee",
+  toolbar_field_text: "#18181b",
+  toolbar_field_border: "#dcd7ca",
+  toolbar_field_focus: "#0f4c5c",
+  toolbar_bottom_separator: "#e4e0d6",
+  tab_line: "#0f4c5c",
+  tab_selected: "#ffffff",
+  tab_text: "#18181b",
+  sidebar: "#ffffff",
+  sidebar_text: "#18181b",
+  sidebar_border: "#e4e0d6",
+  ntp_background: "#f6f4ee",
+  ntp_text: "#18181b",
+  icons: "#4a4a52",
+  icons_attention: "#0f4c5c",
+};
+
+const THEME_DARK = {
+  frame: "#111317",
+  tab_background_text: "#b4bac7",
+  toolbar: "#171a20",
+  toolbar_text: "#eef0f5",
+  toolbar_field: "#21262e",
+  toolbar_field_text: "#eef0f5",
+  toolbar_field_border: "#2d3340",
+  toolbar_field_focus: "#2dd4bf",
+  toolbar_bottom_separator: "#252a34",
+  tab_line: "#2dd4bf",
+  tab_selected: "#171a20",
+  tab_text: "#eef0f5",
+  sidebar: "#171a20",
+  sidebar_text: "#eef0f5",
+  sidebar_border: "#252a34",
+  ntp_background: "#111317",
+  ntp_text: "#eef0f5",
+  icons: "#b4bac7",
+  icons_attention: "#2dd4bf",
+};
+
+const darkSchemeMq = typeof window !== "undefined" && window.matchMedia
+  ? window.matchMedia("(prefers-color-scheme: dark)")
+  : null;
+
+function applyBrowserTheme() {
+  if (!browser.theme || !browser.theme.update) return;
+  const isDark = !!(darkSchemeMq && darkSchemeMq.matches);
+  browser.theme.update({ colors: isDark ? THEME_DARK : THEME_LIGHT }).catch(() => {});
+}
+
+if (darkSchemeMq && darkSchemeMq.addEventListener) {
+  darkSchemeMq.addEventListener("change", applyBrowserTheme);
+}
+
+if (browser.browserAction && browser.browserAction.onClicked) {
+  browser.browserAction.onClicked.addListener(() => {
+    if (browser.sidebarAction && browser.sidebarAction.toggle) {
+      browser.sidebarAction.toggle().catch(() => {});
+    } else if (browser.sidebarAction && browser.sidebarAction.open) {
+      browser.sidebarAction.open().catch(() => {});
+    }
+  });
+}
+
 // ---------------------------------------------------------------- start
 browser.runtime.onInstalled.addListener(async () => {
+  applyBrowserTheme();
   const { device_key } = await store.get("device_key");
   if (!device_key) browser.tabs.create({ url: ui("pairing") });
 });
 
 (async () => {
+  applyBrowserTheme();
   await loadLists();
   const { config } = await store.get("config");
   S.config = config || null;

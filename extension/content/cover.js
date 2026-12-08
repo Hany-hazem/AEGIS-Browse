@@ -6,22 +6,64 @@
   const L = self.AegisLib;
   let cover = null, covered = false, cardSent = false;
 
+  function shieldSvg() {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 64 64");
+    svg.setAttribute("width", "40");
+    svg.setAttribute("height", "40");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("style", "display:block;margin:0 auto 4px");
+    const p1 = document.createElementNS(ns, "path");
+    p1.setAttribute("d", "M32 6L52 13.5V30.5C52 43.2 43.4 53.1 32 58C20.6 53.1 12 43.2 12 30.5V13.5L32 6Z");
+    p1.setAttribute("fill", "#0F4C5C");
+    const p2 = document.createElementNS(ns, "path");
+    p2.setAttribute("d", "M23.5 32.5L29.5 38.5L41.5 25.5");
+    p2.setAttribute("stroke", "#F8FAFC");
+    p2.setAttribute("stroke-width", "4.2");
+    p2.setAttribute("stroke-linecap", "round");
+    p2.setAttribute("stroke-linejoin", "round");
+    svg.appendChild(p1);
+    svg.appendChild(p2);
+    return svg;
+  }
+
   function showCover(text) {
     if (!cover) {
       cover = document.createElement("div");
       cover.id = "aegis-cover";
       cover.setAttribute("style", [
-        "position:fixed", "inset:0", "z-index:2147483647", "background:#0f1720", "color:#e6edf3",
-        "display:flex", "flex-direction:column", "align-items:center", "justify-content:center", "gap:12px",
-        "font:500 20px/1.5 system-ui,sans-serif", "text-align:center",
+        "position:fixed", "inset:0", "z-index:2147483647", "background:#f6f4ee", "color:#18181b",
+        "display:flex", "align-items:center", "justify-content:center", "padding:24px",
+        "font:500 16px/1.55 system-ui,-apple-system,sans-serif", "text-align:center", "box-sizing:border-box",
       ].map((x) => x + " !important").join(";"));
     }
     cover.textContent = "";
-    for (const line of text || ["Checking this page...", "بنتأكد من الصفحة دي..."]) {
+    const card = document.createElement("div");
+    card.setAttribute("style", [
+      "max-width:420px", "width:100%", "background:#ffffff", "color:#18181b",
+      "border:1px solid rgba(24,24,27,0.1)", "border-radius:16px", "padding:28px 24px",
+      "box-shadow:0 8px 24px rgba(15,23,42,0.06)", "display:flex", "flex-direction:column",
+      "align-items:center", "gap:10px", "box-sizing:border-box",
+    ].map((x) => x + " !important").join(";"));
+    card.appendChild(shieldSvg());
+
+    const lines = text || ["Checking this page...", "بنتأكد من الصفحة دي..."];
+    lines.forEach((line, idx) => {
       const p = document.createElement("div");
       p.textContent = line;
-      cover.appendChild(p);
-    }
+      if (idx === 1 || /[\u0600-\u06FF]/.test(line)) {
+        p.setAttribute("dir", "rtl");
+        p.setAttribute("lang", "ar");
+      }
+      p.setAttribute("style", (idx === 0
+        ? ["font:600 18px/1.35 system-ui,-apple-system,sans-serif", "color:#18181b", "margin:0"]
+        : ["font:400 15px/1.6 system-ui,-apple-system,sans-serif", "color:#4a4a52", "margin:0"]
+      ).map((x) => x + " !important").join(";"));
+      card.appendChild(p);
+    });
+    cover.appendChild(card);
     if (!cover.isConnected) document.documentElement.appendChild(cover);
     covered = true;
     pauseMedia();
@@ -113,7 +155,11 @@
     img.title = "Hidden by AEGIS";
     const note = document.createElement("div");
     note.textContent = "This image was hidden by AEGIS · الصورة دي اتخبّت";
-    note.setAttribute("style", "font:13px system-ui,sans-serif !important;color:#555 !important;margin:4px 0 !important");
+    note.setAttribute("style", [
+      "display:inline-block", "margin:6px 0", "padding:4px 10px", "border-radius:6px",
+      "background:rgba(24,24,27,0.88)", "color:#f8fafc", "border:1px solid rgba(255,255,255,0.14)",
+      "font:500 12px/1.45 system-ui,-apple-system,sans-serif", "letter-spacing:0",
+    ].map((x) => x + " !important").join(";"));
     img.insertAdjacentElement("afterend", note);
   }
 

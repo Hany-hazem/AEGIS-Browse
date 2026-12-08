@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "AEGIS"
+  },
+  "extDesc": {
+    "message": "طبقة أمان AEGIS: بتتأكد من الصفحات الجديدة قبل ما تفتح مع الحفاظ على خصوصيتك."
+  },
+  "sidebarTitle": {
+    "message": "اللي أهلك بيشوفوه"
+  },
+  "toolbarTitle": {
+    "message": "AEGIS — اللي أهلك بيشوفوه"
+  }
+}

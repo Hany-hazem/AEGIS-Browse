@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AEGIS — What My Parent Sees</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="sidebar.css">
+</head>
+<body data-page="sidebar">
+  <header class="sidebar-head">
+    <div class="sidebar-title-row">
+      <div class="brand">
+        <img src="../icons/aegis.svg" alt="">
+        <span id="sb-title">What My Parent Sees</span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="refresh-btn" aria-label="Refresh ledger" title="Refresh"></button>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-btn="ar" aria-pressed="false">العربية</button>
+        </div>
+      </div>
+    </div>
+    <p class="sidebar-sub" id="sb-sub">You and your parent see the exact same summary. You can add a note to any entry.</p>
+  </header>
+
+  <main class="sidebar-body">
+    <div id="sb-state" class="sb-state" hidden></div>
+    <div id="entries" class="entries" aria-live="polite"></div>
+  </main>
+
+  <script src="ui-core.js"></script>
+  <script src="sidebar.js"></script>
+</body>
+</html>

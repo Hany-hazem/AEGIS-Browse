@@ -1,13 +1,57 @@
 <!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><title>AEGIS</title><link rel="stylesheet" href="style.css"></head>
-<body data-page="cant-check"><main>
-  <h1 id="title">AEGIS</h1>
-  <p id="en"></p>
-  <p id="ar" dir="rtl" lang="ar"></p>
-  <div class="hotlines" id="hotlines"></div>
-  <div class="links" id="links"></div>
-</main>
-<script src="texts.js"></script><script src="page.js"></script>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AEGIS — Can't check this page</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="cant-check">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="newtab.html">
+        <img src="../icons/aegis.svg" alt="">
+        <span>AEGIS</span>
+      </a>
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-btn="ar" aria-pressed="false">العربية</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="card animate-in" aria-labelledby="title">
+      <div class="card-head">
+        <div class="badge-icon badge-icon--warn" id="page-icon"></div>
+        <div class="card-title-group">
+          <span class="kicker" id="kicker">Checker Offline</span>
+          <h1 id="title">Can't check this page right now</h1>
+        </div>
+      </div>
+
+      <p class="lead" id="en"></p>
+      <p class="lead" id="ar" dir="rtl" lang="ar" hidden></p>
+
+      <div class="info-panel">
+        <p class="info-panel-title" id="reassure-title">Study sites still work</p>
+        <ul class="trust-list" id="reassure-list"></ul>
+      </div>
+
+      <div class="hotlines" id="hotlines"></div>
+      <div class="links" id="links"></div>
+
+      <footer class="card-foot">
+        <span id="foot-note">Unknown pages stay closed until the safety checker is back online.</span>
+        <a href="newtab.html" id="home-link">Open study home</a>
+      </footer>
+    </section>
+  </main>
+
+  <script src="texts.js"></script>
+  <script src="ui-core.js"></script>
+  <script src="page.js"></script>
 </body>
 </html>

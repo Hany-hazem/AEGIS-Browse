@@ -1,13 +1,21 @@
 {
   "manifest_version": 2,
-  "name": "AEGIS",
+  "default_locale": "en",
+  "name": "__MSG_extName__",
   "version": "0.1.0",
-  "description": "AEGIS safety layer: checks unknown pages before they open.",
+  "description": "__MSG_extDesc__",
   "browser_specific_settings": {
     "gecko": {
       "id": "aegis@aegis-browse.example",
       "strict_min_version": "115.0"
     }
+  },
+  "icons": {
+    "16": "icons/aegis-16.png",
+    "32": "icons/aegis-32.png",
+    "48": "icons/aegis-48.png",
+    "64": "icons/aegis-64.png",
+    "128": "icons/aegis-128.png"
   },
   "permissions": [
     "webRequest",
@@ -18,6 +26,8 @@
     "unlimitedStorage",
     "alarms",
     "idle",
+    "bookmarks",
+    "theme",
     "<all_urls>"
   ],
   "background": {
@@ -49,6 +59,22 @@
       "all_frames": false
     }
   ],
+  "chrome_url_overrides": {
+    "newtab": "ui/newtab.html"
+  },
+  "sidebar_action": {
+    "default_icon": "icons/aegis.svg",
+    "default_title": "__MSG_sidebarTitle__",
+    "default_panel": "ui/sidebar.html",
+    "open_at_install": false
+  },
+  "browser_action": {
+    "default_icon": {
+      "16": "icons/aegis-16.png",
+      "32": "icons/aegis-32.png"
+    },
+    "default_title": "__MSG_toolbarTitle__"
+  },
   "web_accessible_resources": [
     "ui/*"
   ]

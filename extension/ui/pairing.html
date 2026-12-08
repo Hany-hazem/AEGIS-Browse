@@ -1,13 +1,67 @@
 <!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><title>AEGIS: pair with a parent</title><link rel="stylesheet" href="style.css"></head>
-<body><main>
-  <h1>Pair AEGIS with your parent</h1>
-  <p>Ask your parent to enter this code in the AEGIS dashboard.</p>
-  <p dir="rtl" lang="ar">اطلب من أهلك يكتبوا الكود ده في لوحة AEGIS.</p>
-  <div class="code" id="code">…</div>
-  <p class="muted" id="status">Getting a code…</p>
-</main>
-<script src="pairing.js"></script>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AEGIS: pair with a parent</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="pairing">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="../icons/aegis.svg" alt="">
+        <span>AEGIS</span>
+      </div>
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang-btn="ar" aria-pressed="false">العربية</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <section class="card animate-in" aria-labelledby="pair-title">
+      <div class="card-head">
+        <div class="badge-icon" id="pair-icon"></div>
+        <div class="card-title-group">
+          <span class="kicker" id="pair-kicker">First-time setup</span>
+          <h1 id="pair-title">Pair AEGIS with your parent</h1>
+        </div>
+      </div>
+
+      <p class="lead" id="pair-desc">Ask your parent to enter this code in the AEGIS dashboard.</p>
+
+      <div class="code-box" aria-live="polite">
+        <div class="code" id="code">…</div>
+        <p class="status-row">
+          <span class="status-dot" id="status-dot"></span>
+          <span id="status">Getting a code…</span>
+        </p>
+      </div>
+
+      <div class="links" id="pair-actions" hidden>
+        <button type="button" class="btn btn-secondary" id="retry-btn" hidden>Try again</button>
+        <a class="btn btn-primary" id="start-browsing-link" href="newtab.html" hidden>
+          <span id="start-browsing-text">Open study home</span>
+        </a>
+      </div>
+
+      <div class="info-panel" aria-labelledby="notice-title">
+        <p class="info-panel-title" id="notice-title">How AEGIS respects your privacy</p>
+        <ul class="trust-list" id="notice-list"></ul>
+      </div>
+
+      <footer class="card-foot">
+        <span id="pair-foot">You can always view what your parent sees in the sidebar.</span>
+        <a href="sidebar.html" id="open-ledger-link">What My Parent Sees</a>
+      </footer>
+    </section>
+  </main>
+
+  <script src="ui-core.js"></script>
+  <script src="pairing.js"></script>
 </body>
 </html>
