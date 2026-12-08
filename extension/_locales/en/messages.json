@@ -1,0 +1,14 @@
+{
+  "extName": {
+    "message": "AEGIS"
+  },
+  "extDesc": {
+    "message": "AEGIS safety layer: checks unknown pages before they open while keeping your browsing private."
+  },
+  "sidebarTitle": {
+    "message": "What My Parent Sees"
+  },
+  "toolbarTitle": {
+    "message": "AEGIS — What My Parent Sees"
+  }
+}

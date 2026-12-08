@@ -342,13 +342,53 @@ browser.runtime.onMessage.addListener((msg, sender) => {
   }
 });
 
+// ---------------------------------------------------------------- Task 3 theme + toolbar shortcut
+function applyBrowserTheme() {
+  if (!browser.theme || !browser.theme.update) return;
+  browser.theme.update({
+    colors: {
+      frame: "#efece3",
+      tab_background_text: "#4a4a52",
+      toolbar: "#ffffff",
+      toolbar_text: "#18181b",
+      toolbar_field: "#f6f4ee",
+      toolbar_field_text: "#18181b",
+      toolbar_field_border: "#dcd7ca",
+      toolbar_field_focus: "#0f4c5c",
+      toolbar_bottom_separator: "#e4e0d6",
+      tab_line: "#0f4c5c",
+      tab_selected: "#ffffff",
+      tab_text: "#18181b",
+      sidebar: "#ffffff",
+      sidebar_text: "#18181b",
+      sidebar_border: "#e4e0d6",
+      ntp_background: "#f6f4ee",
+      ntp_text: "#18181b",
+      icons: "#4a4a52",
+      icons_attention: "#0f4c5c",
+    },
+  }).catch(() => {});
+}
+
+if (browser.browserAction && browser.browserAction.onClicked) {
+  browser.browserAction.onClicked.addListener(() => {
+    if (browser.sidebarAction && browser.sidebarAction.toggle) {
+      browser.sidebarAction.toggle().catch(() => {});
+    } else if (browser.sidebarAction && browser.sidebarAction.open) {
+      browser.sidebarAction.open().catch(() => {});
+    }
+  });
+}
+
 // ---------------------------------------------------------------- start
 browser.runtime.onInstalled.addListener(async () => {
+  applyBrowserTheme();
   const { device_key } = await store.get("device_key");
   if (!device_key) browser.tabs.create({ url: ui("pairing") });
 });
 
 (async () => {
+  applyBrowserTheme();
   await loadLists();
   const { config } = await store.get("config");
   S.config = config || null;

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 172 42" width="172" height="42" fill="none">
+  <path d="M18 5L32 10.2V21.5C32 30 26.2 36.6 18 39.8C9.8 36.6 4 30 4 21.5V10.2L18 5Z" fill="#0F4C5C"/>
+  <path d="M12.4 22.8L16.4 26.8L24.4 18.2" stroke="#F8FAFC" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="42" y="29" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="24" font-weight="600" letter-spacing="-0.02em" fill="context-fill #111827">AEGIS</text>
+</svg>
