@@ -33,6 +33,17 @@ class Family(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class ParentRow(Base):
+    """One parent account = one family (Task 2 brief section 5)."""
+    __tablename__ = "parents"
+    parent_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    password_hash: Mapped[str] = mapped_column(String(200))
+    family_id: Mapped[str] = mapped_column(String(36), ForeignKey("families.family_id"))
+    display_name: Mapped[str] = mapped_column(String(100), default="Family")
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
 class Device(Base):
     __tablename__ = "devices"
     device_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)

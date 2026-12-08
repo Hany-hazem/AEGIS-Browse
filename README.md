@@ -11,7 +11,7 @@ Three AI agents (Context Evaluator, Digest, Escalation) on deterministic guardra
 | [`agent/`](agent/) | Agent API (FastAPI), the three agents, guardrails, model router, AI-PC worker | Task 1 |
 | [`contracts/`](contracts/) | Example payloads + JSON Schemas for every endpoint (the API contract) | Task 1, reviewed by Tasks 2 and 4 |
 | [`docs/`](docs/) | Architecture, decisions, contracts, measurements, runbook | everyone |
-| `dashboard/` | Parent dashboard, login, settings | Task 2 |
+| [`dashboard/`](dashboard/) | Parent dashboard, login, settings | Task 2 |
 | `browser/` | AEGIS browser (Firefox artifact build: branding, prefs, build scripts; no Mozilla source) | Hany (builds on the team's most powerful PC) |
 | `extension/` | Built-in extension: Sentinel rules, page extraction, NSFWJS, event log, vault | Task 4 |
 

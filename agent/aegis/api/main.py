@@ -16,11 +16,12 @@ from zoneinfo import ZoneInfo
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select, update
 
 from aegis.agents import digest as digest_agent, escalation, evaluator
-from aegis.api import auth
+from aegis.api import auth, parent_auth
 from aegis.contracts import (SCHEMA_MAJOR, Alert, FallbackToggle, AlertEvidence, Alerts, ClassifyRequest, ClassifyResponse, DailyReport,
                              Digest, DeviceConfig, Health, Ledger, LedgerEntry, LedgerNote, PairConfirm, Period, ReportAck,
                              Settings, Stats, TeenNote, VaultRelease)
@@ -63,6 +64,11 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="AEGIS-Browse Agent API", version="2.1", lifespan=lifespan)
+_origins = [o.strip() for o in get_settings().allowed_origins.split(",") if o.strip()]
+if _origins:
+    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+                       allow_headers=["Authorization", "Content-Type"])
+app.include_router(parent_auth.router)
 
 
 # ---------------------------------------------------------------- errors never echo input (ADR-19)
@@ -350,6 +356,25 @@ def pair_confirm(body: PairConfirm, request: Request, p: auth.ParentPrincipal = 
                 reason="Device paired with a parent account", immediate=True, actor="parent")
         s.commit()
         return {"device_id": d.device_id}
+
+
+@app.get("/v1/devices")
+def list_devices(p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
+    """List paired devices belonging to the signed-in parent's family."""
+    with session() as s:
+        rows = s.scalars(select(Device).where(Device.family_id == p.family_id).order_by(Device.created_at.desc())).all()
+        return {"devices": [
+            {
+                "device_id": d.device_id,
+                "active": d.active,
+                "is_demo": d.is_demo,
+                "age_band": (d.settings or {}).get("age_band", "13-15"),
+                "language": (d.settings or {}).get("language", "en"),
+                "consent_version": d.consent_version,
+                "created_at": d.created_at.isoformat() if d.created_at else None,
+            }
+            for d in rows
+        ]}
 
 
 # ---------------------------------------------------------------- alerts + evidence (ADR-15)

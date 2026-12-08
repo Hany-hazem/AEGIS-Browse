@@ -1,0 +1,22 @@
+{
+  "alerts": [
+    {
+      "alert_id": "ee9c540b-94af-440d-af34-b05fe7c99141",
+      "ts": "2026-12-07T14:51:55.702502",
+      "category": "scam",
+      "summary_key": "scam.repeat_visit",
+      "summary": "Your child went back to a page that looks like a scam after it was blocked.",
+      "trigger": {
+        "judges_agreed": true,
+        "system2_confirmed": true,
+        "rule": "repeat_visit",
+        "family": "scam"
+      },
+      "evidence": {
+        "status": "released"
+      },
+      "audit_entry_id": "889fe61a-202c-49ff-9e5b-a8559f9e1bab",
+      "audit": "every evidence view is logged"
+    }
+  ]
+}

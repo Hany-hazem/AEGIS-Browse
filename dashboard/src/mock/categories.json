@@ -1,0 +1,26 @@
+{
+  "categories": [
+    "none",
+    "education",
+    "health",
+    "news_politics",
+    "piracy",
+    "scam",
+    "phishing",
+    "malware",
+    "self_harm",
+    "sexual",
+    "sexual_exploitation",
+    "cyberbullying",
+    "violence",
+    "hate",
+    "alcohol",
+    "drugs",
+    "dating",
+    "gambling",
+    "immodest",
+    "diet_extreme",
+    "prompt_injection",
+    "other"
+  ]
+}
