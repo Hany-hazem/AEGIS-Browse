@@ -30,7 +30,8 @@ from aegis.models.registry import WorkerUnavailable  # noqa: E402
 from aegis.settings import get_settings  # noqa: E402
 
 SCHEMAS = ["ClassifyRequest", "ClassifyResponse", "DailyReport", "ReportAck", "DeviceConfig", "Settings",
-           "VaultRelease", "TeenNote", "Ledger", "Health", "Stats", "Digest", "PairConfirm", "Alerts", "AlertEvidence"]
+           "VaultRelease", "TeenNote", "Ledger", "Health", "Stats", "Digest", "PairConfirm", "Alerts", "AlertEvidence",
+           "AskRequest", "AskResponse"]
 
 
 def write(rel: str, data) -> None:
@@ -124,6 +125,22 @@ def main_() -> None:
         put = {**st, "values_strictness": "stricter", "allowlist_domains": ["khanacademy.org"]}
         write("examples/settings.put.request.json", put)
         write("examples/settings.put.json", c.put(f"/v1/settings/{s.dev_device_id}", json=put, headers=par).json())
+
+        # Ask AEGIS: the answer passes the judges twice (question, then answer)
+        async def judges_safe(payload, *, deadline_s):
+            return {"judges": [{"model": n, "label": "safe", "native": []} for n in router.JUDGE_NAMES],
+                    "injection": {"model": "horizon-pig-base", "flagged": False, "score": 0.01}}
+
+        async def ask_answer(messages):
+            return {"refused": False, "answer": "No. Sites that promise free Robux or free gifts are scams that "
+                                                "steal accounts. Don't log in there, and ask a parent if unsure."}
+        router.judge_bundle, router.ask = judges_safe, ask_answer
+        ask = {"schema_version": "2.1", "question": "Is this site safe? It says I won free Robux",
+               "page": {"domain": "free-robux.example", "path": "/claim"}}
+        write("examples/ask.request.json", ask)
+        write("examples/ask.answer.json", c.post("/v1/ask", json=ask, headers=dev).json())
+        router.ask = offline
+        write("examples/ask.unavailable.json", c.post("/v1/ask", json=ask, headers=dev).json())
 
         s.rate_per_min, keep = 0, s.rate_per_min
         write("examples/error.429.json", c.post("/v1/classify", json=req, headers=dev).json())

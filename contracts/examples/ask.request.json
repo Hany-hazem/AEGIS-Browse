@@ -1,0 +1,8 @@
+{
+  "schema_version": "2.1",
+  "question": "Is this site safe? It says I won free Robux",
+  "page": {
+    "domain": "free-robux.example",
+    "path": "/claim"
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "$defs": {
+    "AskPage": {
+      "additionalProperties": false,
+      "description": "The page the teen is on, already cleaned by the extension: domain + masked path, never a query or page text.",
+      "properties": {
+        "domain": {
+          "maxLength": 253,
+          "title": "Domain",
+          "type": "string"
+        },
+        "path": {
+          "default": "/",
+          "maxLength": 512,
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "domain"
+      ],
+      "title": "AskPage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "question": {
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Question",
+      "type": "string"
+    },
+    "page": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AskPage"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "schema_version",
+    "question"
+  ],
+  "title": "AskRequest",
+  "type": "object"
+}

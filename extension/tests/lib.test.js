@@ -96,3 +96,11 @@ test("UT1 adult Bloom filter: the build's sample domains hit, other domains almo
                    "com.sa", "edu.sa", "gov.sa", "com.au", "co.jp", "com.br", "co.in", "com.tr", "co.za", "com.cn"])
     assert.ok(!L.bloomHas(bits, b.m, b.k, d), d);
 });
+
+test("askBody caps the question and sends only domain + cleaned path of web pages", () => {
+  assert.deepStrictEqual(L.askBody("  is this safe? ", "https://Free-Robux.example/claim?u=me@x.com#t"),
+    { schema_version: "2.1", question: "is this safe?", page: { domain: "free-robux.example", path: "/claim" } });
+  assert.strictEqual(L.askBody("x".repeat(900), "").question.length, 500);
+  assert.strictEqual(L.askBody("hi", "about:newtab").page, undefined);
+  assert.strictEqual(L.askBody("hi", "moz-extension://abc/ui/blocked.html").page, undefined);
+});

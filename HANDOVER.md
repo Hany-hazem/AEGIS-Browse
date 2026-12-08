@@ -64,7 +64,7 @@ Start: `agent/scripts/run_models.sh` (or `systemctl --user restart aegis-models`
 - The browser build is not code-signed (SmartScreen warns) and the extension is unsigned (about:addons says it cannot be verified; it still runs). The About box's Mozilla donation/trademark lines are hidden by `make_branding.py` (9 Dec).
 
 - **Night Shield look (9 Dec, branch `ui/polish-2`):** deep-teal frame `#0b2f39`, mint accent `#2dd4bf`, white address bar (the old blinding bar was `toolbar_field_focus`, which is the focused bar's *background*). New shield logo `extension/icons/aegis.svg`; `browser/make_icons.py` renders it into every PNG/ICO/tile and the dashboard. `make_branding.py` also appends pill tabs / rounded bar CSS to `browser-shared.css` (guarded by a marker). Toolbar button shows a live shield badge per tab (• checking, ✓ safe, ✓ study, ! blocked). Built-in ad blocker: `extension/lists/ads.txt`, cancels third-party ad requests, daily count on the new tab. New tab shows a profile pill (child 8-12 / teen 13-15, 16-17 from `age_band`); there is no Parent mode in the browser, parents use the dashboard. Blocked/help pages and the dashboard header use the same dark band.
-- **Ask AEGIS (PR #20):** System 2 chat helper, not merged or deployed. After merge, redeploy the Render API by hand.
+- **Ask AEGIS (PR #20):** merged 9 Dec, **not yet on Render**: redeploy the API by hand.
 
 ## Rules (from README, do not break)
 
@@ -75,6 +75,7 @@ Start: `agent/scripts/run_models.sh` (or `systemctl --user restart aegis-models`
 ## Log
 
 - **9 Dec 2026:** Reviewer nits from PR #19 fixed. Night Shield look, new logo, live shield badge, ad blocker, profile pill, window shape, About-box cleanup (branch `ui/polish-2`). Linux build rebuilt and running from `~/projects/aegis-firefox/linux`. Windows rebuild log: `~/projects/aegis-firefox/build-win-nightshield.log`.
+- **9 Dec 2026:** "Ask AEGIS" helper (branch `feat/ask-aegis`): `POST /v1/ask` (device key, 10/min + 50/day per device, judges + injection check on the question and the answer, worker only, never stored) and a panel at the top of the sidebar (`extension/ui/ask.js`, `ask.css`). Tested on the real local models (answers 1.8–2.4 s, refusals and self-harm help ~0.7 s) and in headless Firefox (EN + ar-EG RTL). Needs a manual Render redeploy after merge.
 
 - **8 Dec 2026 (night):** Task 2 merged (PR #18). Linux build added (`browser/mozconfig.linux`). Polish pass on the dashboard and browser policies (see Known issues). Windows VM left running with a window (`-display gtk`) on `vm/overlay5.qcow2` for hands-on testing.
 
