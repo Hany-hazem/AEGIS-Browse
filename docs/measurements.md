@@ -235,6 +235,16 @@ Two runs in a row on the same local stack (`--worker-unit aegis-worker-local`), 
 
 **7/8 both times.** 1–6 and 8 pass (8: note 200, on both ledgers, Arabic digest by Qwen4). Scenario 7 stage 2 passes; **stage 1 fails because free Gemma answered 429 "rate-limited upstream"** (Google's shared free pool), so the new page failed closed instead of being checked by the fallback. **On Render, 8 Dec (00:52 and 00:54 Cairo), after deploying `517970b` (PR 12):** the same result, **7/8 both times**, with the AI PC worker (judges on the 3060, Qwen4 on Strata). 1–6 and 8 pass; homework opens in 0.76–0.95 s, System 2 pages in 1.7–2.8 s from Cairo. Scenario 7 stage 2 passes (OpenRouter switched off → `checker_unavailable`); stage 1 fails with Render's log showing `fallback: rate_limited` (free Gemma's 429) on both runs.
 
+## Strata yield fix, then the demo on Render: 8/8 twice, 8 Dec 2026
+
+**Strata fix (01:46 Cairo).** The running Strata (abliterated mix, 2 slots) let a long prompt read give way to a waiting short request only twice (`YIELDS_MAX = 2`): the yield patch was not applied in `~/ai-models/Strata-new`. Applied `agent/scripts/strata-yields-max.patch` and restarted Strata with `STRATA_YIELDS_MAX=64`, still 2 slots (6 GB RAM free; a 3rd slot needs ~3.3 GB). Down 17 s. `~/.config/systemd/user/aegis-models.service.d/strata-yields.conf` sets the variable for the start at login.
+
+- **Test**: one 175K-token prompt (read in ~45 s) with 6 short System-2-sized requests sent while it was being read: **1.2–2.9 s each**, all while the long read was still running. Before the fix, AEGIS calls in the same situation took 6–15 s or hit the 7 s deadline.
+
+**Demo on Render (02:00 and 02:01 Cairo)**, `892ee90`, AI PC worker, Render demo device: **8/8 both times**. Scenario 2 by System 2 again (1.7–2.9 s); System 2 pages 1.7–4.0 s; scenario 7 both stages (AI PC off → `allow by fallback` with Nemotron; OpenRouter off → `checker_unavailable`).
+
+- An earlier run at 01:48 was 7/8: scenario 2 passed, but scenario 7's fallback got 429 because the key's **free tier allows 50 requests a day** (resets 00:00 UTC) and that day's probes, eval and demo runs had used them. On demo day, don't spend the fallback's quota on evals before recording.
+
 ## Demo on Render with the Nemotron fallback, 8 Dec 2026 (01:24 and 01:25 Cairo)
 
 `mocks/demo.py --resilience` twice against Render after deploying `892ee90` (PR 14), AI PC worker on, Render demo device (a demo device, so the fallback applies to it).
