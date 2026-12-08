@@ -51,6 +51,8 @@
   let timer = null;
 
   $("pair-icon").appendChild(U.svgIcon("shield", { size: 20 }));
+  const startLink = $("start-browsing-link");
+  if (startLink) startLink.appendChild(U.svgIcon("arrow", { size: 16, dir: true }));
 
   function render() {
     const c = COPY[currentLang] || COPY.en;
@@ -61,7 +63,10 @@
     $("notice-title").textContent = c.noticeTitle;
     $("pair-foot").textContent = c.foot;
     $("open-ledger-link").textContent = c.ledgerLink;
-    $("retry-btn").textContent = c.retry;
+    const retryBtn = $("retry-btn");
+    if (retryBtn) retryBtn.textContent = c.retry;
+    const startText = $("start-browsing-text");
+    if (startText) startText.textContent = c.startBrowsing;
 
     const list = $("notice-list");
     list.textContent = "";
@@ -77,18 +82,13 @@
     const dot = $("status-dot");
     const actions = $("pair-actions");
     dot.className = "status-dot";
+    if (retryBtn) retryBtn.hidden = state.mode !== "error";
+    if (startLink) startLink.hidden = state.mode !== "active";
     if (state.mode === "active") {
       $("code").textContent = "✓";
       $("status").textContent = c.paired(state.family);
       dot.classList.add("status-dot--ok");
       actions.hidden = false;
-      actions.textContent = "";
-      const home = document.createElement("a");
-      home.className = "btn btn-primary";
-      home.href = "newtab.html";
-      home.textContent = c.startBrowsing;
-      home.appendChild(U.svgIcon("arrow", { size: 16, dir: true }));
-      actions.appendChild(home);
     } else if (state.mode === "waiting") {
       $("code").textContent = state.code;
       $("status").textContent = c.waiting;

@@ -146,15 +146,7 @@
     const homeLink = document.getElementById("home-link");
     if (homeLink) homeLink.textContent = c.studyHome;
     const ledgerLink = document.getElementById("ledger-link");
-    if (ledgerLink) {
-      ledgerLink.textContent = c.ledgerLink;
-      ledgerLink.addEventListener("click", (e) => {
-        if (typeof browser !== "undefined" && browser.sidebarAction && browser.sidebarAction.open) {
-          e.preventDefault();
-          U.openSidebar();
-        }
-      }, { once: true });
-    }
+    if (ledgerLink) ledgerLink.textContent = c.ledgerLink;
 
     // Hotlines (help first!)
     const hotEl = document.getElementById("hotlines");
@@ -232,6 +224,16 @@
         linksEl.appendChild(back);
       }
     }
+  }
+
+  const ledgerLinkEl = document.getElementById("ledger-link");
+  if (ledgerLinkEl) {
+    ledgerLinkEl.addEventListener("click", (e) => {
+      if (typeof browser !== "undefined" && browser.sidebarAction && browser.sidebarAction.open) {
+        e.preventDefault();
+        U.openSidebar();
+      }
+    });
   }
 
   U.detectLang().then((lang) => {

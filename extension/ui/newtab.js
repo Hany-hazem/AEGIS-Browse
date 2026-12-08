@@ -86,17 +86,23 @@
     ledgerBtn.appendChild(lbl);
 
     const dot = $("nt-dot");
+    const statusText = $("nt-status-text");
     dot.className = "status-dot";
+    statusText.textContent = "";
     if (statusState === "online") {
       dot.classList.add("status-dot--ok");
-      $("nt-status-text").textContent = c.statusOnline;
+      statusText.textContent = c.statusOnline;
     } else if (statusState === "unpaired") {
       dot.classList.add("status-dot--danger");
-      $("nt-status-text").textContent = c.statusUnpaired;
+      const link = document.createElement("a");
+      link.className = "nt-status-link";
+      link.href = "pairing.html";
+      link.textContent = c.statusUnpaired;
+      statusText.appendChild(link);
     } else if (statusState === "standby") {
-      $("nt-status-text").textContent = c.statusStandby;
+      statusText.textContent = c.statusStandby;
     } else {
-      $("nt-status-text").textContent = c.statusChecking;
+      statusText.textContent = c.statusChecking;
     }
 
     $("study-heading").textContent = c.studyHeading;
@@ -188,7 +194,7 @@
         statusState = "unpaired";
       } else {
         const h = await U.runtimeSend({ type: "health.get" }).catch(() => null);
-        statusState = h && h.status === "ok" ? "online" : "standby";
+        statusState = h && (h.worker === "online" || h.openrouter === "enabled") ? "online" : "standby";
       }
     } catch (_) {
       statusState = "standby";

@@ -233,6 +233,13 @@ body[data-page="sidebar"] {
   margin-block-end: 2px;
 }
 
+.tip-source {
+  display: block;
+  margin-block-start: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 .evidence-box {
   background: var(--danger-soft);
   border: 1px solid var(--danger-border);
@@ -243,6 +250,25 @@ body[data-page="sidebar"] {
   gap: 4px;
   font-size: 13px;
   word-break: break-word;
+}
+
+.evidence-box .tip-label {
+  color: var(--danger);
+}
+
+.evidence-sub,
+.alert-summary {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.evidence-list {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-secondary);
 }
 
 .evidence-url {

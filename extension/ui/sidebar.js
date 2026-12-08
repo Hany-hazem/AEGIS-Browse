@@ -18,7 +18,18 @@
       pendingAt: (t) => `Will be sent at ${t}`,
       periodLabel: (p) => (p ? `${p.kind === "week" ? "Week" : p.kind}: ${p.from} to ${p.to}` : ""),
       tipLabel: "Parenting tip",
+      tipSource: (s) => `Source: ${s}`,
       evidenceLabel: "Shared in this emergency release",
+      alertLabel: "Safety alert",
+      categoryLabel: "Category",
+      evidenceStatusLabel: "Evidence",
+      sharedLabel: "What was shared",
+      sharedItems: {
+        "web address": "Web address (domain & masked path)",
+        "short page text": "Short page text excerpt",
+      },
+      devicePaired: "Device paired with parent account",
+      settingsUpdated: "Updated settings",
       yourNotes: "Your notes",
       notePlaceholder: "Add context for your parent (max 280 chars)",
       addNote: "Add note",
@@ -46,11 +57,22 @@
       empty: "مفيش أي تقارير اتبعتت لأهلك لحد دلوقتي. الملخصات والتنبيهات هتظهر هنا.",
       offline: "مش قادرين نحمّل السجل دلوقتي. اتأكد إن AEGIS مربوط ومتصل بالإنترنت.",
       previewBtn: "عرض مثال تجريبي",
-      sent: "اتعت",
+      sent: "اتبعت",
       pendingAt: (t) => `هيتبعت الساعة ${t}`,
       periodLabel: (p) => (p ? `${p.kind === "week" ? "أسبوع" : p.kind}: ${p.from} ← ${p.to}` : ""),
       tipLabel: "نصيحة للوالدين",
+      tipSource: (s) => `المصدر: ${s}`,
       evidenceLabel: "اللي اتبعت في الحالة الطارئة دي",
+      alertLabel: "تنبيه أمان",
+      categoryLabel: "التصنيف",
+      evidenceStatusLabel: "الدليل",
+      sharedLabel: "اللي تم مشاركته",
+      sharedItems: {
+        "web address": "عنوان الموقع (النطاق والمسار المموه)",
+        "short page text": "مقتطف قصير من نص الصفحة",
+      },
+      devicePaired: "تم ربط الجهاز بحساب ولي الأمر",
+      settingsUpdated: "الإعدادات المعدلة",
       yourNotes: "ملاحظاتك",
       notePlaceholder: "اكتب توضيح لأهلك (بحد أقصى 280 حرف)",
       addNote: "إضافة ملاحظة",
@@ -147,17 +169,69 @@
         box.className = "tip-box";
         box.appendChild(textEl("span", "tip-label", c.tipLabel));
         box.appendChild(textEl("span", "", String(p.tip.text), "auto"));
+        if (p.tip.source) {
+          box.appendChild(textEl("span", "tip-source", c.tipSource(String(p.tip.source)), "auto"));
+        }
         frag.appendChild(box);
       }
       return frag;
     }
 
-    if (entry.kind === "breakglass_release" || p.url || p.snippet) {
+    if (entry.kind === "breakglass_release") {
+      const box = document.createElement("div");
+      box.className = "evidence-box";
+      box.appendChild(textEl("span", "tip-label", c.evidenceLabel));
+      if (p.category) {
+        box.appendChild(textEl("span", "", `${c.categoryLabel}: ${String(p.category)}`, "auto"));
+      }
+      if (Array.isArray(p.shared) && p.shared.length) {
+        box.appendChild(textEl("span", "evidence-sub", c.sharedLabel));
+        const ul = document.createElement("ul");
+        ul.className = "evidence-list";
+        for (const item of p.shared) {
+          const key = String(item);
+          ul.appendChild(textEl("li", "", (c.sharedItems && c.sharedItems[key]) || key, "auto"));
+        }
+        box.appendChild(ul);
+      }
+      if (p.url) box.appendChild(textEl("span", "evidence-url", String(p.url)));
+      if (p.snippet) box.appendChild(textEl("span", "", String(p.snippet), "auto"));
+      frag.appendChild(box);
+      return frag;
+    }
+
+    if (entry.kind === "alert") {
+      const box = document.createElement("div");
+      box.className = "evidence-box";
+      box.appendChild(textEl("span", "tip-label", c.alertLabel));
+      const summary = p.summary || (p.summary_key ? String(p.summary_key).replace(/[._]/g, " ") : "");
+      if (summary) box.appendChild(textEl("span", "alert-summary", String(summary), "auto"));
+      if (p.category) box.appendChild(textEl("span", "", `${c.categoryLabel}: ${String(p.category)}`, "auto"));
+      if (p.evidence) box.appendChild(textEl("span", "", `${c.evidenceStatusLabel}: ${String(p.evidence)}`, "auto"));
+      frag.appendChild(box);
+      return frag;
+    }
+
+    if (entry.kind === "settings_change") {
+      const kv = document.createElement("div");
+      kv.className = "kv-list";
+      if (p.event === "device_paired") {
+        kv.appendChild(textEl("span", "", c.devicePaired));
+      } else if (Array.isArray(p.changed) && p.changed.length) {
+        kv.appendChild(textEl("span", "", `${c.settingsUpdated}: ${p.changed.map(String).join(", ")}`, "auto"));
+      }
+      if (kv.childNodes.length) {
+        frag.appendChild(kv);
+        return frag;
+      }
+    }
+
+    if (p.url || p.snippet) {
       const box = document.createElement("div");
       box.className = "evidence-box";
       box.appendChild(textEl("span", "tip-label", c.evidenceLabel));
       if (p.url) box.appendChild(textEl("span", "evidence-url", String(p.url)));
-      if (p.snippet) box.appendChild(textEl("span", "", String(p.snippet)));
+      if (p.snippet) box.appendChild(textEl("span", "", String(p.snippet), "auto"));
       frag.appendChild(box);
       return frag;
     }
