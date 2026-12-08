@@ -8,33 +8,41 @@
   <link rel="stylesheet" href="newtab.css">
 </head>
 <body data-page="newtab">
-  <header class="topbar">
+  <header class="nt-band">
     <div class="topbar-inner">
-      <div class="brand">
+      <div class="brand brand--on-dark">
         <img src="../icons/aegis.svg" alt="">
         <span>AEGIS</span>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="btn btn-secondary btn-compact" id="open-ledger-btn"></button>
-        <div class="lang-switch" role="group" aria-label="Language">
+        <span class="nt-profile" id="nt-profile" hidden></span>
+        <button type="button" class="btn btn-compact nt-band-btn" id="open-ledger-btn"></button>
+        <div class="lang-switch lang-switch--on-dark" role="group" aria-label="Language">
           <button type="button" class="lang-btn" data-lang-btn="en" aria-pressed="true">EN</button>
           <button type="button" class="lang-btn" data-lang-btn="ar" aria-pressed="false">العربية</button>
         </div>
       </div>
     </div>
+    <div class="nt-hero">
+      <img class="nt-mark" src="../icons/aegis.svg" alt="">
+      <span class="nt-date" id="nt-date"></span>
+      <h1 id="nt-heading">Study & Safe Browsing</h1>
+      <form class="nt-search" id="nt-search" role="search">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="nt-q" type="search" autocomplete="off" spellcheck="false" aria-label="Search">
+        <span class="nt-safe-tag" id="nt-safe-tag">SafeSearch</span>
+      </form>
+      <div class="nt-status-row">
+        <div class="nt-status" id="nt-status">
+          <span class="status-dot" id="nt-dot"></span>
+          <span id="nt-status-text">Checking AEGIS status…</span>
+        </div>
+        <div class="nt-status" id="nt-ads" hidden></div>
+      </div>
+    </div>
   </header>
 
   <main class="nt-shell animate-in">
-    <section class="nt-hero">
-      <div>
-        <span class="kicker" id="nt-date"></span>
-        <h1 id="nt-heading">Study & Safe Browsing</h1>
-      </div>
-      <div class="nt-status" id="nt-status">
-        <span class="status-dot" id="nt-dot"></span>
-        <span id="nt-status-text">Checking AEGIS status…</span>
-      </div>
-    </section>
 
     <section class="nt-section" aria-labelledby="study-heading">
       <div class="nt-section-head">

@@ -91,9 +91,11 @@ export default function AlertsView({ client, deviceId, t }) {
 
               <div className="muted" style={{ fontSize: "0.9rem" }}>
                 <strong>{t("alertTriggerLabel")}:</strong>{" "}
-                {al.trigger?.judges_agreed ? `${t("alertJudgesAgreed")} · ` : ""}
-                {al.trigger?.system2_confirmed ? `${t("alertSystem2Confirmed")} · ` : ""}
-                {(() => { const r = al.trigger?.rule; const l = t(`rule_${r}`); return r && l !== `rule_${r}` ? l : ""; })()}
+                {[
+                  al.trigger?.judges_agreed && t("alertJudgesAgreed"),
+                  al.trigger?.system2_confirmed && t("alertSystem2Confirmed"),
+                  al.trigger?.rule && t(`rule_${al.trigger.rule}`) !== `rule_${al.trigger.rule}` && t(`rule_${al.trigger.rule}`),
+                ].filter(Boolean).join(" · ")}
               </div>
 
 

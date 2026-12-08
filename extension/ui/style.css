@@ -677,3 +677,57 @@ summary:focus-visible {
     font-size: 28px;
   }
 }
+
+/* Night Shield: the deep teal of the browser frame carries into every AEGIS screen's header,
+   and a band behind the card so the screen reads as AEGIS, not as a plain web page. */
+.topbar {
+  background: #0b2f39;
+  border-block-end: 0;
+}
+
+.topbar .brand {
+  color: #ffffff;
+}
+
+.topbar .lang-switch {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.topbar .lang-btn {
+  color: #b8cfd4;
+}
+
+.topbar .lang-btn[aria-pressed="true"] {
+  background: #f6f4ee;
+  color: #0b2f39;
+}
+
+.topbar .lang-btn:hover:not([aria-pressed="true"]) {
+  color: #ffffff;
+}
+
+body:has(> .topbar) .page-shell {
+  background: linear-gradient(#0b2f39 0 120px, transparent 120px);
+  align-items: flex-start;
+  padding-block-start: 24px;
+}
+
+.page-shell > .card {
+  box-shadow: 0 16px 40px rgba(6, 26, 32, 0.18);
+  border-block-start: 4px solid var(--accent);
+}
+
+.page-shell > .card:has(.badge-icon--danger),
+.page-shell > .card:has(.badge-icon--warn) {
+  border-block-start-color: var(--danger);
+}
+
+@media (prefers-color-scheme: dark) {
+  .topbar {
+    background: #061a20;
+  }
+  body:has(> .topbar) .page-shell {
+    background: linear-gradient(#061a20 0 120px, transparent 120px);
+  }
+}

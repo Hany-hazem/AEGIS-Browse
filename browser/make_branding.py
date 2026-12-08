@@ -109,6 +109,24 @@ def main(src: Path) -> None:
     if art.is_dir():
         shutil.copytree(art, out, dirs_exist_ok=True)
 
+    # About box: drop Mozilla's community/donation lines and the Firefox trademark line
+    with (out / "content" / "aboutDialog.css").open("a") as css:
+        css.write("\n/* AEGIS */\n#communityExperimentalDesc, #communityDesc, #contributeDesc, #trademark { display: none !important; }\n")
+    # Night Shield window shape: pill tabs and a rounded address bar (colours come from the extension's theme)
+    shared = src / "browser" / "themes" / "shared" / "browser-shared.css"
+    marker = "/* AEGIS Night Shield shape */"
+    t = shared.read_text()
+    if marker not in t:
+        shared.write_text(t + f"""
+{marker}
+:root {{
+  --tab-border-radius: 999px !important;
+  --tab-block-margin: 5px !important;
+  --urlbar-border-radius: 17px !important;
+  --toolbarbutton-border-radius: 10px !important;
+}}
+""")
+
     # the built-in extension ships in distribution/extensions (see build.sh); signing is not enforced on ESR,
     # and this pref makes that explicit (policies.json blocks every other extension)
     prefs = out / "pref" / "firefox-branding.js"

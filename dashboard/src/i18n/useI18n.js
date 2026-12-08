@@ -12,7 +12,8 @@ export function applyDocumentDirection(lang) {
 // Same format as the browser sidebar (extension/ui/ui-core.js formatTs), so both ledgers read alike.
 export function formatTs(iso, opts = { dateStyle: "medium", timeStyle: "short" }) {
   if (!iso) return "";
-  const d = new Date(iso);
+  // date-only "YYYY-MM-DD" would parse as UTC midnight and shift a day west of UTC; read it as local noon
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? `${iso}T12:00:00` : iso);
   if (Number.isNaN(d.getTime())) return String(iso);
   const isAr = document.documentElement.lang === "ar-EG";
   return new Intl.DateTimeFormat(isAr ? "ar-EG" : "en-GB", { ...opts, numberingSystem: "latn" }).format(d);

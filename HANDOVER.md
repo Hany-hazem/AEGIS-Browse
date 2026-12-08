@@ -57,11 +57,14 @@ Start: `agent/scripts/run_models.sh` (or `systemctl --user restart aegis-models`
 - **Fixed 8 Dec (policies.json):** home page and new windows now open `about:newtab` (the Task 3 study page), the AEGIS button is pinned to the toolbar (`default_area: "navbar"`), no Mozilla default bookmarks, Firefox View hidden. `NoDefaultBookmarks` only affects new profiles.
 - **Fixed 8 Dec (dashboard):** no internal keys (`all.protection.v0`, `repeat_visit`, audit UUID, `13-15 · en`) shown to parents; times formatted like the browser sidebar (`formatTs`); chart days are real weekdays; demo mode shows the checker online.
 - **Deployed 9 Dec:** Render API redeployed from `main` `1db6f74` (Task 2 parent auth live; `parents` table created by `create_all`). Parent dashboard hosted at **https://aegis-dashboard-p8x5.onrender.com** (Render static site `aegis-dashboard`, AEGIS workspace, auto-deploys from `main`, `VITE_API_BASE` set). `ALLOWED_ORIGINS` on the API = that site + localhost:5173. The API's auto-deploy is **off**: redeploy it by hand after merging agent changes. The `aegis-agent` in "My Workspace" is an old suspended copy; the live one is in the AEGIS workspace (`srv-dcam6agu01pc73dm14v0`).
-- **Open:** ledger titles written by the server (`reason`: "Safety alert (break-glass)", "Week digest …", "Evidence released…") and the shared-items text are English in Arabic mode, in both the dashboard and the sidebar. Fix at the source (`publish()` reasons → keys the UIs translate) or translate in both UIs. The About box still has Mozilla's donation lines.
+- **Open:** ledger titles written by the server (`reason`: "Safety alert (break-glass)", "Week digest …", "Evidence released…") and the shared-items text are English in Arabic mode, in both the dashboard and the sidebar. Fix at the source (`publish()` reasons → keys the UIs translate) or translate in both UIs.
 - `vm/online/online.ps1` waits for a title like `AEGIS — AEGIS*`; Task 3 gave the screens real titles (`AEGIS — We're here for you`), so every visit now reads "after 25s" (the timeout). Outcomes are right; the timing isn't measured. Match `AEGIS — *` instead.
 - The Render demo runner (`mocks/demo.py --resilience`) needs the demo device's key file; the old copy was in a scratchpad that a reboot cleared. Re-key the demo device or pair a new one marked `is_demo`.
 - Disk on the AI PC is ~96% full (about 37 GB free). A clean Firefox build needs ~40 GB; incremental rebuilds are fine.
-- The browser build is not code-signed (SmartScreen warns) and the extension is unsigned (about:addons says it cannot be verified; it still runs). The About box still has Mozilla's donation lines.
+- The browser build is not code-signed (SmartScreen warns) and the extension is unsigned (about:addons says it cannot be verified; it still runs). The About box's Mozilla donation/trademark lines are hidden by `make_branding.py` (9 Dec).
+
+- **Night Shield look (9 Dec, branch `ui/polish-2`):** deep-teal frame `#0b2f39`, mint accent `#2dd4bf`, white address bar (the old blinding bar was `toolbar_field_focus`, which is the focused bar's *background*). New shield logo `extension/icons/aegis.svg`; `browser/make_icons.py` renders it into every PNG/ICO/tile and the dashboard. `make_branding.py` also appends pill tabs / rounded bar CSS to `browser-shared.css` (guarded by a marker). Toolbar button shows a live shield badge per tab (• checking, ✓ safe, ✓ study, ! blocked). Built-in ad blocker: `extension/lists/ads.txt`, cancels third-party ad requests, daily count on the new tab. New tab shows a profile pill (child 8-12 / teen 13-15, 16-17 from `age_band`); there is no Parent mode in the browser, parents use the dashboard. Blocked/help pages and the dashboard header use the same dark band.
+- **Ask AEGIS (PR #20):** System 2 chat helper, not merged or deployed. After merge, redeploy the Render API by hand.
 
 ## Rules (from README, do not break)
 
@@ -70,6 +73,8 @@ Start: `agent/scripts/run_models.sh` (or `systemctl --user restart aegis-models`
 - No secrets, models or real browsing data in git. Work on a branch, open a PR, keep CI green.
 
 ## Log
+
+- **9 Dec 2026:** Reviewer nits from PR #19 fixed. Night Shield look, new logo, live shield badge, ad blocker, profile pill, window shape, About-box cleanup (branch `ui/polish-2`). Linux build rebuilt and running from `~/projects/aegis-firefox/linux`. Windows rebuild log: `~/projects/aegis-firefox/build-win-nightshield.log`.
 
 - **8 Dec 2026 (night):** Task 2 merged (PR #18). Linux build added (`browser/mozconfig.linux`). Polish pass on the dashboard and browser policies (see Known issues). Windows VM left running with a window (`-display gtk`) on `vm/overlay5.qcow2` for hands-on testing.
 

@@ -10,5 +10,17 @@
   },
   "toolbarTitle": {
     "message": "AEGIS — اللي أهلك بيشوفوه"
+  },
+  "shieldChecking": {
+    "message": "AEGIS بيفحص الصفحة دي"
+  },
+  "shieldSafe": {
+    "message": "AEGIS فحص الصفحة: آمنة"
+  },
+  "shieldStudy": {
+    "message": "موقع دراسة: مفتوح على طول"
+  },
+  "shieldBlocked": {
+    "message": "AEGIS وقف الصفحة دي"
   }
 }
