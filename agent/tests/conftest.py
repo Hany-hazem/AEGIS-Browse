@@ -39,10 +39,11 @@ def client(tmp_path, monkeypatch):
     cache.clear_memory()
     from fastapi.testclient import TestClient
 
-    from aegis.api import main
+    from aegis.api import main, parent_auth
     main._hits.clear()
     main._day_hits.clear()
     main._inflight.clear()
+    parent_auth.clear_throttles()
     from aegis.store import retention
     retention._last_run = None
     with TestClient(main.app) as c:

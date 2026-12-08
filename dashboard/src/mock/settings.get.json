@@ -1,0 +1,13 @@
+{
+  "age_band": "13-15",
+  "language": "en",
+  "digest_periods": [
+    "day",
+    "week"
+  ],
+  "allowlist_domains": [],
+  "values_strictness": "default",
+  "extra_blocked_categories": [],
+  "manual_unlock": false,
+  "agent_data_level": "standard"
+}

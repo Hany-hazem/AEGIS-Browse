@@ -1,0 +1,54 @@
+{
+  "period": {
+    "kind": "week",
+    "from": "2026-11-30",
+    "to": "2026-12-06"
+  },
+  "days_reported": 1,
+  "screen_time_min": {
+    "total": 165,
+    "by_day": [
+      0,
+      0,
+      165,
+      0,
+      0,
+      0,
+      0
+    ],
+    "after_midnight_nights": 1
+  },
+  "minutes_by_kind": {
+    "study": 60,
+    "leisure": 60,
+    "other": 0
+  },
+  "protection": {
+    "phishing_blocked": 1,
+    "malware_blocked": 0,
+    "trackers_blocked": 7,
+    "permissions_denied": 0,
+    "images_blurred": 0
+  },
+  "evaluator": {
+    "pages_checked": 10,
+    "blocked": 1,
+    "injection_attempts": 0,
+    "cache_hit_share": 0.0
+  },
+  "counts_only": {
+    "news_politics": 2,
+    "piracy": 0
+  },
+  "blocks_by_category": {
+    "scam": 1
+  },
+  "escalations": 0,
+  "baseline": {
+    "weeks": 0,
+    "after_midnight_nights": 0.0,
+    "study_min": 0.0,
+    "leisure_min": 0.0,
+    "screen_time_min": 0.0
+  }
+}
