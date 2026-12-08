@@ -23,6 +23,19 @@
     return { domain, path };
   }
 
+  // Search-results pages: the query is what the teen asked, so each search is its own page (in memory only, never stored).
+  const SEARCH = [[/(^|\.)google\.[a-z.]+$/, /^\/search$/, "q"], [/(^|\.)bing\.com$/, /^\/search$/, "q"],
+                  [/(^|\.)duckduckgo\.com$/, /^\/$/, "q"], [/^search\.yahoo\.com$/, /^\/search/, "p"],
+                  [/(^|\.)youtube\.com$/, /^\/results$/, "search_query"], [/^search\.brave\.com$/, /^\/search$/, "q"],
+                  [/(^|\.)yandex\.[a-z.]+$/, /^\/search\/?$/, "text"]];
+  function searchQuery(href) {
+    let u;
+    try { u = new URL(href); } catch (_) { return ""; }
+    const host = u.hostname.toLowerCase();
+    const hit = SEARCH.find(([h, p]) => h.test(host) && p.test(u.pathname));
+    return hit ? (u.searchParams.get(hit[2]) || "").trim().replace(/\s+/g, " ").toLowerCase().slice(0, 500) : "";
+  }
+
   // example.com matches example.com and any subdomain of it.
   function domainIn(domain, set) {
     const parts = domain.split(".");
@@ -156,7 +169,7 @@
     return body;
   }
 
-  const api = { bloomHas, feedEntries, unwrapViewer, maskChat, cleanUrl, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport, askBody };
+  const api = { bloomHas, feedEntries, unwrapViewer, maskChat, cleanUrl, searchQuery, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport, askBody };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AegisLib = api;
 })(typeof self !== "undefined" ? self : this);

@@ -14,6 +14,8 @@ ac_add_options --disable-default-browser-agent
 ac_add_options --with-branding=browser/branding/aegis
 ac_add_options --with-app-name=aegis
 ac_add_options --with-app-basename=AEGIS
+# send the standard "Firefox/153.0" in the User-Agent: sites with bot filters (ekb.eg) reset unknown browsers
+ac_add_options MOZ_APP_UA_NAME=Firefox
 
 mk_add_options MOZ_OBJDIR=@TOPSRCDIR@/obj-aegis-win64
 # 20 jobs suits the AI PC (24 threads; ~30 GB free RAM with Strata stopped). On a smaller machine use about

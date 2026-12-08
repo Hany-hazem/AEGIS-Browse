@@ -198,9 +198,17 @@ async function releaseIfFired(res) {
   S.released.add(esc.alert_id);
 }
 
+// Verdict-cache / tab key: a search page is keyed by its query too, so one allowed search never lets the next one
+// through (memory only; the vault keeps domain + path).
+function memKey(href) {
+  const { domain, path } = L.cleanUrl(href);
+  const q = L.searchQuery(href);
+  return q ? `${domain}${path}?q=${q}` : domain + path;
+}
+
 async function classify(tabId, href, page, { card = false, images = null } = {}) {
   const { domain, path } = L.cleanUrl(href);
-  const key = domain + path;
+  const key = domain + path, mkey = memKey(href);
   const minimal = S.config && S.config.agent_data_level === "minimal";
   const body = {
     schema_version: "2.1",
@@ -223,15 +231,15 @@ async function classify(tabId, href, page, { card = false, images = null } = {})
     return { action: "redirect" };
   }
   const category = (res.categories && res.categories[0]) || "none";
-  S.tabs.set(tabId, { key, category, verdict: res.verdict, card });
+  S.tabs.set(tabId, { key: mkey, category, verdict: res.verdict, card });
   await logEvent({ label: res.label, category, verdict: res.verdict, count_only: !!res.count_only,
                    injection: !!res.injection_detected, source: "server" });
-  if (res.cache && res.cache.ttl_s > 0) S.cache.set(key, { res, exp: Date.now() + res.cache.ttl_s * 1000 });
+  if (res.cache && res.cache.ttl_s > 0) S.cache.set(mkey, { res, exp: Date.now() + res.cache.ttl_s * 1000 });
   // chat text is never stored (ADR-24): the vault keeps only the address for a chat page
   if (res.save_to_vault && res.vault_key) await AegisVault.save(key, res.vault_key, page.kind === "chat" ? "" : page.main_text);
   try { await releaseIfFired(res); } catch (_) { /* the alert itself already reached the parent */ }
   if (res.verdict === "allow" && !wantsHelp(res)) { shield(tabId, "safe"); return { action: "open" }; }
-  if (res.verdict === "allow") S.continueTo.set(tabId, { href, key });
+  if (res.verdict === "allow") S.continueTo.set(tabId, { href, key: mkey });
   await go(tabId, screenFor(res));
   return { action: "redirect" };
 }
@@ -249,12 +257,13 @@ async function helpContinue(tabId) {
 async function pageStart(tabId, href) {
   const { device_key } = await store.get("device_key");
   if (!device_key) { await go(tabId, ui("pairing")); return { cover: true }; }
-  const { domain, path } = L.cleanUrl(href);
-  if (allowlisted(domain)) { S.tabs.set(tabId, { key: domain + path, category: "education", verdict: "allow" }); shield(tabId, "study"); return { cover: false }; }
-  const hit = S.cache.get(domain + path);
+  const { domain } = L.cleanUrl(href);
+  const mkey = memKey(href);
+  if (allowlisted(domain)) { S.tabs.set(tabId, { key: mkey, category: "education", verdict: "allow" }); shield(tabId, "study"); return { cover: false }; }
+  const hit = S.cache.get(mkey);
   if (hit && hit.exp > Date.now()) {
     const category = (hit.res.categories && hit.res.categories[0]) || "none";
-    S.tabs.set(tabId, { key: domain + path, category, verdict: hit.res.verdict });
+    S.tabs.set(tabId, { key: mkey, category, verdict: hit.res.verdict });
     await logEvent({ label: hit.res.label, category, verdict: hit.res.verdict, count_only: !!hit.res.count_only, source: "cache" });
     if (hit.res.verdict === "allow") { shield(tabId, "safe"); return { cover: false }; }
     await go(tabId, screenFor(hit.res));
@@ -289,10 +298,11 @@ browser.webRequest.onBeforeRequest.addListener((d) => {
 // Single-page apps: re-check only when the cleaned path changes (ADR-23).
 browser.webNavigation.onHistoryStateUpdated.addListener(async (d) => {
   if (d.frameId !== 0 || !/^https?:/.test(d.url)) return;
-  const { domain, path } = L.cleanUrl(d.url);
+  const { domain } = L.cleanUrl(d.url);
+  const mkey = memKey(d.url);
   const t = S.tabs.get(d.tabId);
-  if ((t && t.key === domain + path) || allowlisted(domain)) return;
-  const hit = S.cache.get(domain + path);
+  if ((t && t.key === mkey) || allowlisted(domain)) return;
+  const hit = S.cache.get(mkey);
   if (hit && hit.exp > Date.now() && hit.res.verdict === "allow") return;
   browser.tabs.sendMessage(d.tabId, { type: "recheck" }).catch(() => {});
 });

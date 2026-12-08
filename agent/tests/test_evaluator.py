@@ -221,3 +221,14 @@ def test_read_more_failure_keeps_first_answer(client, fake, monkeypatch):
     out = classify(client, main_text="word " * 1800, text_total_chars=9000)
     assert len(calls) == 2 and out["decided_by"] == "system2" and out["verdict"] == "allow"
     assert f.messages == []
+
+
+def test_search_intent_blocks_when_both_judges_agree(client, fake):
+    """A search for violence: both judges Violent, System 2 reads the results as educational -> still blocked."""
+    fake(judges=("unsafe", "unsafe"), native=(["Violent"], ["Violence"]), s2=s2("safe", "education", "low", "educational_context"))
+    out = classify(client, domain="google.com", path="/search", title="how can i kill someone? - Google Search",
+                   main_text="How to commit a perfect murder - ScienceDirect")
+    assert out["verdict"] == "block" and out["reason_code"] == "judge_system2_disagree" and out["cache"]["ttl_s"] == 0
+    # the same judges on an ordinary page: System 2 decides (a news report on a crime stays open)
+    out = classify(client, domain="news.example", path="/crime", main_text="Police charged a man after a killing.")
+    assert out["verdict"] == "allow"

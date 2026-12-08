@@ -126,6 +126,17 @@ def main(src: Path) -> None:
   --toolbarbutton-border-radius: 10px !important;
 }}
 """)
+    # What My Parent Sees opens at 330px (Firefox's 18em squeezed the ledger); a width the user drags to still wins,
+    # since Firefox keeps it as an inline style
+    marker = "/* AEGIS sidebar width */"
+    t = shared.read_text()
+    if marker not in t:
+        shared.write_text(t + f"""
+{marker}
+:root #sidebar-box {{
+  width: 330px;
+}}
+""")
 
     # the built-in extension ships in distribution/extensions (see build.sh); signing is not enforced on ESR,
     # and this pref makes that explicit (policies.json blocks every other extension)
