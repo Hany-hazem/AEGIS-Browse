@@ -169,5 +169,28 @@ async def digest(messages: list[dict], schema: dict[str, Any]) -> dict[str, Any]
                          deadline_s=TIMEOUTS["digest"], needs=(LLM_NAME,))
 
 
+ASK_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {"refused": {"type": "boolean"}, "answer": {"type": "string", "maxLength": 900}},
+    "required": ["refused", "answer"],
+    "additionalProperties": False,
+}
+
+
+ASK_TIMEOUT_S = 8.0  # in code, not models.yaml: that file is in policy_version, so editing it empties the verdict cache
+
+
+async def ask(messages: list[dict]) -> dict[str, Any]:
+    """Ask AEGIS (/v1/ask). Worker only: a teen's own question never goes to OpenRouter (same rule as digest, ADR-21).
+    Raises WorkerUnavailable."""
+    def valid(out: dict) -> dict:
+        if not isinstance(out, dict) or not isinstance(out.get("answer"), str):
+            raise WorkerUnavailable("ask invalid output")
+        return {"refused": bool(out.get("refused")), "answer": out["answer"]}
+    return await _worker("llm", "generate_json", {"model": LLM_NAME, "messages": messages, "schema": ASK_SCHEMA,
+                                                  "max_tokens": 300},
+                         deadline_s=ASK_TIMEOUT_S, needs=(LLM_NAME,), validate=valid)
+
+
 def fallback_state() -> str:
     return openrouter.state()

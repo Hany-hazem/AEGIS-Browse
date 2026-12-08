@@ -1,0 +1,31 @@
+{
+  "description": "kind=answer: model text (plain text, <=120 words). refused / help: hand-written text from help_texts.yaml.",
+  "properties": {
+    "kind": {
+      "enum": [
+        "answer",
+        "refused",
+        "help"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "text": {
+      "title": "Text",
+      "type": "string"
+    },
+    "hotlines": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Hotlines",
+      "type": "array"
+    }
+  },
+  "required": [
+    "kind",
+    "text"
+  ],
+  "title": "AskResponse",
+  "type": "object"
+}

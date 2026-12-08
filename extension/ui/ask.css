@@ -1,0 +1,92 @@
+/* "Ask AEGIS" panel (sidebar). Uses the shared tokens from style.css only. */
+.ask {
+  margin: 0 16px 12px;
+  padding: 12px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ask-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.ask-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ask-input {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  min-height: 52px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 13px;
+}
+
+.ask-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ask-page {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ask-submit {
+  min-height: 34px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.ask-submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.ask-out {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ask-out p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ask-out--error {
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+}
+
+.ask-out--help {
+  border: 1px solid var(--accent-border);
+}
+
+.ask-hotlines {
+  margin-top: 6px !important;
+  font-weight: 600;
+}

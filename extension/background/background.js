@@ -323,6 +323,26 @@ browser.alarms.onAlarm.addListener((a) => {
   if (a.name === "vault") AegisVault.prune(C.VAULT_DAYS).catch(() => {});
 });
 
+// ---------------------------------------------------------------- "Ask AEGIS" (sidebar helper, POST /v1/ask)
+// Errors come back as {error: "rate_limited" | "unavailable" | "offline" | "not_paired"} for the panel to show.
+async function askAegis(msg) {
+  let href = "";
+  if (msg.with_page) {
+    const [tab] = await browser.tabs.query({ active: true, currentWindow: true }).catch(() => []);
+    href = (tab && tab.url) || "";
+  }
+  const body = L.askBody(msg.question, href);
+  if (!body.question) return { error: "empty" };
+  try {
+    return await api("POST", "/v1/ask", body, { timeoutMs: 20000 });
+  } catch (e) {
+    if (e.status === 429) return { error: "rate_limited" };
+    if (e.status === 401) return { error: "not_paired" };
+    if (e.status === 503) return { error: "unavailable" };
+    return { error: e.status ? "unavailable" : "offline" };
+  }
+}
+
 // ---------------------------------------------------------------- messages (content script + Task 3 UI, brief §5)
 browser.runtime.onMessage.addListener((msg, sender) => {
   const tabId = sender.tab && sender.tab.id;
@@ -346,6 +366,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case "ledger.note": return api("POST", `/v1/ledger/${encodeURIComponent(msg.entry_id)}/note`, { text: String(msg.text || "").slice(0, 500) });
     case "config.get": return Promise.resolve(S.config);
     case "health.get": return api("GET", "/v1/health", undefined, { auth: false });
+    case "ask": return askAegis(msg);
     default: return undefined;
   }
 });

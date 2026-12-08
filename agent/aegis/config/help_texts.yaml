@@ -24,3 +24,7 @@ texts:
   generic_block:
     en: "This page was blocked by AEGIS."
     ar-EG: "AEGIS قفل الصفحة دي."
+  # "Ask AEGIS" helper (/v1/ask)
+  ask_refused:
+    en: "I can only help with staying safe online, like checking if a link or site is safe. Try asking that, or talk to a parent or someone you trust."
+    ar-EG: "أنا بساعد بس في الأمان على النت، زي إني أقولك اللينك أو الموقع ده آمن ولا لأ. اسألني حاجة زي كده، أو اتكلم مع حد من أهلك أو حد بتثق فيه."

@@ -20,16 +20,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import delete, select, update
 
-from aegis.agents import digest as digest_agent, escalation, evaluator
+from aegis.agents import ask as ask_agent, digest as digest_agent, escalation, evaluator
 from aegis.api import auth, parent_auth
-from aegis.contracts import (SCHEMA_MAJOR, Alert, FallbackToggle, AlertEvidence, Alerts, ClassifyRequest, ClassifyResponse, DailyReport,
+from aegis.contracts import (SCHEMA_MAJOR, Alert, AskRequest, AskResponse, FallbackToggle, AlertEvidence, Alerts, ClassifyRequest, ClassifyResponse, DailyReport,
                              Digest, DeviceConfig, Health, Ledger, LedgerEntry, LedgerNote, PairConfirm, Period, ReportAck,
                              Settings, Stats, TeenNote, VaultRelease)
 from aegis.guardrails import policy
 from aegis.guardrails.publish import publish
 from aegis.guardrails.redaction import Cleaner
 from aegis.models import router
-from aegis.models.registry import registry
+from aegis.models.registry import WorkerUnavailable, registry
 from aegis.settings import get_settings
 from aegis.stats import engine as stats_engine
 from aegis.store import cache, retention
@@ -207,6 +207,31 @@ async def classify(req: ClassifyRequest, dev: auth.DevicePrincipal = Depends(aut
         return evaluator.build_response(pr, core, t0, esc, help_override)
     finally:
         _inflight[dev.device_id] -= 1
+
+
+# ---------------------------------------------------------------- Ask AEGIS (teen helper)
+
+def _count(name: str) -> None:
+    """Daily count only (labels and counts, never text): one row per name per UTC day."""
+    day = now().date()
+    with session() as s:
+        if not s.execute(update(DailyCounter).where(DailyCounter.name == name, DailyCounter.day == day)
+                         .values(n=DailyCounter.n + 1)).rowcount:
+            s.add(DailyCounter(name=name, day=day, n=1))
+        s.commit()
+
+
+@app.post("/v1/ask", response_model=AskResponse)
+async def ask(req: AskRequest, dev: auth.DevicePrincipal = Depends(auth.device)) -> AskResponse:
+    """The question and the answer are never stored or logged (README privacy rule)."""
+    s = get_settings()
+    _limit("ask:" + dev.device_id, s.ask_per_min, s.ask_per_day)
+    _count("ask")
+    try:
+        return await ask_agent.answer(req, {**Settings().model_dump(), **dev.settings})
+    except WorkerUnavailable as e:
+        log.warning("ask unavailable: %s", type(e).__name__)
+        raise HTTPException(503, detail={"reason": "assistant_unavailable"}) from None
 
 
 # ---------------------------------------------------------------- device config + settings (ADR-20)
@@ -493,7 +518,8 @@ def demo_reset(device_id: str, _: None = Depends(auth.admin)) -> dict:
     # per-device rate-limit counters too; the global daily budget (ADR-23) is kept on purpose
     with _limit_lock:
         _hits.pop(device_id, None)
-        for k in [k for k in _day_hits if k[0] == device_id]:
+        _hits.pop("ask:" + device_id, None)
+        for k in [k for k in _day_hits if k[0] in (device_id, "ask:" + device_id)]:
             del _day_hits[k]
     return {"ok": True}
 

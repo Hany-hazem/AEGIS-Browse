@@ -71,6 +71,8 @@ Start: `agent/scripts/run_models.sh` (or `systemctl --user restart aegis-models`
 
 ## Log
 
+- **9 Dec 2026:** "Ask AEGIS" helper (branch `feat/ask-aegis`): `POST /v1/ask` (device key, 10/min + 50/day per device, judges + injection check on the question and the answer, worker only, never stored) and a panel at the top of the sidebar (`extension/ui/ask.js`, `ask.css`). Tested on the real local models (answers 1.8–2.4 s, refusals and self-harm help ~0.7 s) and in headless Firefox (EN + ar-EG RTL). Needs a manual Render redeploy after merge.
+
 - **8 Dec 2026 (night):** Task 2 merged (PR #18). Linux build added (`browser/mozconfig.linux`). Polish pass on the dashboard and browser policies (see Known issues). Windows VM left running with a window (`-display gtk`) on `vm/overlay5.qcow2` for hands-on testing.
 
 - **8 Dec 2026:** Task 3 merged (PR #17). Handover file added. Full test on `main` (`f65199e`):
