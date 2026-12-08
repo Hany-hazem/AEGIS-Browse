@@ -64,6 +64,7 @@ Start: `agent/scripts/run_models.sh` (or `systemctl --user restart aegis-models`
 - The browser build is not code-signed (SmartScreen warns) and the extension is unsigned (about:addons says it cannot be verified; it still runs). The About box's Mozilla donation/trademark lines are hidden by `make_branding.py` (9 Dec).
 
 - **Night Shield look (9 Dec, branch `ui/polish-2`):** deep-teal frame `#0b2f39`, mint accent `#2dd4bf`, white address bar (the old blinding bar was `toolbar_field_focus`, which is the focused bar's *background*). New shield logo `extension/icons/aegis.svg`; `browser/make_icons.py` renders it into every PNG/ICO/tile and the dashboard. `make_branding.py` also appends pill tabs / rounded bar CSS to `browser-shared.css` (guarded by a marker). Toolbar button shows a live shield badge per tab (• checking, ✓ safe, ✓ study, ! blocked). Built-in ad blocker: `extension/lists/ads.txt`, cancels third-party ad requests, daily count on the new tab. New tab shows a profile pill (child 8-12 / teen 13-15, 16-17 from `age_band`); there is no Parent mode in the browser, parents use the dashboard. Blocked/help pages and the dashboard header use the same dark band.
+- **Bump `extension/manifest.json` version on every UI change.** A profile keeps its installed copy of the built-in extension while the version is the same, even after a new build (9 Dec: the old mint search bar stayed until 0.1.0 → 0.2.0).
 - **Ask AEGIS (PR #20):** merged 9 Dec, **not yet on Render**: redeploy the API by hand.
 
 ## Rules (from README, do not break)
