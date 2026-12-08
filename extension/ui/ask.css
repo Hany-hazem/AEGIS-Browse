@@ -1,6 +1,6 @@
 /* "Ask AEGIS" panel (sidebar). Uses the shared tokens from style.css only. */
 .ask {
-  margin: 0 16px 12px;
+  margin: 12px 12px 0;
   padding: 12px;
   border: 1px solid var(--accent-border);
   border-radius: var(--radius-lg);
@@ -27,7 +27,8 @@
   width: 100%;
   box-sizing: border-box;
   resize: vertical;
-  min-height: 52px;
+  min-height: 78px;
+  line-height: 1.4;
   padding: 8px 10px;
   border-radius: var(--radius-md);
   border: 1px solid var(--hairline-strong);
@@ -41,10 +42,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .ask-page {
+  flex: 1 1 120px;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   gap: 6px;
