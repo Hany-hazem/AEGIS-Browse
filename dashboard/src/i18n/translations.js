@@ -132,6 +132,7 @@ export const TRANSLATIONS = {
     area_values_layer: "Family values layer",
     area_reported_counts: "Counted-only categories",
     area_severe_pattern: "Repeated safety risk",
+    area_harmful_content: "Harmful topics blocked",
 
     // Stats
     statsHeading: "Activity & protection numbers",
@@ -197,6 +198,8 @@ export const TRANSLATIONS = {
     evidenceAuditNotice: "Every view of evidence is recorded in the audit log and visible to your teen.",
     evidenceUntrustedLabel: "Page text (untrusted)",
     evidenceUrlLabel: "Cleaned page address:",
+    evidenceQueryLabel: "Searched for:",
+    alertAdviceTitle: "What you can do",
     evidenceHideBtn: "Hide evidence",
 
     // Settings
@@ -389,6 +392,7 @@ export const TRANSLATIONS = {
     area_values_layer: "معايير قيم العيلة",
     area_reported_counts: "تصنيفات بتتعد بس",
     area_severe_pattern: "نمط خطر متكرر",
+    area_harmful_content: "مواضيع مؤذية اتقفلت",
 
     statsHeading: "أرقام النشاط والحماية",
     statsSubheading: "أرقام صافية من التقارير اليومية مقارنةً بالمعتاد. من غير ذكاء اصطناعي.",
@@ -451,6 +455,8 @@ export const TRANSLATIONS = {
     evidenceAuditNotice: "كل مرة بتفتح فيها الدليل ده بتتسجل في سجل الشفافية وبتبان لابنك/بنتك.",
     evidenceUntrustedLabel: "نص الصفحة (غير موثوق)",
     evidenceUrlLabel: "عنوان الصفحة بعد التنضيف:",
+    evidenceQueryLabel: "اتبحث عن:",
+    alertAdviceTitle: "تقدر تعمل إيه",
     evidenceHideBtn: "إخفاء الدليل",
 
     settingsHeading: "إعدادات العيلة والأمان",

@@ -218,6 +218,7 @@ class VaultRelease(Versioned):
     vault_key: str = Field(max_length=64)
     url: str = Field(max_length=2300)
     snippet: str = Field(max_length=300)
+    query: str = Field("", max_length=200)   # search words, only when the page was a search results page
 
 
 class TeenNote(Req):
@@ -277,6 +278,8 @@ class Alert(Resp):
     evidence: AlertEvidenceStatus
     audit_entry_id: UUID | None  # the alert's ledger entry
     audit: str = "every evidence view is logged"
+    advice: list[str] = []       # calm next steps from the cited tip library (config/tips.yaml), never model-written
+    advice_source: str | None = None
 
 
 class Alerts(Resp):
@@ -287,6 +290,7 @@ class AlertEvidence(Resp):
     status: EvidenceStatus
     url: str | None = None
     snippet_untrusted_page_text: str | None = None  # page text: show it labelled as untrusted
+    search_query_untrusted: str | None = None        # the search words, when the blocked page was a search
 
 
 # ---------- health ----------

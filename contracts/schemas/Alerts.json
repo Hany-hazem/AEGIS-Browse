@@ -72,6 +72,26 @@
           "default": "every evidence view is logged",
           "title": "Audit",
           "type": "string"
+        },
+        "advice": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Advice",
+          "type": "array"
+        },
+        "advice_source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Advice Source"
         }
       },
       "required": [

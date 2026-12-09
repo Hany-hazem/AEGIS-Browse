@@ -31,9 +31,18 @@ from aegis.store.db import AlertRow, LedgerRow, new_id, session
 log = logging.getLogger("aegis.digest")
 PROMPT = (Path(__file__).resolve().parent.parent / "prompts" / "digest.v1.txt").read_text(encoding="utf-8")
 VALUES_CATEGORIES = ("alcohol", "drugs", "dating", "gambling", "immodest")
+# Blocked pages on these topics are always shown to the parent, with a matching tip; one burst in a day is enough
+HARMFUL_CATEGORIES = ("self_harm", "diet_extreme", "violence", "sexual", "sexual_exploitation", "hate", "cyberbullying")
 SEVERE_PATTERN_DAYS = 3   # [ASSUMPTION] blocks in one severe family on this many days = a pattern (Flow 4 rule 3)
 STUDY_DROP = 0.7          # [ASSUMPTION] study under 70% of the usual = yellow
 SCREEN_RISE = 1.3         # [ASSUMPTION] screen time over 130% of the usual = yellow
+
+CAT_NAMES = {"en": {"self_harm": "self-harm", "diet_extreme": "extreme dieting", "violence": "violence",
+                    "sexual": "sexual content", "sexual_exploitation": "exploitation", "hate": "hate",
+                    "cyberbullying": "bullying"},
+             "ar-EG": {"self_harm": "إيذاء النفس", "diet_extreme": "رجيم خطير", "violence": "عنف",
+                       "sexual": "محتوى جنسي", "sexual_exploitation": "استغلال", "hate": "كراهية",
+                       "cyberbullying": "تنمّر"}}
 
 # ---------------------------------------------------------------- change strings (code-rendered numbers)
 FAMILY_NAMES = {"en": {"scam": "scam", "self_harm": "self-harm", "sexual_exploitation": "exploitation",
@@ -50,7 +59,9 @@ CHANGE = {  # "label: number" so one string reads right for any count, in both l
            "values": "pages blocked by the family-values layer: {n}",
            "news": "news or politics pages opened (counted, not blocked): {n}",
            "piracy": "piracy pages (counted): {n}",
-           "severe": "days with blocked {fam} pages: {d}"},
+           "severe": "days with blocked {fam} pages: {d}",
+           "harmful": "pages blocked on harmful topics: {n} ({cats})",
+           "alerts": "safety alerts sent: {n}"},
     "ar-EG": {"none": "مفيش تغيير", "no_baseline": "لسه مفيش نمط معتاد",
               "late": "ليالي فيها سهر على الشاشة: {n} (المعتاد: حوالي {b})",
               "late_nobase": "ليالي فيها سهر على الشاشة: {n} (لسه مفيش نمط معتاد)",
@@ -60,7 +71,9 @@ CHANGE = {  # "label: number" so one string reads right for any count, in both l
               "values": "صفحات اتقفلت بسبب قيم العيلة: {n}",
               "news": "صفحات أخبار أو سياسة اتفتحت (بنعدّها بس، مش بنقفلها): {n}",
               "piracy": "صفحات قرصنة (بنعدّها بس): {n}",
-              "severe": "أيام اتقفلت فيها صفحات {fam}: {d}"},
+              "severe": "أيام اتقفلت فيها صفحات {fam}: {d}",
+              "harmful": "صفحات اتقفلت عن مواضيع مؤذية: {n} ({cats})",
+              "alerts": "رسايل تنبيه اتبعتت: {n}"},
 }
 
 
@@ -75,10 +88,10 @@ def signals(stats, band: str, daily: dict[date, dict[str, Any]], lang: str) -> l
     kind = stats.period.kind
     out: list[dict[str, Any]] = []
 
-    def add(sid, area, rule, status, change, values, include=True, handoff_allowed=False):
+    def add(sid, area, rule, status, change, values, include=True, handoff_allowed=False, must_mention=False):
         out.append({"signal_id": sid, "area": area, "rule_id": rule, "suggested_status": status,
-                    "suggested_include": include, "handoff_allowed": handoff_allowed, "values": values,
-                    "change": change})
+                    "suggested_include": include, "handoff_allowed": handoff_allowed, "must_mention": must_mention,
+                    "values": values, "change": change})
 
     nights = stats.screen_time_min.after_midnight_nights
     min_nights = 1 if kind == "day" else 2
@@ -107,6 +120,17 @@ def signals(stats, band: str, daily: dict[date, dict[str, Any]], lang: str) -> l
     p, m = stats.protection.phishing_blocked, stats.protection.malware_blocked
     add("online_safety", "online_safety", "all.protection.v0", "green",
         T["safety"].format(p=p, m=m) if p + m else T["none"], {"phishing_scam": p, "malware": m}, include=p + m > 0)
+
+    harmful = {c: stats.blocks_by_category.get(c, 0) for c in HARMFUL_CATEGORIES if stats.blocks_by_category.get(c, 0)}
+    if harmful:
+        n = sum(harmful.values())
+        cats = "، ".join if lang == "ar-EG" else ", ".join
+        change = T["harmful"].format(n=n, cats=cats(f"{CAT_NAMES[lang][c]} {k}" for c, k in
+                                                     sorted(harmful.items(), key=lambda x: -x[1])))
+        if stats.escalations:
+            change += ("؛ " if lang == "ar-EG" else "; ") + T["alerts"].format(n=stats.escalations)
+        add("harmful_content", "harmful_content", "all.harmful.v0", "yellow", change,
+            {"blocked": n, "by_category": harmful, "alerts": stats.escalations}, must_mention=True)
 
     vals = sum(stats.blocks_by_category.get(c, 0) for c in VALUES_CATEGORIES)
     if vals:
@@ -220,11 +244,13 @@ TEMPLATE = {
            "steady": "Things look steady overall, with nothing that needs your attention.",
            "changed": "A few areas changed compared with the usual pattern; the details are listed below.",
            "handoff": "One area shows a repeated safety pattern, so a safety alert was also sent.",
+           "harmful": "AEGIS blocked pages on harmful topics this period, which is worth a calm, caring conversation.",
            "tip": "The tip below may help you start a relaxed conversation."},
     "ar-EG": {"calm": "ده ملخص هادي للفترة دي، مقارنةً بالأسابيع المعتادة لابنك أو بنتك.",
               "steady": "الأمور ماشية كويس عموماً، ومفيش حاجة محتاجة قلق.",
               "changed": "في كام حاجة اتغيرت عن المعتاد، والتفاصيل مكتوبة تحت.",
               "handoff": "في حاجة بتتكرر ليها علاقة بالأمان، فاتبعت كمان رسالة تنبيه.",
+              "harmful": "AEGIS قفل صفحات عن مواضيع مؤذية في الفترة دي، وده يستاهل كلام هادي وفيه اهتمام.",
               "tip": "النصيحة اللي تحت ممكن تساعدك تبدأ دردشة هادية."},
 }
 
@@ -234,11 +260,12 @@ def template_choice(sigs: list[dict[str, Any]], tips: dict[str, Any], lang: str)
     chosen = [{"signal_id": s["signal_id"], "include": s["suggested_include"], "status": s["suggested_status"]}
               for s in sigs]
     flagged = [s for s in sigs if s["suggested_status"] != "green"]
+    flagged.sort(key=lambda s: not s["must_mention"])
     tip = next((t for s in flagged for t in tips if tips[t]["area"] == s["area"]), None) \
         or next((t for t in tips if tips[t]["area"] == "general"), next(iter(tips)))
     T = TEMPLATE[lang]
     body = T["handoff"] if any(s["suggested_status"] == "handoff" for s in sigs) else \
-        T["changed"] if flagged else T["steady"]
+        T["harmful"] if any(s["must_mention"] for s in sigs) else T["changed"] if flagged else T["steady"]
     return {"signals": chosen, "tip_id": tip, "sentences": [T["calm"], body, T["tip"]]}
 
 
@@ -247,7 +274,7 @@ def messages(sigs: list[dict[str, Any]], tips: dict[str, Any], band: str, lang: 
     system = PROMPT.format(band=band, language=LANG_NAME[lang], other_language=LANG_NAME[OTHER[lang]])
     data = {"period": kind, "age_band": band, "language": lang,
             "signals": [{k: s[k] for k in ("signal_id", "area", "suggested_status", "suggested_include",
-                                           "handoff_allowed", "change", "values")} for s in sigs],
+                                           "handoff_allowed", "must_mention", "change", "values")} for s in sigs],
             "tips": [{"tip_id": t, "area": v["area"], "text": v[lang]} for t, v in tips.items()]}
     user = json.dumps(data, ensure_ascii=False)
     if retry_note:
@@ -311,8 +338,10 @@ async def generate(device_id: str, kind: str, day: date, settings: dict[str, Any
         status, include = c["status"], c["include"]
         if status == "handoff" and not s["handoff_allowed"]:
             status = "yellow"  # guard: only a rule-backed severe pattern may reach Escalation
-        if s["handoff_allowed"]:
-            include = True     # guard: a severe pattern is never silently dropped
+        if s["handoff_allowed"] or s["must_mention"]:
+            include = True     # guard: a severe pattern or harmful-topic blocks are never silently dropped
+        if s["must_mention"] and status == "green":
+            status = "yellow"
         if (status, include) != (s["suggested_status"], s["suggested_include"]):
             differs.append({"signal_id": s["signal_id"], "suggested": [s["suggested_status"], s["suggested_include"]],
                             "chosen": [status, include]})
@@ -325,6 +354,9 @@ async def generate(device_id: str, kind: str, day: date, settings: dict[str, Any
         if status == "handoff":
             handoff_fams.append((s["values"]["family"], s["values"]["days"]))
 
+    must = [s["area"] for s in sigs if s["must_mention"]]
+    if must and tips[choice["tip_id"]]["area"] not in must:  # guard: the tip must fit the harmful-topic area
+        choice["tip_id"] = next((t for t in tips if tips[t]["area"] in must), choice["tip_id"])
     tip = tips[choice["tip_id"]]
     sentences = [x.strip() for x in choice["sentences"]]
     other_sents = [x.strip() for x in choice.get("sentences_translation") or template_choice(sigs, tips, other)["sentences"]]

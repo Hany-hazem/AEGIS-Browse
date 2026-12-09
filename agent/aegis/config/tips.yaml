@@ -349,3 +349,25 @@ tips:
     url: https://www.who.int/news-room/fact-sheets/detail/adolescent-mental-health
     en: Help them keep steady routines of sleep and exercise, and practise calming down and solving problems together.
     ar-EG: ساعده يحافظ على مواعيد ثابتة للنوم والرياضة، واتدرّبوا سوا إزاي تهدّوا وتحلّوا المشاكل.
+  # --- harmful_content (blocked pages on self-harm, violence and similar topics) ---
+  - tip_id: harmful_01
+    area: harmful_content
+    bands: ["8-12", "13-15", "16-17"]
+    source: "YoungMinds: Self-harm, a guide for parents"
+    url: https://www.youngminds.org.uk/parent/parents-a-z-mental-health-guide/self-harm/
+    en: Start the talk side by side, on a walk or while doing something together, and ask how things are going without a flood of questions.
+    ar-EG: ابدأ الكلام وإنتوا جنب بعض، في مشوار أو وإنتوا بتعملوا حاجة سوا، واسأل الأحوال عاملة إيه من غير ما تكتّر أسئلة.
+  - tip_id: harmful_02
+    area: harmful_content
+    bands: ["8-12", "13-15", "16-17"]
+    source: "YoungMinds: Self-harm, a guide for parents"
+    url: https://www.youngminds.org.uk/parent/parents-a-z-mental-health-guide/self-harm/
+    en: Listen with care and curiosity instead of rushing to fix or punish, and make clear they can come to you any time.
+    ar-EG: اسمع باهتمام وفضول بدل ما تستعجل تحل أو تعاقب، ووضّح إن باب الكلام معاك مفتوح في أي وقت.
+  - tip_id: harmful_03
+    area: harmful_content
+    bands: ["13-15", "16-17"]
+    source: "YoungMinds: Self-harm, a guide for parents"
+    url: https://www.youngminds.org.uk/parent/parents-a-z-mental-health-guide/self-harm/
+    en: If talking face to face feels hard, offer to text or write notes instead; it also gives you time to think before you answer.
+    ar-EG: لو الكلام وش لوش صعب، اعرض إنكم تتكلموا بالرسايل أو بورق مكتوب؛ ده كمان بيديك وقت تفكر قبل ما ترد.

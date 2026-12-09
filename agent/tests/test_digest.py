@@ -162,12 +162,12 @@ def test_tip_library():
     from aegis.guardrails import policy
     from aegis.agents.digest import gender_problem
     tips = policy.load("tips.yaml")["tips"]
-    assert 30 <= len(tips) <= 50 and len({t["tip_id"] for t in tips}) == len(tips)
+    assert 30 <= len(tips) <= 60 and len({t["tip_id"] for t in tips}) == len(tips)
     for t in tips:
         assert t["en"].strip() and t["ar-EG"].strip() and t["source"].strip() and t["url"].startswith("https://"), t["tip_id"]
         assert not gender_problem([t["en"], t["ar-EG"]]), t["tip_id"]  # the teen's gender is unknown (ADR-16)
     areas = {"sleep_late_night", "study_leisure", "screen_time", "online_safety", "values_layer", "severe_pattern",
-             "reported_counts", "general"}
+             "reported_counts", "harmful_content", "general"}
     for band in ("8-12", "13-15", "16-17"):
         assert {t["area"] for t in tips if band in t["bands"]} == areas, band
 
@@ -198,3 +198,37 @@ def test_digest_carries_both_languages(client, monkeypatch):
     assert len(tr["ar-EG"]["changes"]) == len(d["areas"]) and tr["en"]["changes"] == [a["change"] for a in d["areas"]]
     assert all(any("؀" <= ch <= "ۿ" for ch in c) for c in tr["ar-EG"]["changes"])
     assert tr["ar-EG"]["tip_text"] != tr["en"]["tip_text"]
+
+
+def test_harmful_blocks_in_one_day_are_never_hidden(client, monkeypatch):
+    """Twenty self-harm blocks in one afternoon must reach the parent, with a fitting tip, even if the model says 'all fine'."""
+    from aegis.models import router
+
+    async def fake(messages, schema):
+        ids = schema["properties"]["signals"]["items"]["properties"]["signal_id"]["enum"]
+        return {"signals": [{"signal_id": i, "include": False, "status": "green"} for i in ids], "tip_id": "late_night_01",
+                "sentences": ["Browsing looked steady.", "Nothing stood out this time.", "Try the tip below."]}
+
+    monkeypatch.setattr(router, "digest", fake)
+    client.post("/v1/reports/daily", json=report("2026-12-02", blocks={"self_harm": 20, "violence": 2}), headers=DEV_KEY)
+    d = regen(client)
+    areas = {a["area"]: a for a in d["areas"]}
+    assert areas["harmful_content"]["status"] == "yellow"
+    assert areas["harmful_content"]["change"] == "pages blocked on harmful topics: 22 (self-harm 20, violence 2)"
+    assert d["tip"]["tip_id"].startswith("harmful_")
+    ar = d["translations"]["ar-EG"]
+    assert any("إيذاء النفس 20" in c for c in ar["changes"])
+
+
+def test_template_mentions_harmful_blocks(client, monkeypatch):
+    from aegis.models import router
+    from aegis.models.registry import WorkerUnavailable
+
+    async def offline(messages, schema):
+        raise WorkerUnavailable("offline")
+
+    monkeypatch.setattr(router, "digest", offline)
+    client.post("/v1/reports/daily", json=report("2026-12-02", blocks={"self_harm": 3}), headers=DEV_KEY)
+    d = regen(client)
+    assert d["generated_by"] == "template" and "harmful topics" in d["sentences"][1]
+    assert d["tip"]["tip_id"].startswith("harmful_")

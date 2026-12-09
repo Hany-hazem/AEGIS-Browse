@@ -99,6 +99,22 @@ export default function AlertsView({ client, deviceId, t }) {
               </div>
 
 
+              {al.advice && al.advice.length ? (
+                <div className="alert-advice">
+                  <div style={{ fontWeight: 700, marginBottom: 4 }}>{t("alertAdviceTitle")}</div>
+                  <ul style={{ margin: 0, paddingInlineStart: 20 }}>
+                    {al.advice.map((x) => (
+                      <li key={x}>{x}</li>
+                    ))}
+                  </ul>
+                  {al.advice_source ? (
+                    <div className="muted" style={{ fontSize: "0.82rem", marginTop: 4 }}>
+                      {t("digestSourceLabel")} {al.advice_source}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
+
               <div style={{ marginTop: 12, display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 {canReveal && !evData ? (
                   <button
@@ -125,6 +141,12 @@ export default function AlertsView({ client, deviceId, t }) {
                   <div style={{ fontWeight: 700, color: "var(--red-fg)", marginBottom: 6 }}>
                     {t("evidenceUntrustedLabel")}
                   </div>
+                  {evData.search_query_untrusted ? (
+                    <div style={{ marginBottom: 6 }}>
+                      <strong>{t("evidenceQueryLabel")}</strong>{" "}
+                      <span className="code-tag" dir="auto">{evData.search_query_untrusted}</span>
+                    </div>
+                  ) : null}
                   {evData.url ? (
                     <div style={{ marginBottom: 6 }}>
                       <strong>{t("evidenceUrlLabel")}</strong>{" "}

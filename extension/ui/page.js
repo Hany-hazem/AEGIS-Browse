@@ -31,6 +31,14 @@
       ],
       rlTitle: "Why this pause appeared",
       rlBody: "To keep checks fast, AEGIS limits how many brand-new pages are checked in one minute. Wait a moment and try again.",
+      rlWhy: {
+        busy: (n) => `The safety checker is busy right now, so AEGIS is checking at most ${n} new pages a minute until it catches up.`,
+        minute: (n) => `You opened more than ${n} new pages in one minute. AEGIS slows down so every page still gets checked.`,
+        day: (n) => `You reached today's limit of ${n} checked pages. Study sites and pages checked before still open.`,
+      },
+      rlRetry: (s) => `Trying again by itself in ${s} s…`,
+      rlRetrying: "Trying again…",
+      rlRetryNow: "Try again now",
       footBlocked: "No URL or browsing history is stored from this check.",
       footHelp: "You can review anything shared with your parent in the AEGIS ledger.",
       footCant: "Unknown pages stay closed until the safety checker is back.",
@@ -61,6 +69,14 @@
       ],
       rlTitle: "ليه ظهر التنبيه ده",
       rlBody: "عشان الفحص يفضل سريع، AEGIS بيحدد عدد الصفحات الجديدة في الدقيقة الواحدة. استنى شوية وجرّب تاني.",
+      rlWhy: {
+        busy: (n) => `نظام الفحص عليه ضغط دلوقتي، فـ AEGIS بيفحص لحد ${n} صفحة جديدة في الدقيقة لحد ما يخلّص.`,
+        minute: (n) => `فتحت أكتر من ${n} صفحة جديدة في دقيقة واحدة. AEGIS بيهدّي السرعة عشان كل صفحة تتفحص.`,
+        day: (n) => `وصلت لحد النهارده: ${n} صفحة متفحوصة. مواقع الدراسة والصفحات المفحوصة قبل كده لسه بتفتح.`,
+      },
+      rlRetry: (s) => `هنجرّب تاني لوحدنا بعد ${s} ثانية…`,
+      rlRetrying: "بنجرّب تاني…",
+      rlRetryNow: "جرّب دلوقتي",
       footBlocked: "ولا رابط ولا سجل تصفح بيتبعت لأهلك من الفحص ده.",
       footHelp: "تقدر تشوف أي حاجة وصلت لأهلك في سجل AEGIS.",
       footCant: "الصفحات الجديدة بتفضل مقفولة لحد ما الفحص يرجع يشتغل.",
@@ -83,7 +99,9 @@
     iconBox.appendChild(U.svgIcon(iconName, { size: 20 }));
   }
 
+  let curLang = "en";
   function render(lang) {
+    curLang = lang;
     const c = COPY[lang] || COPY.en;
     U.applyLangDoc(lang);
 
@@ -130,7 +148,8 @@
     const rlBody = document.getElementById("rl-tip-body");
     if (rlTitle && rlBody) {
       rlTitle.textContent = c.rlTitle;
-      rlBody.textContent = c.rlBody;
+      const why = q.get("why"), limit = Number(q.get("limit")) || 0;
+      rlBody.textContent = limit && c.rlWhy[why] ? c.rlWhy[why](limit) : c.rlBody;
     }
 
     // Footers
@@ -236,8 +255,34 @@
     });
   }
 
+  // Automatic recovery: count down the server's wait, then open the page again (not for the daily limit).
+  function startRetry() {
+    const el = document.getElementById("rl-retry");
+    const btn = document.getElementById("rl-retry-now");
+    if (page !== "rate-limited" || !el || q.get("why") === "day") return;
+    let left = Math.max(3, Math.min(Number(q.get("wait")) || 10, 90));
+    const retry = () => {
+      clearInterval(timer);
+      el.textContent = (COPY[curLang] || COPY.en).rlRetrying;
+      btn.hidden = true;
+      U.runtimeSend({ type: "paused.retry" }).catch(() => {});
+    };
+    const tick = () => {
+      const c = COPY[curLang] || COPY.en;
+      btn.textContent = c.rlRetryNow;
+      if (left <= 0) return retry();
+      el.textContent = c.rlRetry(left);
+      left -= 1;
+    };
+    btn.hidden = false;
+    btn.addEventListener("click", retry);
+    const timer = setInterval(tick, 1000);
+    tick();
+  }
+
   U.detectLang().then((lang) => {
     render(lang);
     U.initLangSwitch((next) => render(next));
+    startRetry();
   });
 })();

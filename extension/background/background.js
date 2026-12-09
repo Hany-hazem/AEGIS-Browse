@@ -12,6 +12,7 @@ const S = {
   cache: new Map(),       // "domain/path" -> {res, exp}   (local verdict cache, server ttl_s)
   tabs: new Map(),        // tabId -> {key, category, verdict, card}
   released: new Set(),    // alert ids already released from the vault
+  paused: new Map(),      // tabId -> href behind the "Slow down" page, opened again by its auto-retry
   continueTo: new Map(),  // tabId -> {href, key}: allowed page behind a help screen (address kept here, never in a URL)
   inflight: new Map(),    // "tabId|key" -> classify promise: one check per page at a time
 };
@@ -195,6 +196,7 @@ async function releaseIfFired(res) {
   if (!entry) return;
   await api("POST", "/v1/vault/release", {
     schema_version: "2.1", alert_id: esc.alert_id, vault_key: res.vault_key, url: entry.url, snippet: entry.snippet,
+    query: entry.query || "",
   });
   S.released.add(esc.alert_id);
 }
@@ -241,7 +243,13 @@ async function classifyNow(tabId, href, page, { card = false, images = null } = 
       res = await api("POST", "/v1/classify", body, { timeoutMs: C.CLASSIFY_TIMEOUT_MS });
     }
   } catch (e) {
-    if (e.status === 429) { await go(tabId, ui("rate-limited")); return { action: "redirect" }; }
+    if (e.status === 429) {
+      const d = (e.json && e.json.detail) || {};
+      S.paused.set(tabId, href);
+      await go(tabId, ui("rate-limited", { why: d.why || "busy", limit: Number(d.limit) || 0,
+                                          wait: Math.min(Number(d.retry_after_s) || 10, 3600) }));
+      return { action: "redirect" };
+    }
     if (e.status === 401) { await go(tabId, ui("pairing")); return { action: "redirect" }; }
     await go(tabId, ui("cant-check"));
     return { action: "redirect" };
@@ -252,7 +260,7 @@ async function classifyNow(tabId, href, page, { card = false, images = null } = 
                    injection: !!res.injection_detected, source: "server" });
   if (res.cache && res.cache.ttl_s > 0) S.cache.set(mkey, { res, exp: Date.now() + res.cache.ttl_s * 1000 });
   // chat text is never stored (ADR-24): the vault keeps only the address for a chat page
-  if (res.save_to_vault && res.vault_key) await AegisVault.save(key, res.vault_key, page.kind === "chat" ? "" : page.main_text);
+  if (res.save_to_vault && res.vault_key) await AegisVault.save(key, res.vault_key, page.kind === "chat" ? "" : page.main_text, L.searchQuery(href) || "");
   try { await releaseIfFired(res); } catch (_) { /* the alert itself already reached the parent */ }
   if (res.verdict === "allow" && !wantsHelp(res)) { shield(tabId, "safe"); return { action: "open" }; }
   if (res.verdict === "allow") S.continueTo.set(tabId, { href, key: mkey });
@@ -435,6 +443,11 @@ browser.runtime.onMessage.addListener((msg, sender) => {
       return classify(tabId, msg.href, msg.page, { card: true }).catch(() => ({ action: "redirect" }));
     }
     case "help.continue": return helpContinue(tabId);
+    case "paused.retry": {
+      const href = S.paused.get(tabId);
+      S.paused.delete(tabId);
+      return href ? go(tabId, href).then(() => ({ ok: true })) : Promise.resolve({ ok: false });
+    }
     case "pair.start": return pairStart();
     case "pair.status": return pairStatus();
     case "ledger.get": return api("GET", "/v1/ledger");

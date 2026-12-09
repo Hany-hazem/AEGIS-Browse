@@ -51,6 +51,23 @@ def summary(key: str, lang: str) -> str:
     return texts.get(lang) or texts["en"]
 
 
+# Alert category -> tip area whose cited tips become the alert's "what you can do" steps
+ADVICE_AREA = {"scam": "online_safety", "phishing": "online_safety", "malware": "online_safety"}
+HOTLINE_LINE = {"en": "If you are worried about their safety, you can call Egypt's mental-health hotline: {n}.",
+                "ar-EG": "لو قلقان على سلامة ابنك/بنتك، تقدر تكلم الخط الساخن للصحة النفسية في مصر: {n}."}
+
+
+def advice(category: str, band: str, lang: str) -> dict[str, Any]:
+    """Calm next steps for the parent: library tips (never model-written), plus the hotline for self-harm."""
+    area = ADVICE_AREA.get(category, "harmful_content")
+    tips = [t for t in policy.load("tips.yaml")["tips"] if t["area"] == area and band in t["bands"]][:3]
+    steps = [t.get(lang) or t["en"] for t in tips]
+    if category in ("self_harm", "diet_extreme"):
+        steps.append(HOTLINE_LINE.get(lang, HOTLINE_LINE["en"]).format(
+            n=policy.load("help_texts.yaml")["hotlines"]["mental_health"]))
+    return {"advice": steps, "advice_source": tips[0]["source"] if tips else None}
+
+
 def fire(device_id: str, vault_key: str, trig: dict[str, Any], evidence: str | None = "requested from the browser vault") -> str:
     """Creates (or returns today's) alert, publishes it to the ledger immediately, writes audit.
     evidence=None: a Digest pattern alert (Flow 4 rule 3), built from daily counts, so there is nothing to release."""

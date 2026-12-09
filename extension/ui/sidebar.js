@@ -27,6 +27,7 @@
       sharedItems: {
         "web address": "Web address (domain & masked path)",
         "short page text": "Short page text excerpt",
+        "search words": "The search words",
       },
       devicePaired: "Device paired with parent account",
       settingsUpdated: "Updated settings",
@@ -47,6 +48,9 @@
         study_leisure: "Study & leisure",
         sleep_late_night: "Late-night activity",
         screen_time: "Screen time",
+        values_layer: "Family values",
+        severe_pattern: "Repeated safety risk",
+        harmful_content: "Harmful topics blocked",
       },
     },
     ar: {
@@ -70,6 +74,7 @@
       sharedItems: {
         "web address": "عنوان الموقع (النطاق والمسار المموه)",
         "short page text": "مقتطف قصير من نص الصفحة",
+        "search words": "الكلام اللي اتبحث عنه",
       },
       devicePaired: "تم ربط الجهاز بحساب ولي الأمر",
       settingsUpdated: "الإعدادات المعدلة",
@@ -90,6 +95,9 @@
         study_leisure: "الدراسة والترفيه",
         sleep_late_night: "الاستخدام المتأخر ليلاً",
         screen_time: "وقت الشاشة",
+        values_layer: "قيم العيلة",
+        severe_pattern: "نمط خطر متكرر",
+        harmful_content: "مواضيع مؤذية اتقفلت",
       },
     },
   };

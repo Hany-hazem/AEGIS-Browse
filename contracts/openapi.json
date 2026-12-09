@@ -1452,6 +1452,25 @@
             "type": "string",
             "title": "Audit",
             "default": "every evidence view is logged"
+          },
+          "advice": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Advice",
+            "default": []
+          },
+          "advice_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Advice Source"
           }
         },
         "type": "object",
@@ -1500,6 +1519,17 @@
               }
             ],
             "title": "Snippet Untrusted Page Text"
+          },
+          "search_query_untrusted": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Query Untrusted"
           }
         },
         "type": "object",
@@ -3230,6 +3260,12 @@
             "type": "string",
             "maxLength": 300,
             "title": "Snippet"
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Query",
+            "default": ""
           }
         },
         "additionalProperties": false,
