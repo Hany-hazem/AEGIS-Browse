@@ -33,6 +33,36 @@
       "title": "DigestArea",
       "type": "object"
     },
+    "DigestText": {
+      "description": "One language's parent-facing text of a digest; `changes` follows the order of `areas`.",
+      "properties": {
+        "sentences": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sentences",
+          "type": "array"
+        },
+        "changes": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Changes",
+          "type": "array"
+        },
+        "tip_text": {
+          "title": "Tip Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "sentences",
+        "changes",
+        "tip_text"
+      ],
+      "title": "DigestText",
+      "type": "object"
+    },
     "DigestTip": {
       "properties": {
         "tip_id": {
@@ -181,6 +211,13 @@
       ],
       "default": null,
       "title": "Ledger Entry Id"
+    },
+    "translations": {
+      "additionalProperties": {
+        "$ref": "#/$defs/DigestText"
+      },
+      "title": "Translations",
+      "type": "object"
     }
   },
   "required": [

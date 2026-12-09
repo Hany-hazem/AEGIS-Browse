@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { digestText } from "../i18n/serverText";
 import { formatTs } from "../i18n/useI18n";
 import { ApiError } from "../api/client";
 
@@ -16,7 +17,7 @@ function statusLabelKey(status) {
   return "statusGreen";
 }
 
-export default function DigestView({ client, deviceId, t, onOpenAlerts }) {
+export default function DigestView({ client, deviceId, t, lang, onOpenAlerts }) {
   const [period, setPeriod] = useState("week");
   const [date, setDate] = useState("");
   const [digest, setDigest] = useState(null);
@@ -131,7 +132,7 @@ export default function DigestView({ client, deviceId, t, onOpenAlerts }) {
               </div>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {digest.sentences.map((s, idx) => (
+              {digestText(digest, lang).sentences.map((s, idx) => (
                 <p key={idx} dir="auto" style={{ margin: 0, fontSize: "1.02rem" }}>{s}</p>
               ))}
             </div>
@@ -149,7 +150,7 @@ export default function DigestView({ client, deviceId, t, onOpenAlerts }) {
                       <div style={{ fontWeight: 700 }}>
                         {areaTitle === `area_${a.area}` ? a.area : areaTitle}
                       </div>
-                      <div dir="auto">{a.change}</div>
+                      <div dir="auto">{digestText(digest, lang).changes[idx]}</div>
                     </div>
                     <span className={`status-badge badge-${cls}`}>
                       <span className={`dot dot-${cls}`} />
@@ -164,7 +165,7 @@ export default function DigestView({ client, deviceId, t, onOpenAlerts }) {
           {digest.tip ? (
             <div className="tip-card" style={{ marginBottom: 16 }}>
               <h3 style={{ marginBottom: 6 }}>{t("digestTipTitle")}</h3>
-              <p dir="auto" style={{ margin: "0 0 8px", fontSize: "1.02rem" }}>{digest.tip.text}</p>
+              <p dir="auto" style={{ margin: "0 0 8px", fontSize: "1.02rem" }}>{digestText(digest, lang).tipText}</p>
               <div className="muted" style={{ fontSize: "0.85rem" }}>
                 {t("digestSourceLabel")} {digest.tip.source}
               </div>

@@ -852,6 +852,26 @@
         "operationId": "list_alerts_v1_alerts_get",
         "parameters": [
           {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "ar-EG",
+                    "en"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lang"
+            }
+          },
+          {
             "name": "device_id",
             "in": "query",
             "required": true,
@@ -2225,6 +2245,13 @@
               }
             ],
             "title": "Ledger Entry Id"
+          },
+          "translations": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DigestText"
+            },
+            "type": "object",
+            "title": "Translations"
           }
         },
         "type": "object",
@@ -2272,6 +2299,36 @@
           "rule_id"
         ],
         "title": "DigestArea"
+      },
+      "DigestText": {
+        "properties": {
+          "sentences": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sentences"
+          },
+          "changes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Changes"
+          },
+          "tip_text": {
+            "type": "string",
+            "title": "Tip Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sentences",
+          "changes",
+          "tip_text"
+        ],
+        "title": "DigestText",
+        "description": "One language's parent-facing text of a digest; `changes` follows the order of `areas`."
       },
       "DigestTip": {
         "properties": {

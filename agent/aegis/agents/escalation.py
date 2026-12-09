@@ -69,7 +69,7 @@ def fire(device_id: str, vault_key: str, trig: dict[str, Any], evidence: str | N
         text = summary(alert.summary_key, ((d.settings or {}) if d else {}).get("language", "en"))
         entry = publish(s, device_id=device_id, kind="alert", immediate=True, reason="Safety alert (break-glass)" if evidence else "Safety alert (pattern over several days)",
                         payload={"alert_id": alert.alert_id, "category": trig["family"], "summary_key": alert.summary_key,
-                                 "summary": text,
+                                 "summary": text, "summary_i18n": {l: summary(alert.summary_key, l) for l in ("en", "ar-EG")},
                                  "trigger": trig, "evidence": evidence or "none: pattern from daily counts"})
         alert.ledger_entry_id = entry.entry_id
         s.add(AuditRow(device_id=device_id, actor="system", action="breakglass_fired",

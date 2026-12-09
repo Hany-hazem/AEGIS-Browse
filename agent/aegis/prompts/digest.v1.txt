@@ -9,6 +9,8 @@ The input JSON gives you candidate signals. Each one has a suggested status and 
 2. Pick exactly ONE tip_id from the tips list: the one that fits the most important included signal. You do not write the tip; the parent sees the library text.
 3. Write 3 or 4 short sentences in {language} for the parent. `sentences` is an array: put EACH sentence in its OWN array item, at most 30 words each. Warm, calm and respectful. Do not lecture, blame, diagnose or score the teen. Do not invent facts beyond the signals. The teen's gender is unknown: never guess it. In English say "your child" and "they". In Egyptian Arabic name the teen only as "ابنك/بنتك" (exactly, with the slash), and build each sentence around the activity, not the teen, so no verb, adjective or pronoun shows a gender (write "التصفح كان أغلبه أخبار", not "كانت بتتصفح أخبار"). Never claim protection was complete or that nothing bad got through: say only what the signals show.
 
-HARD RULE: the sentences must contain NO numbers of any kind: no digits (0-9, ٠-٩), no number words (one, two, twice, half, a couple, a dozen, واحد, اتنين, مرتين, نص, ...), no percentages. Every number is already in the `change` lines, so refer to changes in words ("later nights than usual", "less study time than usual"). An answer with any number is rejected.
+4. Also write `sentences_translation`: the same sentences, in the same order and the same number of items, in {other_language}, following every rule above for that language.
+
+HARD RULE: the sentences (both languages) must contain NO numbers of any kind: no digits (0-9, ٠-٩), no number words (one, two, twice, half, a couple, a dozen, واحد, اتنين, مرتين, نص, ...), no percentages. Every number is already in the `change` lines, so refer to changes in words ("later nights than usual", "less study time than usual"). An answer with any number is rejected.
 
 Never include web addresses, site names, or page content. Reply with JSON only, matching the schema.

@@ -294,7 +294,7 @@ export function createClient({ demo = false, lang = "en" } = {}) {
       return request("GET", `/v1/parent/ledger?${q.toString()}`);
     },
     getAlerts(deviceId) {
-      const q = new URLSearchParams({ device_id: deviceId });
+      const q = new URLSearchParams({ device_id: deviceId, lang });  // summaries in the dashboard's language
       if (dateNotNeeded()) {
         // standard contract query
       }

@@ -76,6 +76,44 @@
   --red-dot: #dc2626;
   --shadow: 0 1px 3px rgba(24, 24, 27, 0.06);
   --radius: 12px;
+  /* Night Shield (same palette as the AEGIS browser) */
+  --accent: #2dd4bf;
+  --on-primary: #ffffff;
+  --primary-border: #c3dce9;
+  --green-border: #c2ebd1;
+  --yellow-border: #f4df9b;
+  --red-border: #f5c2c2;
+  --band: #0b2f39;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0f1519;
+  --surface: #171f24;
+  --surface-alt: #1f2a31;
+  --border: #2d3b45;
+  --text: #eef0f5;
+  --text-muted: #9fb0b6;
+  --primary: #2dd4bf;
+  --primary-hover: #5eead4;
+  --primary-soft: #12343a;
+  --on-primary: #061a20;
+  --primary-border: #1f4d4f;
+  --green-bg: #0f2a1d;
+  --green-fg: #6ee7a8;
+  --green-dot: #34d399;
+  --green-border: #1d4d33;
+  --yellow-bg: #2b2210;
+  --yellow-fg: #fbd38d;
+  --yellow-dot: #f59e0b;
+  --yellow-border: #5a4618;
+  --red-bg: #2e1416;
+  --red-fg: #fca5a5;
+  --red-dot: #f87171;
+  --red-border: #5c2427;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --band: #061a20;
+  color-scheme: dark;
 }
 
 * {
@@ -104,9 +142,9 @@ select {
 }
 
 .demo-banner {
-  background: #fff8db;
-  color: #6b4c00;
-  border-bottom: 1px solid #f0dc8a;
+  background: var(--yellow-bg);
+  color: var(--yellow-fg);
+  border-bottom: 1px solid var(--yellow-border);
   padding: 8px 16px;
   display: flex;
   align-items: center;
@@ -143,7 +181,7 @@ select {
   height: 34px;
   border-radius: 10px;
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -305,7 +343,7 @@ h1, h2, h3 {
 .btn-primary {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 .btn-primary:hover:not(:disabled) {
@@ -314,7 +352,7 @@ h1, h2, h3 {
 
 .btn-danger {
   background: var(--red-bg);
-  border-color: #f5c2c2;
+  border-color: var(--red-border);
   color: var(--red-fg);
 }
 
@@ -363,7 +401,7 @@ h1, h2, h3 {
   padding: 9px 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface);
   color: var(--text);
 }
 
@@ -407,9 +445,9 @@ h1, h2, h3 {
   border: 1px solid var(--border);
 }
 
-.area-green { background: var(--green-bg); border-color: #c2ebd1; }
-.area-yellow { background: var(--yellow-bg); border-color: #f4df9b; }
-.area-red { background: var(--red-bg); border-color: #f5c2c2; }
+.area-green { background: var(--green-bg); border-color: var(--green-border); }
+.area-yellow { background: var(--yellow-bg); border-color: var(--yellow-border); }
+.area-red { background: var(--red-bg); border-color: var(--red-border); }
 
 .status-badge {
   display: inline-flex;
@@ -422,21 +460,21 @@ h1, h2, h3 {
   white-space: nowrap;
 }
 
-.badge-green { background: #fff; color: var(--green-fg); border: 1px solid #b5e4c7; }
-.badge-yellow { background: #fff; color: var(--yellow-fg); border: 1px solid #efd37d; }
-.badge-red { background: #fff; color: var(--red-fg); border: 1px solid #efb3b3; }
+.badge-green { background: var(--surface); color: var(--green-fg); border: 1px solid var(--green-border); }
+.badge-yellow { background: var(--surface); color: var(--yellow-fg); border: 1px solid var(--yellow-border); }
+.badge-red { background: var(--surface); color: var(--red-fg); border: 1px solid var(--red-border); }
 .badge-neutral { background: var(--surface-alt); color: var(--text-muted); border: 1px solid var(--border); }
 
 .tip-card {
   background: var(--primary-soft);
-  border: 1px solid #c3dce9;
+  border: 1px solid var(--primary-border);
   border-radius: var(--radius);
   padding: 16px 18px;
 }
 
 .alert-banner {
   background: var(--red-bg);
-  border: 1px solid #f5c2c2;
+  border: 1px solid var(--red-border);
   color: var(--red-fg);
   border-radius: var(--radius);
   padding: 14px 16px;
@@ -450,7 +488,7 @@ h1, h2, h3 {
 
 .error-box {
   background: var(--red-bg);
-  border: 1px solid #f5c2c2;
+  border: 1px solid var(--red-border);
   color: var(--red-fg);
   border-radius: 8px;
   padding: 10px 12px;
@@ -460,7 +498,7 @@ h1, h2, h3 {
 
 .success-box {
   background: var(--green-bg);
-  border: 1px solid #c2ebd1;
+  border: 1px solid var(--green-border);
   color: var(--green-fg);
   border-radius: 8px;
   padding: 10px 12px;
@@ -470,14 +508,14 @@ h1, h2, h3 {
 
 .untrusted-box {
   margin-top: 12px;
-  border: 2px dashed #dc2626;
-  background: #fff9f9;
+  border: 2px dashed var(--red-dot);
+  background: var(--red-bg);
   border-radius: 10px;
   padding: 14px;
 }
 
 .untrusted-snippet {
-  background: #fff;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px 12px;
@@ -603,7 +641,7 @@ table.simple-table td {
 
 /* Night Shield header: same deep teal as the AEGIS browser frame */
 .topbar {
-  background: #0b2f39;
+  background: var(--band);
   border-bottom: 0;
   color: #eef6f7;
 }

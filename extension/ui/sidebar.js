@@ -16,7 +16,7 @@
       previewBtn: "Load sample preview",
       sent: "Sent",
       pendingAt: (t) => `Will be sent at ${t}`,
-      periodLabel: (p) => (p ? `${p.kind === "week" ? "Week" : p.kind}: ${p.from} to ${p.to}` : ""),
+      periodLabel: (p) => (p ? `${({ day: "Day", week: "Week", month: "Month", year: "Year" })[p.kind] || p.kind}: ${p.from} to ${p.to}` : ""),
       tipLabel: "Parenting tip",
       tipSource: (s) => `Source: ${s}`,
       evidenceLabel: "Shared in this emergency release",
@@ -59,7 +59,7 @@
       previewBtn: "عرض مثال تجريبي",
       sent: "اتبعت",
       pendingAt: (t) => `هيتبعت الساعة ${t}`,
-      periodLabel: (p) => (p ? `${p.kind === "week" ? "أسبوع" : p.kind}: ${p.from} ← ${p.to}` : ""),
+      periodLabel: (p) => (p ? `${({ day: "يوم", week: "أسبوع", month: "شهر", year: "سنة" })[p.kind] || p.kind}: ${p.from} ← ${p.to}` : ""),
       tipLabel: "نصيحة للوالدين",
       tipSource: (s) => `المصدر: ${s}`,
       evidenceLabel: "اللي اتبعت في الحالة الطارئة دي",
@@ -94,6 +94,50 @@
     },
   };
 
+  // Server-written text in the sidebar's language: titles rebuilt from the entry kind (old entries too); new digests
+  // and alerts carry both languages (`translations`, `summary_i18n`). Same rules as the dashboard (serverText.js).
+  Object.assign(COPY.en, {
+    serverLang: "en",
+    titles: {
+      digest: (p) => `${({ day: "Daily", week: "Weekly", month: "Monthly", year: "Yearly" })[p.kind] || p.kind} digest · ${p.from}`,
+      alertBreakglass: "Safety alert (break-glass)", alertPattern: "Safety alert (pattern over several days)",
+      release: "Evidence released to your parent for a safety alert", paired: "Device paired with a parent account",
+      settings: "Settings updated",
+    },
+    cats: { scam: "Scams", phishing: "Phishing", self_harm: "Self-harm", sexual_exploitation: "Exploitation",
+            cyberbullying: "Bullying", violence: "Violence" },
+    evidenceNone: "None: a pattern from daily counts", evidenceRequested: "Requested from this browser",
+    settingNames: { age_band: "age band", language: "language", digest_periods: "digest schedule",
+                    allowlist_domains: "allowed sites", values_strictness: "family values",
+                    extra_blocked_categories: "extra blocked categories", manual_unlock: "manual unlock",
+                    agent_data_level: "data level" },
+  });
+  Object.assign(COPY.ar, {
+    serverLang: "ar-EG",
+    titles: {
+      digest: (p) => `ملخص ${({ day: "يومي", week: "أسبوعي", month: "شهري", year: "سنوي" })[p.kind] || p.kind} · ${p.from}`,
+      alertBreakglass: "تنبيه أمان (طوارئ)", alertPattern: "تنبيه أمان (نمط اتكرر كام يوم)",
+      release: "اتشارك مع أهلك دليل لتنبيه أمان", paired: "الجهاز اتربط بحساب ولي الأمر",
+      settings: "الإعدادات اتغيرت",
+    },
+    cats: { scam: "نصب", phishing: "تصيّد", self_harm: "إيذاء النفس", sexual_exploitation: "استغلال",
+            cyberbullying: "تنمّر", violence: "عنف" },
+    evidenceNone: "مفيش: نمط من العدّ اليومي", evidenceRequested: "اتطلب من المتصفح ده",
+    settingNames: { age_band: "الفئة العمرية", language: "اللغة", digest_periods: "دورية الملخص",
+                    allowlist_domains: "المواقع المسموحة", values_strictness: "قيم العيلة",
+                    extra_blocked_categories: "فئات مقفولة زيادة", manual_unlock: "الفتح اليدوي",
+                    agent_data_level: "مستوى البيانات" },
+  });
+
+  function entryTitle(entry, c) {
+    const p = entry.payload || {};
+    if (entry.kind === "digest" && p.period) return c.titles.digest(p.period);
+    if (entry.kind === "alert") return String(p.evidence || "").startsWith("none") ? c.titles.alertPattern : c.titles.alertBreakglass;
+    if (entry.kind === "breakglass_release") return c.titles.release;
+    if (entry.kind === "settings_change") return p.event === "device_paired" ? c.titles.paired : c.titles.settings;
+    return String(entry.reason || "");
+  }
+
   const SAMPLE_ENTRIES = [
     {
       entry_id: "0577bdad-6f1a-45aa-a4fa-178c9ecd24ee",
@@ -113,6 +157,15 @@
           "Things look steady overall, with nothing that needs your attention.",
         ],
         tip: { text: "Keep it a conversation, not an inspection; ask open questions about their week." },
+        translations: {
+          "ar-EG": {
+            sentences: ["ده ملخص هادي للفترة دي، مقارنةً بالأسابيع المعتادة لابنك أو بنتك.",
+                        "الأمور ماشية كويس عموماً، ومفيش حاجة محتاجة قلق."],
+            changes: ["صفحات اتقفلت: 1 نصب أو تصيّد، 0 برامج ضارة",
+                      "صفحات أخبار أو سياسة اتفتحت (بنعدّها بس، مش بنقفلها): 2"],
+            tip_text: "خليها دردشة مش تفتيش؛ اسأل أسئلة مفتوحة عن أسبوعهم.",
+          },
+        },
       },
       teen_notes: [],
     },
@@ -138,28 +191,30 @@
     const p = entry.payload || {};
 
     if (entry.kind === "digest") {
+      const tr = (p.translations && p.translations[c.serverLang]) || {};
       if (p.period) frag.appendChild(textEl("p", "entry-time", c.periodLabel(p.period)));
       if (Array.isArray(p.areas) && p.areas.length) {
         const ul = document.createElement("ul");
         ul.className = "digest-areas";
-        for (const a of p.areas) {
+        p.areas.forEach((a, i) => {
           const li = document.createElement("li");
           li.className = "digest-area";
           const dot = document.createElement("span");
           dot.className = `area-dot area-dot--${String(a.status || "green").toLowerCase()}`;
           const body = document.createElement("div");
           body.appendChild(textEl("span", "area-name", c.areas[a.area] || String(a.area || "")));
-          body.appendChild(textEl("span", "area-change", String(a.change || ""), "auto"));
+          body.appendChild(textEl("span", "area-change", String((tr.changes && tr.changes[i]) || a.change || ""), "auto"));
           li.appendChild(dot);
           li.appendChild(body);
           ul.appendChild(li);
-        }
+        });
         frag.appendChild(ul);
       }
-      if (Array.isArray(p.sentences) && p.sentences.length) {
+      const sentences = Array.isArray(tr.sentences) ? tr.sentences : p.sentences;
+      if (Array.isArray(sentences) && sentences.length) {
         const ul = document.createElement("ul");
         ul.className = "entry-sentences";
-        for (const s of p.sentences) {
+        for (const s of sentences) {
           ul.appendChild(textEl("li", "", String(s), "auto"));
         }
         frag.appendChild(ul);
@@ -168,7 +223,7 @@
         const box = document.createElement("div");
         box.className = "tip-box";
         box.appendChild(textEl("span", "tip-label", c.tipLabel));
-        box.appendChild(textEl("span", "", String(p.tip.text), "auto"));
+        box.appendChild(textEl("span", "", String(tr.tip_text || p.tip.text), "auto"));
         if (p.tip.source) {
           box.appendChild(textEl("span", "tip-source", c.tipSource(String(p.tip.source)), "auto"));
         }
@@ -182,7 +237,7 @@
       box.className = "evidence-box";
       box.appendChild(textEl("span", "tip-label", c.evidenceLabel));
       if (p.category) {
-        box.appendChild(textEl("span", "", `${c.categoryLabel}: ${String(p.category)}`, "auto"));
+        box.appendChild(textEl("span", "", `${c.categoryLabel}: ${c.cats[p.category] || String(p.category)}`, "auto"));
       }
       if (Array.isArray(p.shared) && p.shared.length) {
         box.appendChild(textEl("span", "evidence-sub", c.sharedLabel));
@@ -204,10 +259,14 @@
       const box = document.createElement("div");
       box.className = "evidence-box";
       box.appendChild(textEl("span", "tip-label", c.alertLabel));
-      const summary = p.summary || (p.summary_key ? String(p.summary_key).replace(/[._]/g, " ") : "");
+      const summary = (p.summary_i18n && p.summary_i18n[c.serverLang]) || p.summary
+        || (p.summary_key ? String(p.summary_key).replace(/[._]/g, " ") : "");
       if (summary) box.appendChild(textEl("span", "alert-summary", String(summary), "auto"));
-      if (p.category) box.appendChild(textEl("span", "", `${c.categoryLabel}: ${String(p.category)}`, "auto"));
-      if (p.evidence) box.appendChild(textEl("span", "", `${c.evidenceStatusLabel}: ${String(p.evidence)}`, "auto"));
+      if (p.category) box.appendChild(textEl("span", "", `${c.categoryLabel}: ${c.cats[p.category] || String(p.category)}`, "auto"));
+      if (p.evidence) {
+        const ev = String(p.evidence).startsWith("none") ? c.evidenceNone : c.evidenceRequested;
+        box.appendChild(textEl("span", "", `${c.evidenceStatusLabel}: ${ev}`, "auto"));
+      }
       frag.appendChild(box);
       return frag;
     }
@@ -218,7 +277,8 @@
       if (p.event === "device_paired") {
         kv.appendChild(textEl("span", "", c.devicePaired));
       } else if (Array.isArray(p.changed) && p.changed.length) {
-        kv.appendChild(textEl("span", "", `${c.settingsUpdated}: ${p.changed.map(String).join(", ")}`, "auto"));
+        const names = p.changed.map((k) => c.settingNames[k] || String(k)).join(c.serverLang === "ar-EG" ? "، " : ", ");
+        kv.appendChild(textEl("span", "", `${c.settingsUpdated}: ${names}`, "auto"));
       }
       if (kv.childNodes.length) {
         frag.appendChild(kv);
@@ -263,7 +323,7 @@
     card.appendChild(top);
 
     const head = document.createElement("div");
-    head.appendChild(textEl("h2", "entry-reason", String(entry.reason || ""), "auto"));
+    head.appendChild(textEl("h2", "entry-reason", entryTitle(entry, c), "auto"));
     head.appendChild(textEl("p", "entry-time", U.formatTs(entry.ts, currentLang)));
     card.appendChild(head);
 

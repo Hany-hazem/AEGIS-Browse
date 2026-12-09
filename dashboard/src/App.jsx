@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, getStoredSession, resetMockState, setStoredSession } from "./api/client";
 import { useI18n } from "./i18n/useI18n";
+import { useTheme } from "./useTheme";
 import HealthBadge from "./components/HealthBadge";
 import AuthScreen from "./components/AuthScreen";
 import OnboardingFlow from "./components/OnboardingFlow";
@@ -20,6 +21,7 @@ const TABS = [
 
 export default function App() {
   const { lang, setLang, t } = useI18n("en");
+  const { theme, toggleTheme } = useTheme();
   const initialSession = useMemo(() => getStoredSession(), []);
   const [signedIn, setSignedIn] = useState(Boolean(initialSession.token));
   const [displayName, setDisplayName] = useState(initialSession.displayName || "");
@@ -179,6 +181,10 @@ export default function App() {
               {lang === "en" ? t("switchToAr") : t("switchToEn")}
             </button>
 
+            <button type="button" className="btn btn-sm" onClick={toggleTheme} aria-pressed={theme === "dark"}>
+              {theme === "dark" ? t("themeLight") : t("themeDark")}
+            </button>
+
             <button type="button" className="btn btn-sm" onClick={handleSignOut}>
               {t("signOut")}
             </button>
@@ -222,12 +228,13 @@ export default function App() {
                 client={client}
                 deviceId={deviceId}
                 t={t}
+                lang={lang}
                 onOpenAlerts={() => setTab("alerts")}
               />
             ) : tab === "stats" ? (
               <StatsView client={client} deviceId={deviceId} t={t} />
             ) : tab === "ledger" ? (
-              <LedgerView client={client} deviceId={deviceId} t={t} />
+              <LedgerView client={client} deviceId={deviceId} t={t} lang={lang} />
             ) : tab === "alerts" ? (
               <AlertsView client={client} deviceId={deviceId} t={t} />
             ) : (

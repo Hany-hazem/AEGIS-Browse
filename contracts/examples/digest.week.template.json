@@ -1,5 +1,5 @@
 {
-  "digest_id": "143ec4f7-d4cd-4588-8cb1-0fb53ceee2f9",
+  "digest_id": "d2c13529-0652-4e8e-96d8-92385b4d0c51",
   "period": {
     "kind": "week",
     "from": "2026-11-30",
@@ -44,5 +44,31 @@
     "worker: worker offline"
   ],
   "alert_ids": [],
-  "ledger_entry_id": "5197b712-e976-4a2b-a3e8-124d16302b40"
+  "ledger_entry_id": "d0809d9c-1467-44c6-89ba-3d8b35d94047",
+  "translations": {
+    "en": {
+      "sentences": [
+        "Here is a calm summary of this period, compared with the teen's own usual weeks.",
+        "Things look steady overall, with nothing that needs your attention.",
+        "The tip below may help you start a relaxed conversation."
+      ],
+      "changes": [
+        "pages blocked: 1 scam or phishing, 0 malware",
+        "news or politics pages opened (counted, not blocked): 2"
+      ],
+      "tip_text": "Keep it a conversation, not an inspection; ask open questions about their week."
+    },
+    "ar-EG": {
+      "sentences": [
+        "ده ملخص هادي للفترة دي، مقارنةً بالأسابيع المعتادة لابنك أو بنتك.",
+        "الأمور ماشية كويس عموماً، ومفيش حاجة محتاجة قلق.",
+        "النصيحة اللي تحت ممكن تساعدك تبدأ دردشة هادية."
+      ],
+      "changes": [
+        "صفحات اتقفلت: 1 نصب أو تصيّد، 0 برامج ضارة",
+        "صفحات أخبار أو سياسة اتفتحت (بنعدّها بس، مش بنقفلها): 2"
+      ],
+      "tip_text": "خليها دردشة مش تفتيش؛ اسأل أسئلة مفتوحة عن أسبوعه."
+    }
+  }
 }
