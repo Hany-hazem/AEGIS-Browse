@@ -710,3 +710,11 @@ table.simple-table td {
   color: var(--primary);
   border-color: var(--primary-border);
 }
+
+.alert-advice {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--primary-soft, rgba(45, 212, 191, 0.1));
+  border: 1px solid var(--primary-border);
+}

@@ -53,6 +53,11 @@ class WorkerRegistry:
     def model_up(self, name: str) -> bool:
         return self.online() and self._conn is not None and self._conn.models.get(name) == "up"
 
+    def load(self) -> int:
+        """Jobs this server is waiting on plus the worker's own queue; 0 when offline (the fallback path decides)."""
+        c = self._conn
+        return len(c.pending) + c.queue_depth if self.online() and c is not None else 0
+
     def status(self) -> dict[str, Any]:
         c = self._conn
         if not self.online() or c is None:

@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "default_locale": "en",
   "name": "__MSG_extName__",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "__MSG_extDesc__",
   "browser_specific_settings": {
     "gecko": {
@@ -61,6 +61,9 @@
   ],
   "chrome_url_overrides": {
     "newtab": "ui/newtab.html"
+  },
+  "chrome_settings_overrides": {
+    "homepage": "ui/newtab.html"
   },
   "sidebar_action": {
     "default_icon": "icons/aegis.svg",

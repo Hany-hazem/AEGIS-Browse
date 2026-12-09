@@ -2,6 +2,7 @@
     uvicorn aegis.api.main:app --port 8200 --no-access-log"""
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -109,6 +110,11 @@ def _sweep(t: float, day: str) -> None:
     _sweep_at = max(1000, 2 * (len(_hits) + len(_day_hits)))
 
 
+def _too_many(why: str, limit: int, wait_s: int) -> HTTPException:
+    return HTTPException(429, detail={"reason": "rate_limited", "why": why, "limit": limit, "retry_after_s": wait_s},
+                         headers={"Retry-After": str(wait_s)})
+
+
 def _limit(key: str, per_min: int, per_day: int | None = None, concurrent: int | None = None) -> None:
     t, day = time.monotonic(), now().date().isoformat()
     with _limit_lock:
@@ -117,19 +123,29 @@ def _limit(key: str, per_min: int, per_day: int | None = None, concurrent: int |
         q = _hits[key]
         while q and t - q[0] > 60:
             q.popleft()
-        if len(q) >= per_min or (per_day is not None and _day_hits.get((key, day), 0) >= per_day) \
-                or (concurrent is not None and _inflight.get(key, 0) >= concurrent):
-            raise HTTPException(429, detail={"reason": "rate_limited"})
+        if per_day is not None and _day_hits.get((key, day), 0) >= per_day:
+            raise _too_many("day", per_day, 3600)
+        if len(q) >= per_min:
+            raise _too_many("busy" if per_min < get_settings().rate_burst_per_min else "minute", per_min,
+                            max(1, int(60 - (t - q[0])) + 1))
+        if concurrent is not None and _inflight.get(key, 0) >= concurrent:
+            raise _too_many("busy", concurrent, 5)
         q.append(t)
         if per_day is not None:
             _day_hits[(key, day)] += 1
 
 
-def _rate_limit(device_id: str) -> None:
+async def _rate_limit(device_id: str) -> None:
+    """Load-aware (ADR-23): the per-minute pace applies only while the AI server is busy; when it is idle a
+    device may go up to the burst ceiling. Extra checks beyond `rate_concurrent` wait for a slot instead of failing."""
     s = get_settings()
     if device_id in {x.strip() for x in s.rate_exempt_devices.split(",") if x.strip()}:
         return
-    _limit(device_id, s.rate_per_min, s.rate_per_day, s.rate_concurrent)
+    deadline = time.monotonic() + s.concurrent_wait_s
+    while _inflight.get(device_id, 0) >= s.rate_concurrent and time.monotonic() < deadline:
+        await asyncio.sleep(0.2)
+    per_min = s.rate_per_min if registry.load() >= s.busy_jobs else s.rate_burst_per_min
+    _limit(device_id, per_min, s.rate_per_day, s.rate_concurrent)
 
 
 def _ip_limit(request: Request) -> None:
@@ -153,7 +169,7 @@ def _global_budget() -> None:
         s.commit()
     if n > cap:
         log.warning("global daily classify budget reached (%d)", cap)
-        raise HTTPException(429, detail={"reason": "rate_limited"})
+        raise _too_many("day", cap, 3600)
 
 
 # ---------------------------------------------------------------- health + worker socket
@@ -199,7 +215,7 @@ def _fallback_allowed(dev: auth.DevicePrincipal) -> bool:
 
 @app.post("/v1/classify", response_model=ClassifyResponse, response_model_exclude_none=False)
 async def classify(req: ClassifyRequest, dev: auth.DevicePrincipal = Depends(auth.device)) -> ClassifyResponse:
-    _rate_limit(dev.device_id)
+    await _rate_limit(dev.device_id)
     _inflight[dev.device_id] += 1  # one event loop (ADR-01): no lock needed
     try:
         _global_budget()
@@ -435,11 +451,13 @@ def vault_release(body: VaultRelease, dev: auth.DevicePrincipal = Depends(auth.d
         domain, _, path = body.url.partition("/")
         url = domain.lower() + cl.path("/" + path)
         snippet = cl.text(body.snippet)  # masks [email]/[card]/[phone], never rejects (ADR-15)
+        query = cl.text(body.query)
         cl.report("vault_release")
-        a.evidence_enc = _fernet().encrypt(json.dumps({"url": url, "snippet": snippet}).encode())
+        a.evidence_enc = _fernet().encrypt(json.dumps({"url": url, "snippet": snippet, "query": query}).encode())
         a.evidence_status = "released"
+        shared = ["web address", "search words", "short page text"] if query else ["web address", "short page text"]
         publish(s, device_id=dev.device_id, kind="breakglass_release", immediate=True,
-                payload={"alert_id": a.alert_id, "category": a.category, "shared": ["web address", "short page text"]},
+                payload={"alert_id": a.alert_id, "category": a.category, "shared": shared},
                 reason="Evidence released to your parent for a safety alert", actor="device")
         s.commit()
     return {"ok": True, "status": "released"}
@@ -447,12 +465,14 @@ def vault_release(body: VaultRelease, dev: auth.DevicePrincipal = Depends(auth.d
 
 @app.get("/v1/alerts", response_model=Alerts)
 def list_alerts(lang: Lang | None = None, device_id: str = Depends(auth.parent_owns)) -> Alerts:
-    lang = lang or _device_settings(device_id)["language"]  # re-rendered on read: the dashboard's language
+    st = _device_settings(device_id)
+    lang = lang or st["language"]  # re-rendered on read: the dashboard's language
     with session() as s:
         rows = s.scalars(select(AlertRow).where(AlertRow.device_id == device_id).order_by(AlertRow.ts.desc())).all()
         return Alerts(alerts=[Alert(alert_id=a.alert_id, ts=a.ts, category=a.category, summary_key=a.summary_key,
                                     summary=escalation.summary(a.summary_key, lang), trigger=a.trigger,
-                                    evidence={"status": a.evidence_status}, audit_entry_id=a.ledger_entry_id)
+                                    evidence={"status": a.evidence_status}, audit_entry_id=a.ledger_entry_id,
+                                    **escalation.advice(a.category, st["age_band"], lang))
                               for a in rows])
 
 
@@ -468,7 +488,8 @@ def alert_evidence(alert_id: str, p: auth.ParentPrincipal = Depends(auth.parent)
         if a.evidence_enc is None:
             return {"status": a.evidence_status}
         ev = json.loads(_fernet().decrypt(a.evidence_enc))
-        return {"status": "released", "url": ev["url"], "snippet_untrusted_page_text": ev["snippet"]}
+        return {"status": "released", "url": ev["url"], "snippet_untrusted_page_text": ev["snippet"],
+                "search_query_untrusted": ev.get("query") or None}
 
 
 # ---------------------------------------------------------------- stats and digest (B4.1, B4.2)

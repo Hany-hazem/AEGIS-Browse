@@ -45,11 +45,11 @@ const AegisVault = (() => {
     return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
   }
 
-  async function save(cleanedUrl, vaultKey, snippet) {
+  async function save(cleanedUrl, vaultKey, snippet, query = "") {
     const urlhash = await sha(cleanedUrl);
     const old = await tx("entries", "readonly", (s) => s.get(urlhash));
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const plain = new TextEncoder().encode(JSON.stringify({ url: cleanedUrl, snippet: String(snippet || "").slice(0, 300) }));
+    const plain = new TextEncoder().encode(JSON.stringify({ url: cleanedUrl, snippet: String(snippet || "").slice(0, 300), query: String(query || "").slice(0, 200) }));
     const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await key(), plain);
     await tx("entries", "readwrite", (s) => s.put({
       urlhash, vault_key: vaultKey, iv, data, created: old ? old.created : Date.now(), visits: (old ? old.visits : 0) + 1,

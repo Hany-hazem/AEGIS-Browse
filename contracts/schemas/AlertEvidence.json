@@ -33,6 +33,18 @@
       ],
       "default": null,
       "title": "Snippet Untrusted Page Text"
+    },
+    "search_query_untrusted": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Search Query Untrusted"
     }
   },
   "required": [

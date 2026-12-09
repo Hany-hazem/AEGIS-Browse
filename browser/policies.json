@@ -58,6 +58,14 @@
       "browser.preferences.moreFromMozilla": {
         "Value": false,
         "Status": "locked"
+      },
+      "browser.startup.page": {
+        "Value": 1,
+        "Status": "locked"
+      },
+      "browser.sessionstore.resume_from_crash": {
+        "Value": false,
+        "Status": "locked"
       }
     },
     "BlockAboutConfig": true,

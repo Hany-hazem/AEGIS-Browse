@@ -13,7 +13,7 @@ def test_pair_start_is_limited_per_ip(client):
     for i in range(10):
         assert client.post("/v1/pair/start", headers={"X-Forwarded-For": f"10.0.0.{i}, 203.0.113.9"}).status_code == 200
     r = client.post("/v1/pair/start", headers=ip)
-    assert r.status_code == 429 and r.json()["detail"] == {"reason": "rate_limited"}
+    assert r.status_code == 429 and r.json()["detail"]["reason"] == "rate_limited"
     assert client.post("/v1/pair/start", headers={"X-Forwarded-For": "203.0.113.10"}).status_code == 200
 
 
@@ -26,13 +26,14 @@ def test_pair_confirm_validates_body(client):
     assert ok.status_code == 200
 
 
-def test_classify_concurrency_cap(client, fake):
+def test_classify_concurrency_cap(client, fake, monkeypatch):
     from aegis.api import main
     fake(judges=("safe", "safe"))
+    monkeypatch.setattr(get_settings(), "concurrent_wait_s", 0.3)
     dev = get_settings().dev_device_id
-    main._inflight[dev] = 2  # two checks already running for this device
+    main._inflight[dev] = 2  # two checks already running for this device and they never finish: wait, then 429
     r = client.post("/v1/classify", json=page_request(), headers=DEV_KEY)
-    assert r.status_code == 429 and r.json()["detail"] == {"reason": "rate_limited"}
+    assert r.status_code == 429 and r.json()["detail"]["why"] == "busy" and r.headers["Retry-After"]
     main._inflight[dev] = 1
     assert client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code == 200
     assert main._inflight[dev] == 1  # released again in the finally
@@ -41,6 +42,7 @@ def test_classify_concurrency_cap(client, fake):
 def test_demo_reset_clears_device_rate_limits(client, fake, monkeypatch):
     fake(judges=("safe", "safe"))
     monkeypatch.setattr(get_settings(), "rate_per_min", 1)
+    monkeypatch.setattr(get_settings(), "rate_burst_per_min", 1)
     assert client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code == 200
     assert client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code == 429
     admin = {"Authorization": "Bearer test-admin"}
@@ -159,3 +161,17 @@ def test_version_is_public_and_points_at_both_builds(client):
     v = r.json()
     assert v["beta"] is True and v["latest"].count(".") == 2
     assert set(v["downloads"]) == {"windows", "linux"} and all(u.startswith("https://") for u in v["downloads"].values())
+
+
+def test_pace_applies_only_while_the_ai_server_is_busy(client, fake, monkeypatch):
+    from aegis.models.registry import registry
+    fake(judges=("safe", "safe"))
+    st = get_settings()
+    monkeypatch.setattr(st, "rate_per_min", 3)
+    monkeypatch.setattr(st, "rate_burst_per_min", 6)
+    codes = [client.post("/v1/classify", json=page_request(), headers=DEV_KEY).status_code for _ in range(5)]
+    assert codes == [200] * 5                      # idle: past the pace, under the ceiling
+    monkeypatch.setattr(registry, "load", lambda: 10)
+    r = client.post("/v1/classify", json=page_request(), headers=DEV_KEY)
+    d = r.json()["detail"]
+    assert r.status_code == 429 and d["why"] == "busy" and d["limit"] == 3 and 1 <= d["retry_after_s"] <= 61

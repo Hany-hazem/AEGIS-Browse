@@ -28,7 +28,10 @@ class ServerSettings(BaseSettings):
     openrouter_daily_cap: int = 45             # stay under the 50/day free limit
 
     ledger_pending_window_s: int = 1800        # ADR-17; 0 in the demo .env
-    rate_per_min: int = 20                     # ADR-23
+    rate_per_min: int = 20                     # ADR-23: enforced only while the AI server is busy
+    rate_burst_per_min: int = 60               # ceiling per device even when the AI server is idle
+    busy_jobs: int = 4                         # jobs waiting on / running at the AI server that count as "busy"
+    concurrent_wait_s: float = 20.0            # a device's extra checks wait this long for a free slot, then 429
     rate_per_day: int = 500
     rate_concurrent: int = 2
     pair_per_min_per_ip: int = 10              # ADR-04: pair/start and pair/confirm, no auth on start

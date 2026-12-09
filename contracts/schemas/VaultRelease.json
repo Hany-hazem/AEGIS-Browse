@@ -24,6 +24,12 @@
       "maxLength": 300,
       "title": "Snippet",
       "type": "string"
+    },
+    "query": {
+      "default": "",
+      "maxLength": 200,
+      "title": "Query",
+      "type": "string"
     }
   },
   "required": [
