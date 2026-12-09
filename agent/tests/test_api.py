@@ -208,14 +208,18 @@ def test_classify_fifo_queue_serves_burst_without_429(client, fake, monkeypatch)
 
     async def slow_jb(payload, *, deadline_s):
         order.append(payload["text"].splitlines()[0])
-        await asyncio.sleep(0.05)
+        await asyncio.sleep(0.15)
         return await real_jb(payload, deadline_s=deadline_s)
     monkeypatch.setattr(router, "judge_bundle", slow_jb)
 
     async def run_burst():
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://test") as ac:
-            tasks = [ac.post("/v1/classify", json=page_request(title=f"Page{i}", path=f"/b{i}"), headers=DEV_KEY)
-                     for i in range(3)]
+            tasks = []
+            for i in range(3):
+                tasks.append(asyncio.create_task(
+                    ac.post("/v1/classify", json=page_request(title=f"Page{i}", path=f"/b{i}"), headers=DEV_KEY)
+                ))
+                await asyncio.sleep(0.04)
             return await asyncio.gather(*tasks)
 
     responses = asyncio.run(run_burst())
