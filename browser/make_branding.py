@@ -233,6 +233,24 @@ def main(src: Path) -> None:
         elif new not in s:
             sys.exit(f"SafeMode.h: {old.splitlines()[0]!r} not found; check the Firefox version")
     safe.write_text(s)
+    # Distribution add-on upgrades: Firefox only re-checks distribution/extensions when the ESR app version changes,
+    # so beta releases (0.3.x on 153.8.0) would keep the old cached extension. Always let installDistributionAddon
+    # compare our extension's version against the profile copy (it is a no-op when equal or older).
+    xpi_prov = src / "toolkit" / "mozapps" / "extensions" / "internal" / "XPIProvider.sys.mjs"
+    xp = xpi_prov.read_text()
+    old_guard = ("        if (\n"
+                 "          !aAppChanged &&\n"
+                 "          Services.prefs.prefHasUserValue(PREF_BRANCH_INSTALLED_ADDON + id)\n"
+                 "        ) {")
+    new_guard = ("        if (\n"
+                 "          !aAppChanged &&\n"
+                 '          id !== "aegis@aegis-browse.example" &&\n'
+                 "          Services.prefs.prefHasUserValue(PREF_BRANCH_INSTALLED_ADDON + id)\n"
+                 "        ) {")
+    if old_guard in xp:
+        xpi_prov.write_text(xp.replace(old_guard, new_guard))
+    elif new_guard not in xp:
+        sys.exit("XPIProvider.sys.mjs: installDistributionAddons guard not found; check the Firefox version")
     print(f"branding written to {out}")
 
 
