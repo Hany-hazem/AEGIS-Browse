@@ -32,3 +32,9 @@ Each team creates its own folder when it starts.
 - **Never commit models** (`*.gguf`, `*.safetensors`) or real browsing data.
 - Work on a branch, open a PR, keep CI green. Changes to `contracts/` need a reviewer from the team that consumes them.
 - Privacy is the product: no code path may send a query string, raw HTML, form input or URL to storage or to the parent outside `redaction.publish()` or a break-glass release.
+
+## License
+
+Copyright (c) 2026 AEGIS-Browse Contributors (Hany Hazem Elbegarmy, Maram Alayoubi, Mohamed Walid).
+
+Licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may use, copy, modify, and share this project for **personal, educational, and non-commercial research purposes**, provided you keep copyright and license notices intact. **Commercial use is not permitted** without prior written permission from the authors.
