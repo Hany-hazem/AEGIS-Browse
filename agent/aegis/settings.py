@@ -42,8 +42,8 @@ class ServerSettings(BaseSettings):
     # Beta downloads + update check (GET /v1/version): raise AEGIS_LATEST after publishing a new release
     aegis_latest: str = "0.3.0"
     aegis_download_page: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest"
-    aegis_download_windows: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-windows-x64.zip"
-    aegis_download_linux: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-linux-x86_64.tar.xz"
+    aegis_download_windows: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-windows-x64-setup.exe"
+    aegis_download_linux: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-linux-amd64.deb"
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"  # comma-separated CORS origins for the static dashboard
 
 
