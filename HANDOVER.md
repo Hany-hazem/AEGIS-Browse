@@ -97,7 +97,7 @@ Start: `agent/scripts/run_models.sh` (or `systemctl --user restart aegis-models`
   2. Rebuild both packages.
   3. Create a GitHub release with the assets `AEGIS-beta-windows-x64.zip` and `AEGIS-beta-linux-x86_64.tar.xz`. These names must match the settings defaults.
   4. Set `AEGIS_LATEST` on Render to the new version and redeploy.
-- **Dashboard:** a "Download AEGIS" button (top bar, and on the sign-in page) links to the `releases/latest/download/...` URLs. The repo is private, so whoever downloads needs a GitHub account with access.
+- **Dashboard:** a "Download AEGIS" button (top bar, and on the sign-in page) links to the `releases/latest/download/...` URLs. The repo is public, so no login is needed. First release: `v0.3.0-beta` (published Dec 9). It must be a normal release, not a pre-release, because `releases/latest` skips pre-releases.
 - **Firefox remnants removed by `make_branding.py`:**
   - The fox illustrations (Settings promos, AI controls, error pages) are now the AEGIS shield.
   - The About icon is now the shield.
