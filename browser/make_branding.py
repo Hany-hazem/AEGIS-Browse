@@ -179,6 +179,17 @@ def main(src: Path) -> None:
     if t2 != t:
         ftl.write_text(t2)
 
+    # Windows installer: Add/Remove Programs shows our publisher, and no "Private Browsing" shortcut (private
+    # windows are off by policy for a child's browser)
+    for rel, a, b in (("browser/installer/windows/nsis/shared.nsh",
+                       '"Publisher" "Mozilla" 0', '"Publisher" "${CompanyName}" 0'),
+                      ("browser/installer/windows/nsis/installer.nsi",
+                       'StrCpy $AddPrivateBrowsingSC "1"', 'StrCpy $AddPrivateBrowsingSC "0"')):
+        f = src / rel
+        t = f.read_text()
+        if a in t:
+            f.write_text(t.replace(a, b))
+
     # What My Parent Sees opens at 330px (Firefox's 18em squeezed the ledger); a width the user drags to still wins,
     # since Firefox keeps it as an inline style
     marker = "/* AEGIS sidebar width */"

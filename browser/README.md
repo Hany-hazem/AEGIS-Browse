@@ -27,6 +27,18 @@ rustup target add x86_64-pc-windows-msvc
 - **Output:** `obj-aegis-win64/dist/aegis-153.8.0.en-US.win64.zip`. Unzip it on Windows and run `aegis.exe`.
 - **Linux build (x86_64):** same steps with `MOZCONFIG=browser/mozconfig.linux` (objdir `obj-aegis-linux64`; no `msitools` or Windows Rust target needed). Then copy the `.xpi` and `policies.json` into `obj-aegis-linux64/dist/bin/distribution` as `build.sh` does, and `./mach package`. Output: `obj-aegis-linux64/dist/aegis-153.8.0.en-US.linux-x86_64.tar.xz` (101 MB, about 15 minutes with 10 jobs on 8 Dec). Run `./aegis/aegis`.
 
+## Installers (9 Dec 2026)
+
+- **Windows `setup.exe` (NSIS, Firefox's own installer):** after `build.sh`, run
+  `make -C obj-aegis-win64/browser/installer/windows installer ZIP_IN=$PWD/obj-aegis-win64/dist/aegis-153.8.0.en-US.win64.zip`.
+  This produces `obj-aegis-win64/dist/aegis-153.8.0.en-US.win64.installer.exe` (100 MB). The NSIS it uses comes from `~/.mozbuild/nsis`, which `mach` already installed, so there's nothing to add.
+  - Tested in the Windows VM: `/S` installs silently in about 10 s into `C:\Program Files\AEGIS`, with the locked policies and built-in extension.
+  - It creates Start-menu and desktop shortcuts, and the Add/Remove Programs entry shows publisher "AEGIS-Browse".
+  - `make_branding.py` sets that publisher and drops the Private Browsing shortcut.
+- **Linux `.deb`:** `browser/make_deb.sh <linux tar.xz> <version> [out.deb]` needs only `dpkg-deb`.
+  - It installs to `/opt/aegis` (root-owned, so a child account can't edit the policies) and adds `/usr/bin/aegis`, a menu entry and icons.
+  - Tested on a clean Ubuntu 24.04 container: `apt install ./AEGIS-beta-linux-amd64.deb` pulls in the dependencies, the browser runs, and `apt remove` cleans up.
+
 ## Status (7 Dec 2026)
 
 - **Built:** first full build plus packaging took about 25 minutes on the Ryzen 9 9900X (20 jobs), after a 20-minute configure that downloads about 11 GB of toolchains once.
