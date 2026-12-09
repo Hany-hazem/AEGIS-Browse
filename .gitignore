@@ -28,3 +28,5 @@ agent/eval/labels/
 # human-labelled tweet sets used to check those terms (research-use terms): same rule
 agent/eval/datasets/
 dashboard/.vite/
+# local handover / internal notes
+HANDOVER.md
