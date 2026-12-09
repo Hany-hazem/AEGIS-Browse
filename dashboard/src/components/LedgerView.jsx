@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { formatTs } from "../i18n/useI18n";
+import { alertSummary, categoryName, digestText, entryTitle, settingsChanged } from "../i18n/serverText";
 
 function statusDotClass(status) {
   if (status === "red") return "dot-red";
@@ -7,15 +8,16 @@ function statusDotClass(status) {
   return "dot-green";
 }
 
-function LedgerPayload({ entry, t }) {
+function LedgerPayload({ entry, t, lang }) {
   const p = entry.payload || {};
 
   if (entry.kind === "digest") {
+    const dt = digestText(p, lang);
     return (
       <div className="ledger-payload">
         {p.period ? (
           <div className="code-tag" style={{ marginBottom: 8 }}>
-            {p.period.kind}: {p.period.from} → {p.period.to}
+            {t(`periodOpt_${p.period.kind}`)}: {p.period.from} → {p.period.to}
           </div>
         ) : null}
 
@@ -28,7 +30,7 @@ function LedgerPayload({ entry, t }) {
                   <span className={`dot ${statusDotClass(a.status)}`} />
                   <div>
                     <strong>{areaTitle === `area_${a.area}` ? a.area : areaTitle}:</strong>{" "}
-                    <span dir="auto">{a.change}</span>
+                    <span dir="auto">{dt.changes[i]}</span>
                   </div>
                 </div>
               );
@@ -36,20 +38,20 @@ function LedgerPayload({ entry, t }) {
           </div>
         ) : null}
 
-        {Array.isArray(p.sentences) ? (
+        {dt.sentences.length ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
-            {p.sentences.map((s, i) => (
+            {dt.sentences.map((s, i) => (
               <div key={i} dir="auto">{s}</div>
             ))}
           </div>
         ) : null}
 
-        {p.tip?.text ? (
+        {dt.tipText ? (
           <div className="tip-card" style={{ padding: "10px 12px", marginTop: 8 }}>
             <div style={{ fontWeight: 700, fontSize: "0.86rem", marginBottom: 2 }}>
               {t("digestTipTitle")}
             </div>
-            <div dir="auto">{p.tip.text}</div>
+            <div dir="auto">{dt.tipText}</div>
           </div>
         ) : null}
       </div>
@@ -59,8 +61,8 @@ function LedgerPayload({ entry, t }) {
   if (entry.kind === "alert") {
     return (
       <div className="ledger-payload">
-        {p.summary ? <div dir="auto" style={{ fontWeight: 600 }}>{p.summary}</div> : null}
-        {p.category ? <div className="muted" dir="auto">{p.category}</div> : null}
+        {alertSummary(p, lang) ? <div dir="auto" style={{ fontWeight: 600 }}>{alertSummary(p, lang)}</div> : null}
+        {p.category ? <div className="muted" dir="auto">{categoryName(p.category, t)}</div> : null}
       </div>
     );
   }
@@ -69,8 +71,8 @@ function LedgerPayload({ entry, t }) {
     return (
       <div className="ledger-payload">
         <div dir="auto">
-          {p.category ? `${p.category} · ` : ""}
-          {Array.isArray(p.shared) ? p.shared.join(", ") : ""}
+          {p.category ? `${categoryName(p.category, t)} · ` : ""}
+          {Array.isArray(p.shared) ? t("sharedItems") : ""}
         </div>
       </div>
     );
@@ -79,11 +81,7 @@ function LedgerPayload({ entry, t }) {
   if (entry.kind === "settings_change") {
     return (
       <div className="ledger-payload">
-        <div className="code-tag">
-          {Array.isArray(p.changed)
-            ? p.changed.join(", ")
-            : p.event || JSON.stringify(p)}
-        </div>
+        <div dir="auto">{settingsChanged(p, t)}</div>
       </div>
     );
   }
@@ -95,7 +93,7 @@ function LedgerPayload({ entry, t }) {
   );
 }
 
-export default function LedgerView({ client, deviceId, t }) {
+export default function LedgerView({ client, deviceId, t, lang }) {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -148,7 +146,7 @@ export default function LedgerView({ client, deviceId, t }) {
                   <span className="status-badge badge-neutral" style={{ marginInlineEnd: 8 }}>
                     {kindLabel === `ledgerKind_${entry.kind}` ? entry.kind : kindLabel}
                   </span>
-                  <strong dir="auto">{entry.reason}</strong>
+                  <strong dir="auto">{entryTitle(entry, t)}</strong>
                 </div>
                 <span className={`status-badge ${isPending ? "badge-yellow" : "badge-green"}`}>
                   {isPending ? t("ledgerPending") : t("ledgerSent")}
@@ -160,7 +158,7 @@ export default function LedgerView({ client, deviceId, t }) {
                 {isPending && entry.send_at ? ` · ${t("ledgerWillSendAt", { ts: formatTs(entry.send_at) })}` : ""}
               </div>
 
-              <LedgerPayload entry={entry} t={t} />
+              <LedgerPayload entry={entry} t={t} lang={lang} />
 
               {Array.isArray(entry.teen_notes) && entry.teen_notes.length > 0 ? (
                 <div style={{ marginTop: 10 }}>
@@ -170,7 +168,7 @@ export default function LedgerView({ client, deviceId, t }) {
                   {entry.teen_notes.map((n, i) => (
                     <div key={i} className="teen-note">
                       <div><bdi>{n.text}</bdi></div>
-                      <div className="code-tag">{n.ts}</div>
+                      <div className="code-tag">{formatTs(n.ts)}</div>
                     </div>
                   ))}
                 </div>

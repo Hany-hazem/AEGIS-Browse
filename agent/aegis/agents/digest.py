@@ -20,7 +20,7 @@ from uuid import UUID
 from sqlalchemy import select
 
 from aegis.agents import escalation
-from aegis.contracts import Digest, DigestArea, DigestTip, PeriodRange
+from aegis.contracts import Digest, DigestArea, DigestText, DigestTip, PeriodRange
 from aegis.guardrails import policy
 from aegis.guardrails.publish import _URLISH, publish
 from aegis.models import router
@@ -179,8 +179,10 @@ def schema(sigs: list[dict[str, Any]], tip_ids: list[str]) -> dict[str, Any]:
             "required": ["signal_id", "include", "status"], "additionalProperties": False}},
         "tip_id": {"enum": tip_ids},
         "sentences": {"type": "array", "minItems": 3, "maxItems": 4,
-                      "items": {"type": "string", "minLength": 10, "maxLength": 320}}},
-        "required": ["signals", "tip_id", "sentences"], "additionalProperties": False}
+                      "items": {"type": "string", "minLength": 10, "maxLength": 320}},
+        "sentences_translation": {"type": "array", "minItems": 3, "maxItems": 4,
+                                  "items": {"type": "string", "minLength": 10, "maxLength": 320}}},
+        "required": ["signals", "tip_id", "sentences", "sentences_translation"], "additionalProperties": False}
 
 
 def check(out: dict[str, Any], sigs: list[dict[str, Any]], tips: dict[str, Any]) -> str | None:
@@ -200,6 +202,11 @@ def check(out: dict[str, Any], sigs: list[dict[str, Any]], tips: dict[str, Any])
         return "every signal must be answered once"
     if any(c.get("status") not in ("green", "yellow", "handoff") for c in chosen):
         return "bad status"
+    if "sentences_translation" in out:  # the schema asks for it; absent only from older/fake models (template fills in)
+        tr = out["sentences_translation"]
+        if not isinstance(tr, list) or len(tr) != len(sents) or not all(isinstance(x, str) and x.strip() for x in tr):
+            return "sentences_translation must match sentences"
+        sents = sents + tr
     if any(_URLISH.search(x) for x in sents):
         return "web address in a sentence"
     return number_problem(sents) or gender_problem(sents)
@@ -207,6 +214,7 @@ def check(out: dict[str, Any], sigs: list[dict[str, Any]], tips: dict[str, Any])
 
 # ---------------------------------------------------------------- model + template
 LANG_NAME = {"en": "English", "ar-EG": "Egyptian Arabic (Masri), written in Arabic script"}
+OTHER = {"en": "ar-EG", "ar-EG": "en"}
 TEMPLATE = {
     "en": {"calm": "Here is a calm summary of this period, compared with the teen's own usual weeks.",
            "steady": "Things look steady overall, with nothing that needs your attention.",
@@ -236,7 +244,7 @@ def template_choice(sigs: list[dict[str, Any]], tips: dict[str, Any], lang: str)
 
 def messages(sigs: list[dict[str, Any]], tips: dict[str, Any], band: str, lang: str, kind: str,
              retry_note: str | None) -> list[dict[str, str]]:
-    system = PROMPT.format(band=band, language=LANG_NAME[lang])
+    system = PROMPT.format(band=band, language=LANG_NAME[lang], other_language=LANG_NAME[OTHER[lang]])
     data = {"period": kind, "age_band": band, "language": lang,
             "signals": [{k: s[k] for k in ("signal_id", "area", "suggested_status", "suggested_include",
                                            "handoff_allowed", "change", "values")} for s in sigs],
@@ -288,12 +296,15 @@ async def generate(device_id: str, kind: str, day: date, settings: dict[str, Any
     band, lang = settings["age_band"], settings["language"]
     st = stats_engine.compute(device_id, kind, day, band)
     start, end = st.period.start, st.period.to
-    sigs = signals(st, band, stats_engine.load_reports(device_id, start, end), lang)
+    reports = stats_engine.load_reports(device_id, start, end)
+    sigs = signals(st, band, reports, lang)
+    other = OTHER[lang]
+    other_change = {x["signal_id"]: x["change"] for x in signals(st, band, reports, other)}
     tips = tips_for(band)
     choice, by, failures = await choose(sigs, tips, band, lang, kind)
 
     by_id = {c["signal_id"]: c for c in choice["signals"]}
-    areas, omitted, differs = [], [], []
+    areas, omitted, differs, changes_other = [], [], [], []
     handoff_fams = []
     for s in sigs:
         c = by_id[s["signal_id"]]
@@ -310,12 +321,17 @@ async def generate(device_id: str, kind: str, day: date, settings: dict[str, Any
             continue
         areas.append(DigestArea(area=s["area"], status="red" if status == "handoff" else status, change=s["change"],
                                 rule_id=s["rule_id"]))
+        changes_other.append(other_change.get(s["signal_id"], s["change"]))
         if status == "handoff":
             handoff_fams.append((s["values"]["family"], s["values"]["days"]))
 
     tip = tips[choice["tip_id"]]
+    sentences = [x.strip() for x in choice["sentences"]]
+    other_sents = [x.strip() for x in choice.get("sentences_translation") or template_choice(sigs, tips, other)["sentences"]]
+    translations = {lang: DigestText(sentences=sentences, changes=[a.change for a in areas], tip_text=tip[lang]),
+                    other: DigestText(sentences=other_sents, changes=changes_other, tip_text=tip[other])}
     d = Digest(digest_id=new_id(), period=PeriodRange(kind=kind, start=start, to=end), language=lang, age_band=band,
-               areas=areas, handoff_to_escalation=bool(handoff_fams), sentences=[x.strip() for x in choice["sentences"]],
+               areas=areas, handoff_to_escalation=bool(handoff_fams), sentences=sentences, translations=translations,
                tip=DigestTip(tip_id=choice["tip_id"], text=tip[lang], source=tip["source"]),
                omitted_signals=omitted, differs_from_rules=differs, generated_by=by, guard_failures=failures)
 

@@ -36,6 +36,12 @@ class ServerSettings(BaseSettings):
     ask_per_day: int = 50
     rate_exempt_devices: str = ""              # comma-separated device ids (eval device)
     global_classify_per_day: int = 1500        # all devices together; caps Render egress at ~3.5 GB/month (docs/measurements.md)
+    # Beta downloads + update check (GET /v1/version): raise AEGIS_LATEST after publishing a new release; while the
+    # repo is private the files need a GitHub login with access to it
+    aegis_latest: str = "0.3.0"
+    aegis_download_page: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest"
+    aegis_download_windows: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-windows-x64.zip"
+    aegis_download_linux: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-linux-x86_64.tar.xz"
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"  # comma-separated CORS origins for the static dashboard
 
 

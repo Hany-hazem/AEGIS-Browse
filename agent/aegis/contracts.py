@@ -291,6 +291,14 @@ class AlertEvidence(Resp):
 
 # ---------- health ----------
 
+class Version(Resp):
+    """Latest AEGIS beta and where to get it (no auth: the browser's update check and the dashboard's download card)."""
+    latest: str
+    beta: bool = True
+    download_page: str
+    downloads: dict[str, str]                 # "windows", "linux"
+
+
 class Health(Resp):
     status: Literal["ok"] = "ok"
     worker: Literal["online", "offline"]
@@ -364,6 +372,13 @@ class DigestTip(Resp):
     source: str
 
 
+class DigestText(Resp):
+    """One language's parent-facing text of a digest; `changes` follows the order of `areas`."""
+    sentences: list[str]
+    changes: list[str]
+    tip_text: str
+
+
 class Digest(Resp):
     digest_id: UUID
     period: PeriodRange
@@ -379,3 +394,4 @@ class Digest(Resp):
     guard_failures: list[str] = Field(default_factory=list)
     alert_ids: list[str] = Field(default_factory=list)
     ledger_entry_id: UUID | None = None
+    translations: dict[str, DigestText] = Field(default_factory=dict)   # "en" and "ar-EG": UIs show their own language

@@ -22,9 +22,9 @@ from sqlalchemy import delete, select, update
 
 from aegis.agents import ask as ask_agent, digest as digest_agent, escalation, evaluator
 from aegis.api import auth, parent_auth
-from aegis.contracts import (SCHEMA_MAJOR, Alert, AskRequest, AskResponse, FallbackToggle, AlertEvidence, Alerts, ClassifyRequest, ClassifyResponse, DailyReport,
+from aegis.contracts import (SCHEMA_MAJOR, Alert, Lang, AskRequest, AskResponse, FallbackToggle, AlertEvidence, Alerts, ClassifyRequest, ClassifyResponse, DailyReport,
                              Digest, DeviceConfig, Health, Ledger, LedgerEntry, LedgerNote, PairConfirm, Period, ReportAck,
-                             Settings, Stats, TeenNote, VaultRelease)
+                             Settings, Stats, TeenNote, VaultRelease, Version)
 from aegis.guardrails import policy
 from aegis.guardrails.publish import publish
 from aegis.guardrails.redaction import Cleaner
@@ -162,6 +162,13 @@ def _global_budget() -> None:
 def health() -> Health:
     st = registry.status()
     return Health(worker=st["worker"], models=st["models"], openrouter=router.fallback_state())
+
+
+@app.get("/v1/version", response_model=Version)
+def version() -> Version:
+    s = get_settings()
+    return Version(latest=s.aegis_latest, download_page=s.aegis_download_page,
+                   downloads={"windows": s.aegis_download_windows, "linux": s.aegis_download_linux})
 
 
 @app.websocket("/v1/worker")
@@ -439,8 +446,8 @@ def vault_release(body: VaultRelease, dev: auth.DevicePrincipal = Depends(auth.d
 
 
 @app.get("/v1/alerts", response_model=Alerts)
-def list_alerts(device_id: str = Depends(auth.parent_owns)) -> Alerts:
-    lang = _device_settings(device_id)["language"]  # re-rendered on read: the parent's current language
+def list_alerts(lang: Lang | None = None, device_id: str = Depends(auth.parent_owns)) -> Alerts:
+    lang = lang or _device_settings(device_id)["language"]  # re-rendered on read: the dashboard's language
     with session() as s:
         rows = s.scalars(select(AlertRow).where(AlertRow.device_id == device_id).order_by(AlertRow.ts.desc())).all()
         return Alerts(alerts=[Alert(alert_id=a.alert_id, ts=a.ts, category=a.category, summary_key=a.summary_key,

@@ -127,6 +127,23 @@ async function request(method, path, { body, auth = true } = {}) {
   return json;
 }
 
+// Latest AEGIS beta and its downloads (public, also in demo mode); these defaults if the server can't be reached.
+const REL = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest";
+export const VERSION_FALLBACK = {
+  latest: "",
+  beta: true,
+  download_page: REL,
+  downloads: { windows: `${REL}/download/AEGIS-beta-windows-x64.zip`, linux: `${REL}/download/AEGIS-beta-linux-x86_64.tar.xz` },
+};
+
+export async function fetchVersion() {
+  try {
+    return await request("GET", "/v1/version", { auth: false });
+  } catch {
+    return VERSION_FALLBACK;
+  }
+}
+
 export function createClient({ demo = false, lang = "en" } = {}) {
   if (demo) {
     return {
@@ -294,7 +311,7 @@ export function createClient({ demo = false, lang = "en" } = {}) {
       return request("GET", `/v1/parent/ledger?${q.toString()}`);
     },
     getAlerts(deviceId) {
-      const q = new URLSearchParams({ device_id: deviceId });
+      const q = new URLSearchParams({ device_id: deviceId, lang });  // summaries in the dashboard's language
       if (dateNotNeeded()) {
         // standard contract query
       }

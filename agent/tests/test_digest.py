@@ -170,3 +170,31 @@ def test_tip_library():
              "reported_counts", "general"}
     for band in ("8-12", "13-15", "16-17"):
         assert {t["area"] for t in tips if band in t["bands"]} == areas, band
+
+
+def test_digest_carries_both_languages(client, monkeypatch):
+    """The dashboard and sidebar show the digest in their own language: the model writes both, guarded alike."""
+    from aegis.models import router
+    calls = []
+    ar = ["الأسبوع كان هادي عموماً.", "المذاكرة ماشية زي المعتاد.", "جرّب النصيحة اللي تحت."]
+
+    async def fake(messages, schema):
+        calls.append(messages)
+        assert "sentences_translation" in schema["required"] and "Egyptian Arabic" in messages[0]["content"]
+        ids = schema["properties"]["signals"]["items"]["properties"]["signal_id"]["enum"]
+        out = {"signals": [{"signal_id": i, "include": True, "status": "green"} for i in ids], "tip_id": "late_night_02",
+               "sentences": ["A calm week overall.", "Study looks steady.", "Try the tip below."],
+               "sentences_translation": ["فيه ٣ ليالي سهر.", ar[1], ar[2]]}
+        if len(calls) == 2:
+            out["sentences_translation"] = ar
+        return out
+
+    monkeypatch.setattr(router, "digest", fake)
+    seed(client)
+    d = regen(client)
+    assert len(calls) == 2 and len(d["guard_failures"]) == 1  # a number in the translation is rejected too
+    tr = d["translations"]
+    assert tr["ar-EG"]["sentences"] == ar and tr["en"]["sentences"] == d["sentences"]
+    assert len(tr["ar-EG"]["changes"]) == len(d["areas"]) and tr["en"]["changes"] == [a["change"] for a in d["areas"]]
+    assert all(any("؀" <= ch <= "ۿ" for ch in c) for c in tr["ar-EG"]["changes"])
+    assert tr["ar-EG"]["tip_text"] != tr["en"]["tip_text"]

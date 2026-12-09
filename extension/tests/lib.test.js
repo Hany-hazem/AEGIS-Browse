@@ -114,3 +114,11 @@ test("searchQuery reads the query on search-results pages only", () => {
   assert.strictEqual(L.searchQuery("https://example.com/search?q=x"), "");
   assert.strictEqual(L.searchQuery("not a url"), "");
 });
+
+test("newerVersion compares dotted versions and ignores a -beta suffix", () => {
+  assert.strictEqual(L.newerVersion("0.3.1", "0.3.0"), true);
+  assert.strictEqual(L.newerVersion("0.10.0", "0.9.9"), true);
+  assert.strictEqual(L.newerVersion("0.3.0-beta", "0.3.0"), false);
+  assert.strictEqual(L.newerVersion("0.2.9", "0.3.0"), false);
+  assert.strictEqual(L.newerVersion("", "0.3.0"), false);
+});

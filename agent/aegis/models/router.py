@@ -165,7 +165,7 @@ async def digest(messages: list[dict], schema: dict[str, Any]) -> dict[str, Any]
     """Worker only (ADR-21: no digest through OpenRouter); the caller falls back to the template digest.
     Raises WorkerUnavailable."""
     return await _worker("llm", "generate_json", {"model": LLM_NAME, "messages": messages, "schema": schema,
-                                                  "max_tokens": 700},
+                                                  "max_tokens": 1400},  # sentences in two languages
                          deadline_s=TIMEOUTS["digest"], needs=(LLM_NAME,))
 
 

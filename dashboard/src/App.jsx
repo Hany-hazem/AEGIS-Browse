@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient, getStoredSession, resetMockState, setStoredSession } from "./api/client";
 import { useI18n } from "./i18n/useI18n";
+import { useTheme } from "./useTheme";
 import HealthBadge from "./components/HealthBadge";
 import AuthScreen from "./components/AuthScreen";
 import OnboardingFlow from "./components/OnboardingFlow";
@@ -9,6 +10,7 @@ import StatsView from "./components/StatsView";
 import LedgerView from "./components/LedgerView";
 import AlertsView from "./components/AlertsView";
 import SettingsView from "./components/SettingsView";
+import DownloadCard from "./components/DownloadCard";
 
 const TABS = [
   { id: "home", key: "navHome" },
@@ -20,6 +22,7 @@ const TABS = [
 
 export default function App() {
   const { lang, setLang, t } = useI18n("en");
+  const { theme, toggleTheme } = useTheme();
   const initialSession = useMemo(() => getStoredSession(), []);
   const [signedIn, setSignedIn] = useState(Boolean(initialSession.token));
   const [displayName, setDisplayName] = useState(initialSession.displayName || "");
@@ -28,6 +31,7 @@ export default function App() {
   const [deviceId, setDeviceId] = useState("");
   const [devicesLoaded, setDevicesLoaded] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showDownload, setShowDownload] = useState(false);
   const [tab, setTab] = useState("home");
 
   const client = useMemo(() => createClient({ demo: demoMode, lang }), [demoMode, lang]);
@@ -139,6 +143,7 @@ export default function App() {
               <div className="brand-title">
                 {t("appName")}
                 {displayName ? ` · ${displayName}` : ""}
+                <span className="beta-pill">{t("betaBadge")}</span>
               </div>
               <div className="brand-sub">{t("tagline")}</div>
             </div>
@@ -163,6 +168,10 @@ export default function App() {
               </select>
             ) : null}
 
+            <button type="button" className="btn btn-sm" onClick={() => setShowDownload((x) => !x)} aria-expanded={showDownload}>
+              {t("downloadBtn")}
+            </button>
+
             <button
               type="button"
               className="btn btn-sm"
@@ -179,12 +188,22 @@ export default function App() {
               {lang === "en" ? t("switchToAr") : t("switchToEn")}
             </button>
 
+            <button type="button" className="btn btn-sm" onClick={toggleTheme} aria-pressed={theme === "dark"}>
+              {theme === "dark" ? t("themeLight") : t("themeDark")}
+            </button>
+
             <button type="button" className="btn btn-sm" onClick={handleSignOut}>
               {t("signOut")}
             </button>
           </div>
         </div>
       </header>
+
+      {showDownload || (devicesLoaded && !deviceId) ? (
+        <div className="main-content" style={{ paddingBottom: 0 }}>
+          <DownloadCard t={t} />
+        </div>
+      ) : null}
 
       {showOnboarding || (devicesLoaded && !deviceId) ? (
         <main className="main-content">
@@ -222,12 +241,13 @@ export default function App() {
                 client={client}
                 deviceId={deviceId}
                 t={t}
+                lang={lang}
                 onOpenAlerts={() => setTab("alerts")}
               />
             ) : tab === "stats" ? (
               <StatsView client={client} deviceId={deviceId} t={t} />
             ) : tab === "ledger" ? (
-              <LedgerView client={client} deviceId={deviceId} t={t} />
+              <LedgerView client={client} deviceId={deviceId} t={t} lang={lang} />
             ) : tab === "alerts" ? (
               <AlertsView client={client} deviceId={deviceId} t={t} />
             ) : (

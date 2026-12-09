@@ -36,6 +36,16 @@
     return hit ? (u.searchParams.get(hit[2]) || "").trim().replace(/\s+/g, " ").toLowerCase().slice(0, 500) : "";
   }
 
+  // "0.3.1" > "0.3.0"; anything after a dash ("-beta") is ignored
+  function newerVersion(latest, current) {
+    const n = (v) => String(v || "").split("-")[0].split(".").map((x) => parseInt(x, 10) || 0);
+    const a = n(latest), b = n(current);
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+    }
+    return false;
+  }
+
   // example.com matches example.com and any subdomain of it.
   function domainIn(domain, set) {
     const parts = domain.split(".");
@@ -169,7 +179,7 @@
     return body;
   }
 
-  const api = { bloomHas, feedEntries, unwrapViewer, maskChat, cleanUrl, searchQuery, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport, askBody };
+  const api = { bloomHas, feedEntries, unwrapViewer, maskChat, cleanUrl, searchQuery, newerVersion, maskSegment, domainIn, luhnOk, looksLikeCard, cutWords, kindOf, buildReport, askBody };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.AegisLib = api;
 })(typeof self !== "undefined" ? self : this);
