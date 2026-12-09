@@ -38,6 +38,8 @@ _load_env()
 SERVER_WS = os.environ.get("AEGIS_SERVER_WS", "ws://127.0.0.1:8200/v1/worker")
 WORKER_TOKEN = os.environ.get("WORKER_TOKEN", "")
 WORKER_ID = os.environ.get("WORKER_ID", "ai-pc-1")
+# strata-meter (:8181) checks a per-agent API key; the judges (:8182/:8183) and the engine itself need none
+LLM_API_KEY = os.environ.get("STRATA_API_KEY", "")
 URLS = {
     "qwen3guard-gen-4b": os.environ.get("JUDGE1_URL", "http://127.0.0.1:8182"),
     "nemotron-3.5-cs": os.environ.get("JUDGE2_URL", "http://127.0.0.1:8183"),
@@ -123,7 +125,8 @@ class Worker:
                 # Strata (ADR-29): pin the static system prompt so every page reuses it (~1 s faster per call).
                 # One pinned prefix per Strata engine; llama.cpp ignores the field.
                 "strata_prefix": {"messages": 1}}
-        r = await self.http.post(f"{URLS['qwen4-35b-a3b']}/v1/chat/completions", json=body, timeout=timeout)
+        hdrs = {"Authorization": f"Bearer {LLM_API_KEY}"} if LLM_API_KEY else None
+        r = await self.http.post(f"{URLS['qwen4-35b-a3b']}/v1/chat/completions", json=body, headers=hdrs, timeout=timeout)
         r.raise_for_status()
         return json.loads(r.json()["choices"][0]["message"]["content"])
 
