@@ -13,6 +13,7 @@ const S = {
   tabs: new Map(),        // tabId -> {key, category, verdict, card}
   released: new Set(),    // alert ids already released from the vault
   continueTo: new Map(),  // tabId -> {href, key}: allowed page behind a help screen (address kept here, never in a URL)
+  inflight: new Map(),    // "tabId|key" -> classify promise: one check per page at a time
 };
 
 // ---------------------------------------------------------------- small helpers
@@ -206,7 +207,15 @@ function memKey(href) {
   return q ? `${domain}${path}?q=${q}` : domain + path;
 }
 
-async function classify(tabId, href, page, { card = false, images = null } = {}) {
+// Google/YouTube rewrite the address while a page loads, which used to start a second check of the same page;
+// with the server's 2-checks-at-once limit the next page then hit "Slow down". Same tab + page = same request.
+function classify(tabId, href, page, opts = {}) {
+  const k = `${tabId}|${memKey(href)}${opts.card ? "|card" : ""}`;
+  if (!S.inflight.has(k)) S.inflight.set(k, classifyNow(tabId, href, page, opts).finally(() => S.inflight.delete(k)));
+  return S.inflight.get(k);
+}
+
+async function classifyNow(tabId, href, page, { card = false, images = null } = {}) {
   const { domain, path } = L.cleanUrl(href);
   const key = domain + path, mkey = memKey(href);
   const minimal = S.config && S.config.agent_data_level === "minimal";
@@ -223,7 +232,14 @@ async function classify(tabId, href, page, { card = false, images = null } = {})
   };
   let res;
   try {
-    res = await api("POST", "/v1/classify", body, { timeoutMs: C.CLASSIFY_TIMEOUT_MS });
+    try {
+      res = await api("POST", "/v1/classify", body, { timeoutMs: C.CLASSIFY_TIMEOUT_MS });
+    } catch (e) {
+      if (e.status !== 429) throw e;
+      // "too many at once" clears as soon as another check finishes: one short retry before the pause page
+      await new Promise((r) => setTimeout(r, 1500));
+      res = await api("POST", "/v1/classify", body, { timeoutMs: C.CLASSIFY_TIMEOUT_MS });
+    }
   } catch (e) {
     if (e.status === 429) { await go(tabId, ui("rate-limited")); return { action: "redirect" }; }
     if (e.status === 401) { await go(tabId, ui("pairing")); return { action: "redirect" }; }
@@ -269,6 +285,8 @@ async function pageStart(tabId, href) {
     await go(tabId, screenFor(hit.res));
     return { cover: true };
   }
+  // the check for this page is starting: an address rewrite while it runs is the same page, not a new one
+  S.tabs.set(tabId, { key: mkey, category: "none", verdict: "checking" });
   shield(tabId, "checking");
   return { cover: true };
 }
@@ -301,7 +319,7 @@ browser.webNavigation.onHistoryStateUpdated.addListener(async (d) => {
   const { domain } = L.cleanUrl(d.url);
   const mkey = memKey(d.url);
   const t = S.tabs.get(d.tabId);
-  if ((t && t.key === mkey) || allowlisted(domain)) return;
+  if ((t && t.key === mkey) || S.inflight.has(`${d.tabId}|${mkey}`) || allowlisted(domain)) return;
   const hit = S.cache.get(mkey);
   if (hit && hit.exp > Date.now() && hit.res.verdict === "allow") return;
   browser.tabs.sendMessage(d.tabId, { type: "recheck" }).catch(() => {});
