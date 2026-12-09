@@ -61,3 +61,11 @@ def test_cannot_pair_into_another_familys_child(client):
     r = client.post("/v1/pair/confirm", headers=parent_headers(), json={"code": st["code"], "consent_version": "v1",
                                                                        "child_id": theirs})
     assert r.status_code == 404
+
+
+def test_dashboard_may_send_patch(client):
+    """The rename / move / remove buttons send PATCH from the dashboard's origin: CORS must allow it."""
+    from aegis.settings import get_settings
+    origin = get_settings().allowed_origins.split(",")[0].strip()
+    r = client.options("/v1/children/x", headers={"Origin": origin, "Access-Control-Request-Method": "PATCH"})
+    assert r.status_code == 200 and "PATCH" in r.headers["access-control-allow-methods"]

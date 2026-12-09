@@ -68,7 +68,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="AEGIS-Browse Agent API", version="2.1", lifespan=lifespan)
 _origins = [o.strip() for o in get_settings().allowed_origins.split(",") if o.strip()]
 if _origins:
-    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST", "PUT", "OPTIONS"],
+    app.add_middleware(CORSMiddleware, allow_origins=_origins, allow_methods=["GET", "POST", "PUT", "PATCH", "OPTIONS"],
                        allow_headers=["Authorization", "Content-Type"])
 app.include_router(parent_auth.router)
 
