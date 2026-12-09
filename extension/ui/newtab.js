@@ -23,6 +23,10 @@
       statusOnline: "Safety checker online",
       statusStandby: "Checker standby — study sites still open",
       statusUnpaired: "Not paired yet — open setup",
+      searchPlaceholder: "Search safely or type an address",
+      safeTag: "SafeSearch on",
+      ads: (n) => `${n} ${n === 1 ? "ad" : "ads"} blocked today`,
+      profile: { "8-12": "Child profile", "13-15": "Teen profile", "16-17": "Teen profile" },
     },
     ar: {
       pageTitle: "صفحة جديدة — AEGIS",
@@ -42,12 +46,18 @@
       statusOnline: "نظام الحماية متصل وجاهز",
       statusStandby: "الفحص في وضع الاستعداد — مواقع الدراسة شغالة",
       statusUnpaired: "لسه ما اتربطش — افتح صفحة الإعداد",
+      searchPlaceholder: "دوّر بأمان أو اكتب عنوان موقع",
+      safeTag: "البحث الآمن شغال",
+      ads: (n) => `${n} إعلان اتقفل النهارده`,
+      profile: { "8-12": "ملف طفل", "13-15": "ملف مراهق", "16-17": "ملف مراهق" },
     },
   };
 
   let currentLang = "en";
   let statusState = "checking";
   let bookmarks = [];
+  let ageBand = "";
+  let adsBlocked = 0;
 
   function flattenBookmarks(nodes, out = []) {
     for (const n of nodes || []) {
@@ -78,6 +88,13 @@
     }
 
     $("nt-heading").textContent = c.heading;
+    $("nt-q").placeholder = c.searchPlaceholder;
+    $("nt-safe-tag").textContent = c.safeTag;
+    $("nt-ads").hidden = !adsBlocked;
+    $("nt-ads").textContent = adsBlocked ? c.ads(adsBlocked) : "";
+    const prof = $("nt-profile");
+    prof.hidden = !c.profile[ageBand];
+    prof.textContent = c.profile[ageBand] ? `${c.profile[ageBand]} · ${ageBand.replace("-", "–")}` : "";
     const ledgerBtn = $("open-ledger-btn");
     ledgerBtn.textContent = "";
     ledgerBtn.appendChild(U.svgIcon("eye", { size: 16 }));
@@ -182,11 +199,26 @@
 
   $("open-ledger-btn").addEventListener("click", () => U.openSidebar());
 
+  // Addresses open directly (AEGIS checks them like any page); anything else is a Google search with SafeSearch forced on.
+  $("nt-search").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = $("nt-q").value.trim();
+    if (!q) return;
+    const looksLikeUrl = !/\s/.test(q) && /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/.*)?$/i.test(q);
+    location.href = looksLikeUrl ? (/^https?:\/\//i.test(q) ? q : `https://${q}`)
+      : `https://www.google.com/search?safe=active&q=${encodeURIComponent(q)}`;
+  });
+
   async function initData() {
     try {
       if (typeof browser !== "undefined" && browser.bookmarks && browser.bookmarks.getTree) {
         bookmarks = flattenBookmarks(await browser.bookmarks.getTree());
       }
+    } catch (_) { /* ignore */ }
+    try {
+      const cfg = await U.runtimeSend({ type: "config.get" }).catch(() => null);
+      ageBand = (cfg && cfg.age_band) || "";
+      adsBlocked = Number(await U.runtimeSend({ type: "ads.count" }).catch(() => 0)) || 0;
     } catch (_) { /* ignore */ }
     try {
       const st = await U.runtimeSend({ type: "pair.status" }).catch(() => null);

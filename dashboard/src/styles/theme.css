@@ -600,3 +600,40 @@ table.simple-table td {
 .consent-list li {
   margin-bottom: 8px;
 }
+
+/* Night Shield header: same deep teal as the AEGIS browser frame */
+.topbar {
+  background: #0b2f39;
+  border-bottom: 0;
+  color: #eef6f7;
+}
+
+.topbar .brand-title {
+  color: #ffffff;
+}
+
+.topbar .brand-sub {
+  color: #9fc0c6;
+}
+
+.topbar .health-pill {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #d5e6e9;
+}
+
+.topbar .btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #eef6f7;
+}
+
+.topbar .btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.topbar .select {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #eef6f7;
+}

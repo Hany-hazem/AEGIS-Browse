@@ -109,6 +109,42 @@ def main(src: Path) -> None:
     if art.is_dir():
         shutil.copytree(art, out, dirs_exist_ok=True)
 
+    # About box: drop Mozilla's community/donation lines and the Firefox trademark line
+    with (out / "content" / "aboutDialog.css").open("a") as css:
+        css.write("\n/* AEGIS */\n#communityExperimentalDesc, #communityDesc, #contributeDesc, #trademark { display: none !important; }\n")
+    # Night Shield window shape: pill tabs and a rounded address bar (colours come from the extension's theme)
+    shared = src / "browser" / "themes" / "shared" / "browser-shared.css"
+    marker = "/* AEGIS Night Shield shape */"
+    t = shared.read_text()
+    if marker not in t:
+        shared.write_text(t + f"""
+{marker}
+:root {{
+  --tab-border-radius: 999px !important;
+  --tab-block-margin: 5px !important;
+  --urlbar-border-radius: 17px !important;
+  --toolbarbutton-border-radius: 10px !important;
+}}
+""")
+    # User-Agent says "Firefox/153.0", not "AEGIS/153.8.0": sites with bot filters (ekb.eg) reset unknown browsers.
+    # Only the project's moz.configure may set this (mozconfig is refused).
+    mc = src / "browser" / "moz.configure"
+    marker = "# AEGIS: standard User-Agent"
+    t = mc.read_text()
+    if marker not in t:
+        mc.write_text(t + f'\n{marker}\nimply_option("MOZ_APP_UA_NAME", "Firefox")\n')
+    # What My Parent Sees opens at 330px (Firefox's 18em squeezed the ledger); a width the user drags to still wins,
+    # since Firefox keeps it as an inline style
+    marker = "/* AEGIS sidebar width */"
+    t = shared.read_text()
+    if marker not in t:
+        shared.write_text(t + f"""
+{marker}
+:root #sidebar-box {{
+  width: 330px;
+}}
+""")
+
     # the built-in extension ships in distribution/extensions (see build.sh); signing is not enforced on ESR,
     # and this pref makes that explicit (policies.json blocks every other extension)
     prefs = out / "pref" / "firefox-branding.js"

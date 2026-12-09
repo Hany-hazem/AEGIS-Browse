@@ -10,5 +10,17 @@
   },
   "toolbarTitle": {
     "message": "AEGIS — What My Parent Sees"
+  },
+  "shieldChecking": {
+    "message": "AEGIS is checking this page"
+  },
+  "shieldSafe": {
+    "message": "AEGIS checked this page: safe to read"
+  },
+  "shieldStudy": {
+    "message": "Study site: always open"
+  },
+  "shieldBlocked": {
+    "message": "AEGIS stopped this page"
   }
 }

@@ -356,3 +356,54 @@ body[data-page="sidebar"] {
   padding: 6px 12px;
   font-size: 13px;
 }
+
+/* Narrow sidebar (Firefox opens it at ~260px): one header row, less padding so text has room */
+@media (max-width: 420px) {
+  .sidebar-head {
+    padding: 10px 12px;
+    gap: 6px;
+  }
+
+  .sidebar-title-row {
+    flex-wrap: nowrap;
+  }
+
+  /* Firefox's own sidebar header already shows the title */
+  #sb-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .sidebar-title-row .topbar-actions {
+    margin-inline-start: auto;
+  }
+
+  .sidebar-sub {
+    font-size: 12px;
+  }
+
+  .sidebar-body {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .entries {
+    gap: 10px;
+  }
+
+  .entry {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .entry-reason {
+    font-size: 14px;
+  }
+
+  .digest-area {
+    padding: 7px 8px;
+  }
+}

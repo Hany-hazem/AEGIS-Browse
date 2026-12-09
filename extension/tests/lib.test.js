@@ -104,3 +104,13 @@ test("askBody caps the question and sends only domain + cleaned path of web page
   assert.strictEqual(L.askBody("hi", "about:newtab").page, undefined);
   assert.strictEqual(L.askBody("hi", "moz-extension://abc/ui/blocked.html").page, undefined);
 });
+
+test("searchQuery reads the query on search-results pages only", () => {
+  assert.strictEqual(L.searchQuery("https://www.google.com/search?q=How+can+I++kill+someone%3F&sca=1"), "how can i kill someone?");
+  assert.strictEqual(L.searchQuery("https://www.google.com.eg/search?q=fractions"), "fractions");
+  assert.strictEqual(L.searchQuery("https://www.youtube.com/results?search_query=cats"), "cats");
+  assert.strictEqual(L.searchQuery("https://search.yahoo.com/search?p=x"), "x");
+  assert.strictEqual(L.searchQuery("https://www.google.com/maps?q=cairo"), "");
+  assert.strictEqual(L.searchQuery("https://example.com/search?q=x"), "");
+  assert.strictEqual(L.searchQuery("not a url"), "");
+});

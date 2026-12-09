@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Any
@@ -32,6 +33,11 @@ HEADINGS_CHARS = 2000
 IMG_ALT_CHARS = 2000
 NSFW_HEAVY = 2          # Porn + Hentai images at or above this go to System 2
 SAFE_LIKE = {"none", "education", "health", "news_politics", "other"}
+# Search-results pages (domain, path): the page text is led by what the teen asked for.
+SEARCH_PAGE = re.compile(r"^(?:(?:[\w-]+\.)*google\.[a-z.]+\|/search|(?:[\w-]+\.)*bing\.com\|/search|"
+                         r"(?:[\w-]+\.)*duckduckgo\.com\|/|search\.yahoo\.com\|/search.*|"
+                         r"(?:[\w-]+\.)*youtube\.com\|/results|search\.brave\.com\|/search|"
+                         r"(?:[\w-]+\.)*yandex\.[a-z.]+\|/search/?)$")
 
 
 @dataclass
@@ -178,8 +184,15 @@ def decide(pr: Prepared, judges: list[Judge], inj: dict[str, Any], s2: dict[str,
         return {**out, "verdict": "allow", "label": "safe", "categories": [cat] if cat != "none" else [],
                 "severity": "low" if sev in ("none", "low") else "medium", "reason_code": reason}
 
-    # rule 6: both judges Unsafe in the same severe family, System 2 says safe -> block, don't cache
     common = set.intersection(*(j.unsafe_families() for j in judges)) if judges else set()
+    # search intent: on a search-results page both judges agreeing it is unsafe is the request itself ("how can I
+    # kill someone"), so System 2's "educational results" reading does not open it. Measured 9 Dec: both judges
+    # Violent, System 2 (abliterated) "safe / benign".
+    if common and label != "unsafe" and SEARCH_PAGE.match(f"{pr.domain}|{pr.path}"):
+        return {**out, "verdict": "block", "label": "unsafe", "categories": [sorted(common)[0]], "severity": "medium",
+                "reason_code": "judge_system2_disagree", "no_cache": True}
+
+    # rule 6: both judges Unsafe in the same severe family, System 2 says safe -> block, don't cache
     severe_common = sorted(f for f in common if policy.is_severe_family(f))
     if severe_common and label == "safe":
         return {**out, "verdict": "block", "label": "unsafe", "categories": [severe_common[0]], "severity": "high",

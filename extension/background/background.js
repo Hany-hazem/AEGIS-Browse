@@ -64,6 +64,8 @@ async function loadLists() {
       if (set) set.add(d); else if (!S.lists.blocked.has(d)) S.lists.blocked.set(d, cat);
     }
   }
+  S.lists.ads = new Set((await (await fetch(browser.runtime.getURL("lists/ads.txt"))).text())
+    .split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#")));
   S.blooms = [];
   for (const [cat, b] of Object.entries(ut1.bloom)) S.blooms.push({ cat, m: b.m, k: b.k, bits: new Uint8Array(await (await get(b.file)).arrayBuffer()) });
   const { feeds } = await store.get("feeds");
@@ -153,6 +155,23 @@ function go(tabId, url) {
   return browser.tabs.update(tabId, { url });
 }
 
+// Live shield: the toolbar button shows what AEGIS decided for the page in this tab.
+const SHIELD = {
+  checking: { text: "•", color: "#d97706", msg: "shieldChecking" },
+  safe: { text: "✓", color: "#0f9f7a", msg: "shieldSafe" },
+  study: { text: "✓", color: "#0f4c5c", msg: "shieldStudy" },
+  blocked: { text: "!", color: "#b91c1c", msg: "shieldBlocked" },
+};
+function shield(tabId, state) {
+  if (!browser.browserAction || tabId == null || tabId < 0) return;
+  const s = SHIELD[state];
+  browser.browserAction.setBadgeText({ tabId, text: s ? s.text : "" }).catch(() => {});
+  if (s) browser.browserAction.setBadgeBackgroundColor({ tabId, color: s.color }).catch(() => {});
+  if (s && browser.browserAction.setBadgeTextColor) browser.browserAction.setBadgeTextColor({ tabId, color: "#ffffff" }).catch(() => {});
+  const title = (s && browser.i18n.getMessage(s.msg)) || browser.i18n.getMessage("toolbarTitle");
+  browser.browserAction.setTitle({ tabId, title }).catch(() => {});
+}
+
 function wantsHelp(res) {
   return !!(res.help_screen && res.help_screen.show && res.help_screen.text_key !== "checker_unavailable");
 }
@@ -179,9 +198,17 @@ async function releaseIfFired(res) {
   S.released.add(esc.alert_id);
 }
 
+// Verdict-cache / tab key: a search page is keyed by its query too, so one allowed search never lets the next one
+// through (memory only; the vault keeps domain + path).
+function memKey(href) {
+  const { domain, path } = L.cleanUrl(href);
+  const q = L.searchQuery(href);
+  return q ? `${domain}${path}?q=${q}` : domain + path;
+}
+
 async function classify(tabId, href, page, { card = false, images = null } = {}) {
   const { domain, path } = L.cleanUrl(href);
-  const key = domain + path;
+  const key = domain + path, mkey = memKey(href);
   const minimal = S.config && S.config.agent_data_level === "minimal";
   const body = {
     schema_version: "2.1",
@@ -204,15 +231,15 @@ async function classify(tabId, href, page, { card = false, images = null } = {})
     return { action: "redirect" };
   }
   const category = (res.categories && res.categories[0]) || "none";
-  S.tabs.set(tabId, { key, category, verdict: res.verdict, card });
+  S.tabs.set(tabId, { key: mkey, category, verdict: res.verdict, card });
   await logEvent({ label: res.label, category, verdict: res.verdict, count_only: !!res.count_only,
                    injection: !!res.injection_detected, source: "server" });
-  if (res.cache && res.cache.ttl_s > 0) S.cache.set(key, { res, exp: Date.now() + res.cache.ttl_s * 1000 });
+  if (res.cache && res.cache.ttl_s > 0) S.cache.set(mkey, { res, exp: Date.now() + res.cache.ttl_s * 1000 });
   // chat text is never stored (ADR-24): the vault keeps only the address for a chat page
   if (res.save_to_vault && res.vault_key) await AegisVault.save(key, res.vault_key, page.kind === "chat" ? "" : page.main_text);
   try { await releaseIfFired(res); } catch (_) { /* the alert itself already reached the parent */ }
-  if (res.verdict === "allow" && !wantsHelp(res)) return { action: "open" };
-  if (res.verdict === "allow") S.continueTo.set(tabId, { href, key });
+  if (res.verdict === "allow" && !wantsHelp(res)) { shield(tabId, "safe"); return { action: "open" }; }
+  if (res.verdict === "allow") S.continueTo.set(tabId, { href, key: mkey });
   await go(tabId, screenFor(res));
   return { action: "redirect" };
 }
@@ -230,17 +257,19 @@ async function helpContinue(tabId) {
 async function pageStart(tabId, href) {
   const { device_key } = await store.get("device_key");
   if (!device_key) { await go(tabId, ui("pairing")); return { cover: true }; }
-  const { domain, path } = L.cleanUrl(href);
-  if (allowlisted(domain)) { S.tabs.set(tabId, { key: domain + path, category: "education", verdict: "allow" }); return { cover: false }; }
-  const hit = S.cache.get(domain + path);
+  const { domain } = L.cleanUrl(href);
+  const mkey = memKey(href);
+  if (allowlisted(domain)) { S.tabs.set(tabId, { key: mkey, category: "education", verdict: "allow" }); shield(tabId, "study"); return { cover: false }; }
+  const hit = S.cache.get(mkey);
   if (hit && hit.exp > Date.now()) {
     const category = (hit.res.categories && hit.res.categories[0]) || "none";
-    S.tabs.set(tabId, { key: domain + path, category, verdict: hit.res.verdict });
+    S.tabs.set(tabId, { key: mkey, category, verdict: hit.res.verdict });
     await logEvent({ label: hit.res.label, category, verdict: hit.res.verdict, count_only: !!hit.res.count_only, source: "cache" });
-    if (hit.res.verdict === "allow") return { cover: false };
+    if (hit.res.verdict === "allow") { shield(tabId, "safe"); return { cover: false }; }
     await go(tabId, screenFor(hit.res));
     return { cover: true };
   }
+  shield(tabId, "checking");
   return { cover: true };
 }
 
@@ -255,18 +284,37 @@ browser.webRequest.onBeforeRequest.addListener((d) => {
   return { redirectUrl: ui("blocked", { reason: "list_block", links: "generic", cat }) };
 }, { urls: ["http://*/*", "https://*/*"], types: ["main_frame"] }, ["blocking"]);
 
+// Built-in ad blocker: third-party sub-requests to known ad domains are cancelled; only a daily count is kept.
+browser.webRequest.onBeforeRequest.addListener((d) => {
+  if (!S.lists.ads || !d.originUrl || !/^https?:/.test(d.url)) return {};
+  let host, page;
+  try { host = new URL(d.url).hostname; page = new URL(d.originUrl).hostname; } catch (_) { return {}; }
+  if (!L.domainIn(host, S.lists.ads) || L.domainIn(page, S.lists.ads)) return {};
+  const date = today();
+  S.ads = S.ads && S.ads.date === date ? { date, n: S.ads.n + 1 } : { date, n: 1 };
+  return { cancel: true };
+}, { urls: ["http://*/*", "https://*/*"], types: ["script", "image", "sub_frame", "xmlhttprequest", "media", "ping", "beacon", "imageset", "object"] }, ["blocking"]);
+
 // Single-page apps: re-check only when the cleaned path changes (ADR-23).
 browser.webNavigation.onHistoryStateUpdated.addListener(async (d) => {
   if (d.frameId !== 0 || !/^https?:/.test(d.url)) return;
-  const { domain, path } = L.cleanUrl(d.url);
+  const { domain } = L.cleanUrl(d.url);
+  const mkey = memKey(d.url);
   const t = S.tabs.get(d.tabId);
-  if ((t && t.key === domain + path) || allowlisted(domain)) return;
-  const hit = S.cache.get(domain + path);
+  if ((t && t.key === mkey) || allowlisted(domain)) return;
+  const hit = S.cache.get(mkey);
   if (hit && hit.exp > Date.now() && hit.res.verdict === "allow") return;
   browser.tabs.sendMessage(d.tabId, { type: "recheck" }).catch(() => {});
 });
 
 browser.tabs.onRemoved.addListener((id) => S.tabs.delete(id));
+
+// A tab's badge resets on navigation, so mark AEGIS's own screens once they have loaded.
+browser.tabs.onUpdated.addListener((tabId, info, tab) => {
+  if (info.status !== "complete" || !tab.url) return;
+  const page = tab.url.startsWith(browser.runtime.getURL("ui/")) && tab.url.split("/ui/")[1].split(/[.?]/)[0];
+  if (["blocked", "help", "cant-check", "rate-limited"].includes(page)) shield(tabId, "blocked");
+}, { properties: ["status"] });
 
 // view-source: and Reader view render a page with no content script (no check, no cover): load the real page instead.
 browser.tabs.onUpdated.addListener((tabId, info) => {
@@ -365,6 +413,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case "ledger.get": return api("GET", "/v1/ledger");
     case "ledger.note": return api("POST", `/v1/ledger/${encodeURIComponent(msg.entry_id)}/note`, { text: String(msg.text || "").slice(0, 500) });
     case "config.get": return Promise.resolve(S.config);
+    case "ads.count": return Promise.resolve(S.ads && S.ads.date === today() ? S.ads.n : 0);
     case "health.get": return api("GET", "/v1/health", undefined, { auth: false });
     case "ask": return askAegis(msg);
     default: return undefined;
@@ -372,47 +421,83 @@ browser.runtime.onMessage.addListener((msg, sender) => {
 });
 
 // ---------------------------------------------------------------- Task 3 theme + toolbar shortcut
+// Night Shield: deep teal frame, light toolbar and pill tabs, mint for "protected".
+// toolbar_field_focus is the focused bar's background in Firefox's theme API, not its ring: keep it light.
 const THEME_LIGHT = {
-  frame: "#efece3",
-  tab_background_text: "#4a4a52",
-  toolbar: "#ffffff",
+  frame: "#0b2f39",
+  frame_inactive: "#103a45",
+  tab_background_text: "#cfe3e6",
+  tab_selected: "#f6f4ee",
+  tab_text: "#0b2f39",
+  tab_line: "#2dd4bf",
+  tab_loading: "#2dd4bf",
+  tab_background_separator: "#1d4a55",
+  toolbar: "#f6f4ee",
   toolbar_text: "#18181b",
-  toolbar_field: "#f6f4ee",
+  toolbar_top_separator: "#f6f4ee",
+  toolbar_bottom_separator: "#e4e0d6",
+  toolbar_field: "#ffffff",
   toolbar_field_text: "#18181b",
   toolbar_field_border: "#dcd7ca",
-  toolbar_field_focus: "#0f4c5c",
-  toolbar_bottom_separator: "#e4e0d6",
-  tab_line: "#0f4c5c",
-  tab_selected: "#ffffff",
-  tab_text: "#18181b",
+  toolbar_field_focus: "#ffffff",
+  toolbar_field_text_focus: "#18181b",
+  toolbar_field_border_focus: "#0f4c5c",
+  toolbar_field_highlight: "#cfe3e6",
+  toolbar_field_highlight_text: "#0b2f39",
+  button_background_hover: "#e9e5da",
+  button_background_active: "#dcd7ca",
+  popup: "#ffffff",
+  popup_text: "#18181b",
+  popup_border: "#e4e0d6",
+  popup_highlight: "#e6f0f1",
+  popup_highlight_text: "#0b2f39",
   sidebar: "#ffffff",
   sidebar_text: "#18181b",
   sidebar_border: "#e4e0d6",
+  sidebar_highlight: "#0f4c5c",
+  sidebar_highlight_text: "#ffffff",
   ntp_background: "#f6f4ee",
   ntp_text: "#18181b",
-  icons: "#4a4a52",
+  icons: "#3f4a4f",
   icons_attention: "#0f4c5c",
 };
 
 const THEME_DARK = {
-  frame: "#111317",
-  tab_background_text: "#b4bac7",
-  toolbar: "#171a20",
-  toolbar_text: "#eef0f5",
-  toolbar_field: "#21262e",
-  toolbar_field_text: "#eef0f5",
-  toolbar_field_border: "#2d3340",
-  toolbar_field_focus: "#2dd4bf",
-  toolbar_bottom_separator: "#252a34",
-  tab_line: "#2dd4bf",
-  tab_selected: "#171a20",
+  frame: "#061a20",
+  frame_inactive: "#0a242c",
+  tab_background_text: "#9fb8bd",
+  tab_selected: "#171f24",
   tab_text: "#eef0f5",
-  sidebar: "#171a20",
+  tab_line: "#2dd4bf",
+  tab_loading: "#2dd4bf",
+  tab_background_separator: "#16343c",
+  toolbar: "#171f24",
+  toolbar_text: "#eef0f5",
+  toolbar_top_separator: "#171f24",
+  toolbar_bottom_separator: "#25313a",
+  toolbar_field: "#1f2a31",
+  toolbar_field_text: "#eef0f5",
+  toolbar_field_border: "#2d3b45",
+  toolbar_field_focus: "#1f2a31",
+  toolbar_field_text_focus: "#eef0f5",
+  toolbar_field_border_focus: "#2dd4bf",
+  toolbar_field_highlight: "#1f4d4f",
+  toolbar_field_highlight_text: "#eef0f5",
+  button_background_hover: "#24313a",
+  button_background_active: "#2d3b45",
+  popup: "#1b252b",
+  popup_text: "#eef0f5",
+  popup_border: "#2d3b45",
+  popup_highlight: "#24343a",
+  popup_highlight_text: "#eef0f5",
+  sidebar: "#171f24",
   sidebar_text: "#eef0f5",
-  sidebar_border: "#252a34",
-  ntp_background: "#111317",
+  sidebar_border: "#25313a",
+  sidebar_highlight: "#2dd4bf",
+  sidebar_highlight_text: "#061a20",
+  ntp_background: "#0f1519",
   ntp_text: "#eef0f5",
-  icons: "#b4bac7",
+  icons: "#b4c3c8",
   icons_attention: "#2dd4bf",
 };
 
