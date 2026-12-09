@@ -36,8 +36,7 @@ class ServerSettings(BaseSettings):
     ask_per_day: int = 50
     rate_exempt_devices: str = ""              # comma-separated device ids (eval device)
     global_classify_per_day: int = 1500        # all devices together; caps Render egress at ~3.5 GB/month (docs/measurements.md)
-    # Beta downloads + update check (GET /v1/version): raise AEGIS_LATEST after publishing a new release; while the
-    # repo is private the files need a GitHub login with access to it
+    # Beta downloads + update check (GET /v1/version): raise AEGIS_LATEST after publishing a new release
     aegis_latest: str = "0.3.0"
     aegis_download_page: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest"
     aegis_download_windows: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-windows-x64.zip"
