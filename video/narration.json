@@ -1,0 +1,12 @@
+[
+  {"id": "s01_intro", "text": "This is AEGIS Browse. A safety browser for Egyptian children and teens, that protects without spying."},
+  {"id": "s02_tradeoff", "text": "Every safety filter makes a trade off. Block too much and learning stops. Watch too much and privacy dies. AEGIS chooses a third way."},
+  {"id": "s03_how", "text": "Every unknown page is checked before it opens. Deterministic rules first, then two safety judges, then a full language model that understands context. All of it running on the family's own A I PC."},
+  {"id": "s04_examples", "text": "A scam page in Arabic? Blocked, with the evidence sealed in an encrypted vault. A prompt injection attempt? Caught. A party drinks page? The values layer blocks it. But a school health lesson about alcohol? Allowed, because context wins."},
+  {"id": "s05_breakglass", "text": "When something severe happens, the parent decides. Break glass: the exact page text is released only to a logged, audited emergency. And the teen sees the very same entry in their shared ledger."},
+  {"id": "s06_help", "text": "Self harm content never gets a scary block screen. It gets care. Egyptian helplines, one tap away."},
+  {"id": "s07_proof", "text": "This is not a mock up. The demo suite runs eight scenarios against the live A P I. Classification, escalation, vault release, and a daily digest written in Egyptian Arabic. All of it passing, just now."},
+  {"id": "s08_dashboard", "text": "And the parent dashboard is calm by design. No scores, no surveillance. Green, yellow, or red per area, with a digest the A I writes in English or Egyptian Arabic, and a shared ledger both sides see word for word."},
+  {"id": "s09_privacy", "text": "Privacy is the architecture. No browsing history, no raw pages, no chat logs. The server keeps only aggregate labels and counts. Query strings never leave the device."},
+  {"id": "s10_outro", "text": "AEGIS Browse. Built for the AOU Egypt A I Hackathon, for UN SDG three, four, and sixteen point two. Protects without spying."}
+]

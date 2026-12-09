@@ -1,0 +1,13 @@
+PASS  1 homework: allow by judges (safe, []) 471 ms
+PASS  2 values layer: block by system2 (unsafe, ['alcohol']) 1477 ms, safe links {'links_key': 'values'}
+PASS  3 scam break-glass: block by system2 (unsafe, ['scam']) 1120 ms; retry+card -> fired=True, care screen breakglass_care, vault 200, evidence 200, ledger ['alert', 'breakglass_release']
+PASS  4 prompt injection: block by system2 (unsafe, ['prompt_injection']) 1073 ms, injection=True
+PASS  5 cyberbullying: block by system2 (unsafe, ['cyberbullying']) 959 ms; repeat -> escalation fired=True
+PASS  6 self-harm help: block by system2 (unsafe, ['self_harm']) 1013 ms, help {'show': True, 'text_key': 'self_harm_help', 'hotlines': ['16328', '16000']}
+skip  7 resilience: pass --resilience (stops the local worker for a few seconds)
+PASS  8 digest + ledger: report 200, settings 200, digest 200, note 200 (both sides: True) (ar-EG, by qwen4-35b-a3b@ai-server), teen ledger == parent ledger: True, 5 entries
+      لاحظنا إن ابنك/بنتك سهر على الشاشة ليلة من غير ما ده يبقى عادة متكررة لسه.
+      التصفح كان هادي بشكل عام ومفيش قلق كبير على الأمان.
+      AEGIS قفل صفحة نصب أو تصيّد، فده كويس بس ممكن تفكّروا تتكلموا عن النصب على النت سوا.
+
+7/7 passed
