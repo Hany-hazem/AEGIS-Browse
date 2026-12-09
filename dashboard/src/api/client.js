@@ -133,7 +133,7 @@ export const VERSION_FALLBACK = {
   latest: "",
   beta: true,
   download_page: REL,
-  downloads: { windows: `${REL}/download/AEGIS-beta-windows-x64.zip`, linux: `${REL}/download/AEGIS-beta-linux-x86_64.tar.xz` },
+  downloads: { windows: `${REL}/download/AEGIS-beta-windows-x64-setup.exe`, linux: `${REL}/download/AEGIS-beta-linux-amd64.deb` },
 };
 
 export async function fetchVersion() {
