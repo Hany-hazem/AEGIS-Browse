@@ -12,6 +12,50 @@
       "minLength": 1,
       "title": "Consent Version",
       "type": "string"
+    },
+    "child_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Child Id"
+    },
+    "child_name": {
+      "anyOf": [
+        {
+          "maxLength": 40,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Child Name"
+    },
+    "age_band": {
+      "anyOf": [
+        {
+          "enum": [
+            "8-12",
+            "13-15",
+            "16-17"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Age Band"
     }
   },
   "required": [

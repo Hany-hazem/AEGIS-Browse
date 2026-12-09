@@ -254,6 +254,9 @@ class FallbackToggle(Req):
 class PairConfirm(Req):
     code: str = Field(min_length=8, max_length=8)
     consent_version: str = Field(min_length=1, max_length=20)
+    child_id: UUID | None = None                                  # an existing child of this family...
+    child_name: str | None = Field(None, min_length=1, max_length=40)  # ...or a new one (the parent's name for them)
+    age_band: AgeBand | None = None                               # for a new child
 
     @field_validator("code")
     @classmethod

@@ -26,7 +26,7 @@ from aegis.guardrails.publish import _URLISH, publish
 from aegis.models import router
 from aegis.models.registry import WorkerUnavailable
 from aegis.stats import engine as stats_engine
-from aegis.store.db import AlertRow, LedgerRow, new_id, session
+from aegis.store.db import AlertRow, LedgerRow, new_id, session, siblings
 
 log = logging.getLogger("aegis.digest")
 PROMPT = (Path(__file__).resolve().parent.parent / "prompts" / "digest.v1.txt").read_text(encoding="utf-8")
@@ -306,7 +306,7 @@ def find(device_id: str, kind: str, start: date | None = None) -> LedgerRow | No
     """Latest digest ledger row for this period kind (and start, if given)."""
     # shortcut: filters JSON payloads in Python; fine at one device's yearly volume, index it if this grows.
     with session() as s:
-        rows = s.scalars(select(LedgerRow).where(LedgerRow.device_id == device_id, LedgerRow.kind == "digest")
+        rows = s.scalars(select(LedgerRow).where(LedgerRow.device_id.in_(siblings(device_id)), LedgerRow.kind == "digest")
                          .order_by(LedgerRow.ts.desc())).all()
     for r in rows:
         per = r.payload.get("period", {})

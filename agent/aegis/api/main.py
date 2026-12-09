@@ -19,6 +19,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, W
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import delete, select, update
 
 from aegis.agents import ask as ask_agent, digest as digest_agent, escalation, evaluator
@@ -34,8 +35,8 @@ from aegis.models.registry import WorkerUnavailable, registry
 from aegis.settings import get_settings
 from aegis.stats import engine as stats_engine
 from aegis.store import cache, retention
-from aegis.store.db import (AlertRow, AuditRow, DailyCounter, DailyReportRow, Device, Family, LedgerNoteRow, LedgerRow, PairCode,
-                            VerdictCacheRow, engine, new_id, now, session)
+from aegis.store.db import (AlertRow, AuditRow, Child, DailyCounter, DailyReportRow, Device, Family, LedgerNoteRow, LedgerRow,
+                            PairCode, VerdictCacheRow, engine, new_id, now, session, siblings)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 CAIRO = ZoneInfo("Africa/Cairo")
@@ -286,8 +287,10 @@ def put_settings(body: Settings, device_id: str = Depends(auth.parent_owns)) -> 
         assert d is not None
         old = Settings(**(d.settings or {}))
         # parents may make the values layer stricter, never looser than team defaults (brief B4.6)
-        d.settings = body.model_dump()
-        d.settings_etag = _etag(d.settings)
+        for sib in siblings(device_id):  # one child, one set of settings on every device
+            x = s.get(Device, sib)
+            x.settings = body.model_dump()
+            x.settings_etag = _etag(x.settings)
         changed = sorted(k for k, v in body.model_dump().items() if old.model_dump().get(k) != v)
         publish(s, device_id=device_id, kind="settings_change", payload={"changed": changed}, actor="parent",
                 reason="Settings changed: " + ", ".join(changed)[:150], immediate=True)
@@ -303,6 +306,7 @@ def daily_report(rep: DailyReport, bg: BackgroundTasks,
     with session() as s:
         s.merge(DailyReportRow(device_id=dev.device_id, date=rep.date, tz=rep.tz, final=rep.final,
                                report=rep.model_dump(mode="json", exclude={"schema_version"})))
+        s.get(Device, dev.device_id).last_seen = now()
         s.commit()
     st = {**Settings().model_dump(), **dev.settings}
     # ADR-17: the first report after a period ends triggers that period's digest, in the background.
@@ -320,7 +324,8 @@ def daily_report(rep: DailyReport, bg: BackgroundTasks,
 
 def _ledger(device_id: str) -> Ledger:
     with session() as s:
-        rows = s.scalars(select(LedgerRow).where(LedgerRow.device_id == device_id).order_by(LedgerRow.ts.desc())).all()
+        rows = s.scalars(select(LedgerRow).where(LedgerRow.device_id.in_(siblings(device_id)))
+                         .order_by(LedgerRow.ts.desc())).all()
         notes = s.scalars(select(LedgerNoteRow).where(LedgerNoteRow.entry_id.in_([r.entry_id for r in rows]))).all()
     by_entry: dict[str, list[LedgerNote]] = defaultdict(list)
     for n in notes:
@@ -350,7 +355,7 @@ def ledger_for_parent(device_id: str = Depends(auth.parent_owns)) -> Ledger:
 def add_note(entry_id: str, note: TeenNote, dev: auth.DevicePrincipal = Depends(auth.device)) -> dict:
     with session() as s:
         row = s.get(LedgerRow, entry_id)
-        if row is None or row.device_id != dev.device_id:
+        if row is None or row.device_id not in siblings(dev.device_id):
             raise HTTPException(404, "not found")
         s.add(LedgerNoteRow(entry_id=entry_id, text=Cleaner().text(note.text)))
         s.commit()
@@ -363,12 +368,13 @@ _CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 
 
 @app.post("/v1/pair/start")
-def pair_start(request: Request) -> dict:
+def pair_start(request: Request, platform: str | None = None) -> dict:
     _ip_limit(request)
     key = secrets.token_urlsafe(32)
     code = "".join(secrets.choice(_CROCKFORD) for _ in range(8))
     with session() as s:
-        d = Device(key_hash=auth.key_hash(key), active=False, settings=Settings().model_dump(), teen_notice_shown=True)
+        d = Device(key_hash=auth.key_hash(key), active=False, settings=Settings().model_dump(), teen_notice_shown=True,
+                   platform=platform if platform in ("win", "linux", "mac", "android", "cros", "openbsd") else None)
         s.add(d)
         s.flush()
         exp = now() + timedelta(minutes=10)
@@ -399,11 +405,117 @@ def pair_confirm(body: PairConfirm, request: Request, p: auth.ParentPrincipal = 
         d = s.get(Device, pc.device_id)
         assert d is not None
         d.family_id, d.active, d.consented_at, d.consent_version = p.family_id, True, now(), consent
+        if body.child_id is not None:  # another device for a child the parent already has: same settings, same history
+            child = s.get(Child, str(body.child_id))
+            if child is None or child.family_id != p.family_id:
+                raise HTTPException(404, "child not found")
+            same = s.scalars(select(Device).where(Device.child_id == child.child_id, Device.device_id != d.device_id)
+                             .order_by(Device.created_at.desc())).first()
+            if same is not None:
+                d.settings, d.settings_etag = dict(same.settings or {}), same.settings_etag
+        else:
+            n = len(s.scalars(select(Child.child_id).where(Child.family_id == p.family_id)).all())
+            child = Child(family_id=p.family_id, name=(body.child_name or "").strip() or f"Child {n + 1}")
+            s.add(child)
+            s.flush()
+            if body.age_band:
+                d.settings = {**(d.settings or {}), "age_band": body.age_band}
+                d.settings_etag = _etag(d.settings)
+        d.child_id = child.child_id
         pc.used = True
         publish(s, device_id=d.device_id, kind="settings_change", payload={"event": "device_paired"},
                 reason="Device paired with a parent account", immediate=True, actor="parent")
         s.commit()
-        return {"device_id": d.device_id}
+        return {"device_id": d.device_id, "child_id": child.child_id}
+
+
+def _family_children(s, family_id: str) -> list[Child]:  # noqa: ANN001
+    """Children of a family; devices paired before child profiles existed each get one, named Child 1, 2, ..."""
+    kids = list(s.scalars(select(Child).where(Child.family_id == family_id).order_by(Child.created_at)))
+    loose = s.scalars(select(Device).where(Device.family_id == family_id, Device.child_id.is_(None))
+                      .order_by(Device.created_at)).all()
+    for d in loose:
+        c = Child(family_id=family_id, name=f"Child {len(kids) + 1}")
+        s.add(c)
+        s.flush()
+        d.child_id = c.child_id
+        kids.append(c)
+    if loose:
+        s.commit()
+    return kids
+
+
+def _device_json(d: Device) -> dict:
+    return {"device_id": d.device_id, "active": d.active, "label": d.label, "platform": d.platform,
+            "paired_at": d.consented_at.isoformat() if d.consented_at else None,
+            "last_seen": d.last_seen.isoformat() if d.last_seen else None}
+
+
+@app.get("/v1/children")
+def list_children(p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
+    """The family's children, each with its devices. `device_id` is the one to pass to the per-device endpoints:
+    they all read the whole child (every device), so any of its devices works; this is the newest active one."""
+    with session() as s:
+        out = []
+        for c in _family_children(s, p.family_id):
+            devs = s.scalars(select(Device).where(Device.child_id == c.child_id).order_by(Device.created_at.desc())).all()
+            if not devs:
+                continue
+            main = next((d for d in devs if d.active), devs[0])
+            out.append({"child_id": c.child_id, "name": c.name, "device_id": main.device_id,
+                        "age_band": (main.settings or {}).get("age_band", "13-15"),
+                        "language": (main.settings or {}).get("language", "en"),
+                        "devices": [_device_json(d) for d in devs]})
+        return {"children": out}
+
+
+class ChildPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=40)
+
+
+@app.patch("/v1/children/{child_id}")
+def rename_child(child_id: str, body: ChildPatch, p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
+    with session() as s:
+        c = s.get(Child, child_id)
+        if c is None or c.family_id != p.family_id:
+            raise HTTPException(404, "not found")
+        c.name = body.name.strip()
+        s.commit()
+    return {"ok": True}
+
+
+class DevicePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str | None = Field(None, max_length=40)
+    child_id: str | None = None   # move this device to another child (e.g. merge a reinstall into the same child)
+    active: bool | None = None    # false = retire: the browser is signed out, its history stays with the child
+
+
+@app.patch("/v1/devices/{device_id}")
+def update_device(body: DevicePatch, device_id: str = Depends(auth.parent_owns),
+                  p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
+    with session() as s:
+        d = s.get(Device, device_id)
+        if body.label is not None:
+            d.label = body.label.strip() or None
+        if body.active is False:
+            d.active = False
+        if body.child_id is not None and body.child_id != d.child_id:
+            c = s.get(Child, body.child_id)
+            if c is None or c.family_id != p.family_id:
+                raise HTTPException(404, "child not found")
+            old = d.child_id
+            d.child_id = c.child_id
+            same = s.scalars(select(Device).where(Device.child_id == c.child_id, Device.device_id != d.device_id)
+                             .order_by(Device.created_at.desc())).first()
+            if same is not None:  # the device takes the child's settings
+                d.settings, d.settings_etag = dict(same.settings or {}), same.settings_etag
+            s.flush()
+            if old and not s.scalars(select(Device.device_id).where(Device.child_id == old)).first():
+                s.delete(s.get(Child, old))  # the old profile is empty now
+        s.commit()
+    return {"ok": True}
 
 
 @app.get("/v1/devices")
@@ -420,6 +532,7 @@ def list_devices(p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
                 "language": (d.settings or {}).get("language", "en"),
                 "consent_version": d.consent_version,
                 "created_at": d.created_at.isoformat() if d.created_at else None,
+                "child_id": d.child_id, "label": d.label, "platform": d.platform,
             }
             for d in rows
         ]}
@@ -468,7 +581,8 @@ def list_alerts(lang: Lang | None = None, device_id: str = Depends(auth.parent_o
     st = _device_settings(device_id)
     lang = lang or st["language"]  # re-rendered on read: the dashboard's language
     with session() as s:
-        rows = s.scalars(select(AlertRow).where(AlertRow.device_id == device_id).order_by(AlertRow.ts.desc())).all()
+        rows = s.scalars(select(AlertRow).where(AlertRow.device_id.in_(siblings(device_id)))
+                         .order_by(AlertRow.ts.desc())).all()
         return Alerts(alerts=[Alert(alert_id=a.alert_id, ts=a.ts, category=a.category, summary_key=a.summary_key,
                                     summary=escalation.summary(a.summary_key, lang), trigger=a.trigger,
                                     evidence={"status": a.evidence_status}, audit_entry_id=a.ledger_entry_id,
