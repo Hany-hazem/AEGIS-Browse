@@ -3,7 +3,11 @@ import { ApiError } from "../api/client";
 
 export const CONSENT_VERSION = "2026-12-v1";
 
-export default function OnboardingFlow({ client, lang, setLang, t, onPaired, onCancel }) {
+export default function OnboardingFlow({ client, lang, setLang, t, onPaired, onCancel, kids = [] }) {
+  // which child this browser is for: an existing one (another computer, a reinstall) or a new one
+  const [childId, setChildId] = useState(kids.length ? kids[0].child_id : "new");
+  const [childName, setChildName] = useState("");
+  const [ageBand, setAgeBand] = useState("13-15");
   const [step, setStep] = useState(1);
   const [consented, setConsented] = useState(false);
   const [code, setCode] = useState("");
@@ -20,7 +24,8 @@ export default function OnboardingFlow({ client, lang, setLang, t, onPaired, onC
     }
     setBusy(true);
     try {
-      const res = await client.pairConfirm(code, CONSENT_VERSION);
+      const child = childId === "new" ? { child_name: childName.trim() || undefined, age_band: ageBand } : { child_id: childId };
+      const res = await client.pairConfirm(code, CONSENT_VERSION, child);
       // Save initial chosen language to device settings as soon as paired
       try {
         const current = await client.getSettings(res.device_id);
@@ -130,6 +135,39 @@ export default function OnboardingFlow({ client, lang, setLang, t, onPaired, onC
                 style={{ letterSpacing: "3px", fontFamily: "ui-monospace, monospace", fontSize: "1.1rem" }}
               />
             </div>
+            <fieldset className="form-group child-pick">
+              <legend className="form-label">{t("pairChildLabel")}</legend>
+              {kids.map((k) => (
+                <label key={k.child_id} className="child-option">
+                  <input type="radio" name="child" checked={childId === k.child_id} onChange={() => setChildId(k.child_id)} />
+                  <span>
+                    {k.name} <span className="muted">({k.age_band}) · {t("pairChildAnother")}</span>
+                  </span>
+                </label>
+              ))}
+              <label className="child-option">
+                <input type="radio" name="child" checked={childId === "new"} onChange={() => setChildId("new")} />
+                <span>{t("pairChildNew")}</span>
+              </label>
+              {childId === "new" ? (
+                <div className="child-new">
+                  <input
+                    className="input"
+                    type="text"
+                    maxLength={40}
+                    value={childName}
+                    onChange={(e) => setChildName(e.target.value)}
+                    placeholder={t("pairChildNamePlaceholder")}
+                    aria-label={t("pairChildNamePlaceholder")}
+                  />
+                  <select className="select" value={ageBand} onChange={(e) => setAgeBand(e.target.value)} aria-label={t("ageBandLabel")}>
+                    <option value="8-12">8–12</option>
+                    <option value="13-15">13–15</option>
+                    <option value="16-17">16–17</option>
+                  </select>
+                </div>
+              ) : null}
+            </fieldset>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
               <button type="button" className="btn" onClick={() => setStep(2)}>
                 {t("backBtn")}

@@ -141,7 +141,9 @@ async function fetchConfig() {
 }
 
 async function pairStart() {
-  const r = await api("POST", "/v1/pair/start", undefined, { auth: false });
+  // the OS name only ("win", "linux", "mac"), so the parent can tell this computer from the child's others
+  const os = await browser.runtime.getPlatformInfo().then((p) => p.os).catch(() => "");
+  const r = await api("POST", "/v1/pair/start" + (os ? `?platform=${encodeURIComponent(os)}` : ""), undefined, { auth: false });
   await store.set({ device_id: r.device_id, device_key: r.device_key });
   return { code: r.code, expires_at: r.expires_at };
 }

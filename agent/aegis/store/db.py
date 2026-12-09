@@ -8,7 +8,7 @@ import uuid
 from datetime import UTC, date, datetime
 
 from sqlalchemy import (JSON, Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String,
-                        create_engine, event)
+                        create_engine, event, inspect, select, text)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from aegis.settings import get_settings
@@ -44,6 +44,15 @@ class ParentRow(Base):
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
+class Child(Base):
+    """A child profile the parent names; one child can have several devices (new laptop, reinstall, school PC)."""
+    __tablename__ = "children"
+    child_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    family_id: Mapped[str] = mapped_column(ForeignKey("families.family_id"), index=True)
+    name: Mapped[str] = mapped_column(String(40))
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
 class Device(Base):
     __tablename__ = "devices"
     device_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
@@ -57,6 +66,35 @@ class Device(Base):
     consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
     is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(default=now)
+    child_id: Mapped[str | None] = mapped_column(ForeignKey("children.child_id"), nullable=True, index=True)
+    label: Mapped[str | None] = mapped_column(String(40), nullable=True)      # parent's name for it ("School laptop")
+    platform: Mapped[str | None] = mapped_column(String(20), nullable=True)   # "win", "linux", "mac" from the browser
+    last_seen: Mapped[datetime | None] = mapped_column(nullable=True)         # last daily report
+
+
+# Columns added after the first deploy: create_all() makes new tables but never alters old ones.
+_ADDED = {"devices": {"child_id": "VARCHAR(36)", "label": "VARCHAR(40)", "platform": "VARCHAR(20)",
+                      "last_seen": "TIMESTAMP WITH TIME ZONE"}}
+
+
+def _add_missing_columns(eng) -> None:  # noqa: ANN001
+    insp = inspect(eng)
+    for table, cols in _ADDED.items():
+        have = {c["name"] for c in insp.get_columns(table)}
+        with eng.begin() as c:
+            for name, typ in cols.items():
+                if name not in have:
+                    c.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {typ}"))
+
+
+def siblings(device_id: str) -> list[str]:
+    """All devices of the same child (the device itself when it has no child yet): what the parent and the
+    child see is per child, so a reinstall or a second computer continues the same history."""
+    with session() as s:
+        d = s.get(Device, device_id)
+        if d is None or d.child_id is None:
+            return [device_id]
+        return list(s.scalars(select(Device.device_id).where(Device.child_id == d.child_id)))
 
 
 class PairCode(Base):
@@ -159,6 +197,7 @@ def engine():
             _engine = create_engine(url, pool_pre_ping=True, pool_recycle=240, pool_size=3,
                                     connect_args={"prepare_threshold": None})
         Base.metadata.create_all(_engine)
+        _add_missing_columns(_engine)
         _Session = sessionmaker(_engine, expire_on_commit=False)
     return _engine
 

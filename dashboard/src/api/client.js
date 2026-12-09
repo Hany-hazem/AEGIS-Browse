@@ -154,6 +154,21 @@ export function createClient({ demo = false, lang = "en" } = {}) {
       async listDevices() {
         return { devices: structuredClone(mockState.devices) };
       },
+      async listChildren() {
+        const d = mockState.devices[0];
+        return { children: [{ child_id: "demo-child", name: mockState.childName || "Demo child", device_id: d.device_id,
+          age_band: d.age_band, language: d.language,
+          devices: [{ device_id: d.device_id, active: true, label: mockState.deviceLabel || null, platform: "win",
+            paired_at: null, last_seen: new Date().toISOString() }] }] };
+      },
+      async renameChild(_childId, name) {
+        mockState.childName = name;
+        return { ok: true };
+      },
+      async updateDevice(_deviceId, patch) {
+        if (patch.label !== undefined) mockState.deviceLabel = patch.label;
+        return { ok: true };
+      },
       async pairConfirm(code, consentVersion) {
         const devId = DEMO_DEVICE_ID;
         mockState.ledger.entries.unshift({
@@ -286,9 +301,19 @@ export function createClient({ demo = false, lang = "en" } = {}) {
     listDevices() {
       return request("GET", "/v1/devices");
     },
-    pairConfirm(code, consentVersion) {
+    listChildren() {
+      return request("GET", "/v1/children");
+    },
+    renameChild(childId, name) {
+      return request("PATCH", `/v1/children/${encodeURIComponent(childId)}`, { body: { name } });
+    },
+    updateDevice(deviceId, patch) {
+      return request("PATCH", `/v1/devices/${encodeURIComponent(deviceId)}`, { body: patch });
+    },
+    // child: {child_id} for a child the parent already has, or {child_name, age_band} for a new one
+    pairConfirm(code, consentVersion, child = {}) {
       return request("POST", "/v1/pair/confirm", {
-        body: { code: String(code).trim().toUpperCase(), consent_version: consentVersion },
+        body: { code: String(code).trim().toUpperCase(), consent_version: consentVersion, ...child },
       });
     },
     getStats(deviceId, period = "week", date = "") {

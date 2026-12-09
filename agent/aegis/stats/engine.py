@@ -13,7 +13,7 @@ from sqlalchemy import select
 
 from aegis.contracts import Baseline, EvaluatorStats, PeriodRange, Protection, ScreenTime, Stats
 from aegis.guardrails import policy
-from aegis.store.db import DailyReportRow, session
+from aegis.store.db import DailyReportRow, session, siblings
 
 BASELINE_WEEKS = 4
 LATE_NIGHT_MIN_MINUTES = 10   # [ASSUMPTION] a "late night" needs at least this much use after the band's hour
@@ -44,11 +44,28 @@ def late_minutes(report: dict[str, Any], start_hour: int) -> int:
     return sum(hours[h] for h in late) + sum(hours[h] for h in range(0, 5))
 
 
+def _add(a: Any, b: Any) -> Any:
+    """Sum two daily reports field by field (numbers, per-key dicts, per-hour lists); other values: the first."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return a + b
+    if isinstance(a, dict) and isinstance(b, dict):
+        return {k: _add(a[k], b[k]) if k in a and k in b else a.get(k, b.get(k)) for k in a.keys() | b.keys()}
+    if isinstance(a, list) and isinstance(b, list) and len(a) == len(b):
+        return [_add(x, y) for x, y in zip(a, b)]
+    return a
+
+
 def load_reports(device_id: str, start: date, end: date) -> dict[date, dict[str, Any]]:
+    """The child's day across all of their devices (a second computer adds to the same day)."""
     with session() as s:
-        rows = s.scalars(select(DailyReportRow).where(DailyReportRow.device_id == device_id,
+        rows = s.scalars(select(DailyReportRow).where(DailyReportRow.device_id.in_(siblings(device_id)),
                                                       DailyReportRow.date >= start, DailyReportRow.date <= end)).all()
-        return {r.date: r.report for r in rows}
+    out: dict[date, dict[str, Any]] = {}
+    for r in rows:
+        out[r.date] = _add(out[r.date], r.report) if r.date in out else r.report
+    return out
 
 
 def _summary(reports: list[dict[str, Any]], start_hour: int) -> dict[str, Any]:

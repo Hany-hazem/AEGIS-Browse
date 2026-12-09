@@ -11,6 +11,7 @@ import LedgerView from "./components/LedgerView";
 import AlertsView from "./components/AlertsView";
 import SettingsView from "./components/SettingsView";
 import DownloadCard from "./components/DownloadCard";
+import ChildrenCard from "./components/ChildrenCard";
 
 const TABS = [
   { id: "home", key: "navHome" },
@@ -39,8 +40,8 @@ export default function App() {
   const loadDevices = useCallback(
     async (preferDeviceId = "", syncDeviceLang = false) => {
       try {
-        const res = await client.listDevices();
-        const list = res?.devices || [];
+        const res = await client.listChildren();
+        const list = res?.children || [];  // one entry per child; device_id = any of the child's devices
         setDevices(list);
         if (preferDeviceId) {
           setDeviceId(preferDeviceId);
@@ -161,11 +162,13 @@ export default function App() {
                 onChange={(e) => setDeviceId(e.target.value)}
               >
                 {devices.map((d) => (
-                  <option key={d.device_id} value={d.device_id}>
-                    {d.device_id.slice(0, 8)} ({d.age_band})
+                  <option key={d.child_id} value={d.device_id}>
+                    {d.name} ({d.age_band})
                   </option>
                 ))}
               </select>
+            ) : devices.length === 1 ? (
+              <span className="status-badge badge-neutral">{devices[0].name} ({devices[0].age_band})</span>
             ) : null}
 
             <button type="button" className="btn btn-sm" onClick={() => setShowDownload((x) => !x)} aria-expanded={showDownload}>
@@ -213,6 +216,7 @@ export default function App() {
             setLang={setLang}
             t={t}
             onPaired={handlePaired}
+            kids={devices}
             onCancel={deviceId ? () => setShowOnboarding(false) : null}
           />
         </main>
@@ -251,12 +255,15 @@ export default function App() {
             ) : tab === "alerts" ? (
               <AlertsView client={client} deviceId={deviceId} t={t} />
             ) : (
-              <SettingsView
-                client={client}
-                deviceId={deviceId}
-                t={t}
-                onLanguageChanged={(nextLang) => setLang(nextLang)}
-              />
+              <>
+                <ChildrenCard client={client} kids={devices} t={t} onChanged={() => loadDevices(deviceId, false)} />
+                <SettingsView
+                  client={client}
+                  deviceId={deviceId}
+                  t={t}
+                  onLanguageChanged={(nextLang) => setLang(nextLang)}
+                />
+              </>
             )}
           </main>
         </>
