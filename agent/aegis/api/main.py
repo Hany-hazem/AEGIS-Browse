@@ -95,6 +95,8 @@ async def _crash(request: Request, exc: Exception):
 _hits: dict[str, deque] = defaultdict(deque)
 _day_hits: dict[tuple[str, str], int] = defaultdict(int)
 _inflight: dict[str, int] = defaultdict(int)   # classify calls running now, per device
+_waiters: dict[str, deque[asyncio.Future]] = defaultdict(deque)  # FIFO slot queue per device
+_queued_total: int = 0
 # sync endpoints (pairing, demo reset) run in FastAPI's threadpool while classify runs on the event loop
 _limit_lock = threading.Lock()
 _sweep_at = 1000
@@ -116,7 +118,8 @@ def _too_many(why: str, limit: int, wait_s: int) -> HTTPException:
                          headers={"Retry-After": str(wait_s)})
 
 
-def _limit(key: str, per_min: int, per_day: int | None = None, concurrent: int | None = None) -> None:
+def _limit(key: str, per_min: int, per_day: int | None = None, concurrent: int | None = None,
+           *, enforce_day: bool = True, busy_day: bool = False) -> None:
     t, day = time.monotonic(), now().date().isoformat()
     with _limit_lock:
         if len(_hits) + len(_day_hits) > _sweep_at:
@@ -124,7 +127,9 @@ def _limit(key: str, per_min: int, per_day: int | None = None, concurrent: int |
         q = _hits[key]
         while q and t - q[0] > 60:
             q.popleft()
-        if per_day is not None and _day_hits.get((key, day), 0) >= per_day:
+        if enforce_day and per_day is not None and _day_hits.get((key, day), 0) >= per_day:
+            if busy_day:
+                raise _too_many("busy", per_day, 10)
             raise _too_many("day", per_day, 3600)
         if len(q) >= per_min:
             raise _too_many("busy" if per_min < get_settings().rate_burst_per_min else "minute", per_min,
@@ -136,17 +141,71 @@ def _limit(key: str, per_min: int, per_day: int | None = None, concurrent: int |
             _day_hits[(key, day)] += 1
 
 
-async def _rate_limit(device_id: str) -> None:
-    """Load-aware (ADR-23): the per-minute pace applies only while the AI server is busy; when it is idle a
-    device may go up to the burst ceiling. Extra checks beyond `rate_concurrent` wait for a slot instead of failing."""
+def _release_slot(device_id: str) -> None:
+    """Hand off an active classify slot to the next waiting request in FIFO order, or free it."""
+    q = _waiters.get(device_id)
+    while q:
+        fut = q.popleft()
+        if not fut.done():
+            fut.set_result(True)
+            if not q:
+                _waiters.pop(device_id, None)
+            return
+    if q is not None:
+        _waiters.pop(device_id, None)
+    cur = _inflight.get(device_id, 0)
+    if cur <= 1:
+        _inflight.pop(device_id, None)
+    else:
+        _inflight[device_id] = cur - 1
+
+
+async def _rate_limit(device_id: str) -> bool:
+    """Load-aware (ADR-23): acquires a classify slot (FIFO queue up to `queue_max_depth`), checks AI server load,
+    and enforces `rate_per_day` / `rate_per_min` only while the AI server is busy. Returns True if a slot was acquired."""
+    global _queued_total
     s = get_settings()
     if device_id in {x.strip() for x in s.rate_exempt_devices.split(",") if x.strip()}:
-        return
-    deadline = time.monotonic() + s.concurrent_wait_s
-    while _inflight.get(device_id, 0) >= s.rate_concurrent and time.monotonic() < deadline:
-        await asyncio.sleep(0.2)
-    per_min = s.rate_per_min if registry.load() >= s.busy_jobs else s.rate_burst_per_min
-    _limit(device_id, per_min, s.rate_per_day, s.rate_concurrent)
+        return False
+    if _inflight.get(device_id, 0) >= s.rate_concurrent or _waiters.get(device_id):
+        if _queued_total >= s.queue_max_depth:
+            raise _too_many("busy", s.rate_concurrent, 5)
+        fut: asyncio.Future = asyncio.get_running_loop().create_future()
+        _waiters[device_id].append(fut)
+        _queued_total += 1
+        try:
+            await asyncio.wait_for(fut, timeout=s.concurrent_wait_s)
+        except asyncio.TimeoutError:
+            if fut.done() and not fut.cancelled():
+                _release_slot(device_id)
+            raise _too_many("busy", s.rate_concurrent, 5) from None
+        except BaseException:
+            if fut.done() and not fut.cancelled():
+                _release_slot(device_id)
+            raise
+        finally:
+            _queued_total = max(0, _queued_total - 1)
+            q = _waiters.get(device_id)
+            if q is not None:
+                try:
+                    q.remove(fut)
+                except ValueError:
+                    pass
+                if not q:
+                    _waiters.pop(device_id, None)
+    else:
+        _inflight[device_id] = _inflight.get(device_id, 0) + 1
+
+    try:
+        busy = registry.is_busy(s.busy_jobs)
+        if not busy:
+            _limit(device_id, s.rate_burst_per_min, s.rate_per_day, enforce_day=False)
+        else:
+            _limit(device_id, s.rate_per_min, s.rate_per_day, enforce_day=True, busy_day=True)
+    except BaseException:
+        _release_slot(device_id)
+        raise
+    return True
 
 
 def _ip_limit(request: Request) -> None:
@@ -178,7 +237,9 @@ def _global_budget() -> None:
 @app.get("/v1/health", response_model=Health)
 def health() -> Health:
     st = registry.status()
-    return Health(worker=st["worker"], models=st["models"], openrouter=router.fallback_state())
+    return Health(worker=st["worker"], models=st["models"], openrouter=router.fallback_state(),
+                  queue_depth=st.get("queue_depth", 0), busy=registry.is_busy(get_settings().busy_jobs),
+                  classify_queued=_queued_total)
 
 
 @app.get("/v1/version", response_model=Version)
@@ -216,8 +277,7 @@ def _fallback_allowed(dev: auth.DevicePrincipal) -> bool:
 
 @app.post("/v1/classify", response_model=ClassifyResponse, response_model_exclude_none=False)
 async def classify(req: ClassifyRequest, dev: auth.DevicePrincipal = Depends(auth.device)) -> ClassifyResponse:
-    await _rate_limit(dev.device_id)
-    _inflight[dev.device_id] += 1  # one event loop (ADR-01): no lock needed
+    slot_acquired = await _rate_limit(dev.device_id)
     try:
         _global_budget()
         t0 = time.monotonic()
@@ -230,7 +290,8 @@ async def classify(req: ClassifyRequest, dev: auth.DevicePrincipal = Depends(aut
                                                        req.context.sensitive_input.card_like_field_filled)
         return evaluator.build_response(pr, core, t0, esc, help_override)
     finally:
-        _inflight[dev.device_id] -= 1
+        if slot_acquired:
+            _release_slot(dev.device_id)
 
 
 # ---------------------------------------------------------------- Ask AEGIS (teen helper)

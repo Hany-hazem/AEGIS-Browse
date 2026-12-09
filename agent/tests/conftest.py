@@ -43,6 +43,8 @@ def client(tmp_path, monkeypatch):
     main._hits.clear()
     main._day_hits.clear()
     main._inflight.clear()
+    main._waiters.clear()
+    main._queued_total = 0
     parent_auth.clear_throttles()
     from aegis.store import retention
     retention._last_run = None

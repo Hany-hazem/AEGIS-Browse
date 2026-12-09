@@ -29,10 +29,11 @@ class ServerSettings(BaseSettings):
 
     ledger_pending_window_s: int = 1800        # ADR-17; 0 in the demo .env
     rate_per_min: int = 20                     # ADR-23: enforced only while the AI server is busy
-    rate_burst_per_min: int = 60               # ceiling per device even when the AI server is idle
+    rate_burst_per_min: int = 120              # ceiling per device even when the AI server is idle
     busy_jobs: int = 4                         # jobs waiting on / running at the AI server that count as "busy"
     concurrent_wait_s: float = 20.0            # a device's extra checks wait this long for a free slot, then 429
-    rate_per_day: int = 500
+    queue_max_depth: int = 40                  # max classify requests waiting across all devices before fast 429
+    rate_per_day: int = 500                    # soft cap: enforced only when the AI server is busy
     rate_concurrent: int = 2
     pair_per_min_per_ip: int = 10              # ADR-04: pair/start and pair/confirm, no auth on start
     ask_per_min: int = 10                      # "Ask AEGIS", per device (same pattern as ADR-31)
@@ -40,7 +41,7 @@ class ServerSettings(BaseSettings):
     rate_exempt_devices: str = ""              # comma-separated device ids (eval device)
     global_classify_per_day: int = 1500        # all devices together; caps Render egress at ~3.5 GB/month (docs/measurements.md)
     # Beta downloads + update check (GET /v1/version): raise AEGIS_LATEST after publishing a new release
-    aegis_latest: str = "0.3.0"
+    aegis_latest: str = "0.3.3"
     aegis_download_page: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest"
     aegis_download_windows: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-windows-x64-setup.exe"
     aegis_download_linux: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-linux-amd64.deb"

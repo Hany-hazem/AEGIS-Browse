@@ -58,6 +58,10 @@ class WorkerRegistry:
         c = self._conn
         return len(c.pending) + c.queue_depth if self.online() and c is not None else 0
 
+    def is_busy(self, threshold: int) -> bool:
+        """True only when active + worker-queued jobs reach `threshold`."""
+        return self.load() >= threshold
+
     def status(self) -> dict[str, Any]:
         c = self._conn
         if not self.online() or c is None:

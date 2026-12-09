@@ -175,3 +175,60 @@ def test_pace_applies_only_while_the_ai_server_is_busy(client, fake, monkeypatch
     r = client.post("/v1/classify", json=page_request(), headers=DEV_KEY)
     d = r.json()["detail"]
     assert r.status_code == 429 and d["why"] == "busy" and d["limit"] == 3 and 1 <= d["retry_after_s"] <= 61
+
+
+def test_daily_limit_passes_when_ai_server_is_free(client, fake, monkeypatch):
+    from aegis.models.registry import registry
+    fake(judges=("safe", "safe"))
+    st = get_settings()
+    monkeypatch.setattr(st, "rate_per_day", 2)
+    monkeypatch.setattr(st, "rate_burst_per_min", 20)
+    monkeypatch.setattr(st, "rate_per_min", 20)
+    # AI server is idle (load == 0): past 2/day still passes without 429
+    codes = [client.post("/v1/classify", json=page_request(path=f"/p{i}"), headers=DEV_KEY).status_code for i in range(4)]
+    assert codes == [200, 200, 200, 200]
+    # Now AI server is busy: daily soft cap triggers a short "busy" pause so the client retries
+    monkeypatch.setattr(registry, "load", lambda: st.busy_jobs)
+    r = client.post("/v1/classify", json=page_request(path="/p4"), headers=DEV_KEY)
+    d = r.json()["detail"]
+    assert r.status_code == 429 and d["why"] == "busy" and d["limit"] == 2 and d["retry_after_s"] <= 60
+
+
+def test_classify_fifo_queue_serves_burst_without_429(client, fake, monkeypatch):
+    import asyncio
+    import httpx
+    from aegis.api import main
+    from aegis.models import router
+    fake(judges=("safe", "safe"))
+    st = get_settings()
+    monkeypatch.setattr(st, "rate_concurrent", 1)
+    monkeypatch.setattr(st, "concurrent_wait_s", 5.0)
+    order: list[str] = []
+    real_jb = router.judge_bundle
+
+    async def slow_jb(payload, *, deadline_s):
+        order.append(payload["text"].splitlines()[0])
+        await asyncio.sleep(0.05)
+        return await real_jb(payload, deadline_s=deadline_s)
+    monkeypatch.setattr(router, "judge_bundle", slow_jb)
+
+    async def run_burst():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=main.app), base_url="http://test") as ac:
+            tasks = [ac.post("/v1/classify", json=page_request(title=f"Page{i}", path=f"/b{i}"), headers=DEV_KEY)
+                     for i in range(3)]
+            return await asyncio.gather(*tasks)
+
+    responses = asyncio.run(run_burst())
+    assert [r.status_code for r in responses] == [200, 200, 200]
+    assert order == ["Title: Page0", "Title: Page1", "Title: Page2"]
+
+
+def test_health_reports_busy_and_queue_depth(client, monkeypatch):
+    from aegis.models.registry import registry
+    st = get_settings()
+    r = client.get("/v1/health").json()
+    assert r["busy"] is False and r["queue_depth"] == 0 and r["classify_queued"] == 0
+    monkeypatch.setattr(registry, "status", lambda: {"worker": "online", "models": {"q": "up"}, "queue_depth": 5, "gpu_mem_free_mb": []})
+    monkeypatch.setattr(registry, "load", lambda: st.busy_jobs)
+    r2 = client.get("/v1/health").json()
+    assert r2["busy"] is True and r2["queue_depth"] == 5

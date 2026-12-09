@@ -311,6 +311,9 @@ class Health(Resp):
     worker: Literal["online", "offline"]
     models: dict[str, str] = Field(default_factory=dict)
     openrouter: Literal["enabled", "disabled", "quota_exhausted"] = "disabled"
+    queue_depth: int = 0
+    busy: bool = False
+    classify_queued: int = 0
 
 
 # ---------- stats (B4.1) and digest (B4.2) ----------

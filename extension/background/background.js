@@ -15,6 +15,10 @@ const S = {
   paused: new Map(),      // tabId -> href behind the "Slow down" page, opened again by its auto-retry
   continueTo: new Map(),  // tabId -> {href, key}: allowed page behind a help screen (address kept here, never in a URL)
   inflight: new Map(),    // "tabId|key" -> classify promise: one check per page at a time
+  tabLatestKey: new Map(), // tabId -> latest mkey started in this tab (cancels stale queued/retrying checks)
+  activeTabId: null,      // prioritized in the client-side classify queue
+  queue: [],              // FIFO classify queue entries waiting for a concurrency slot
+  running: 0,             // active classify requests in flight from this browser
 };
 
 // ---------------------------------------------------------------- small helpers
@@ -211,10 +215,58 @@ function memKey(href) {
   return q ? `${domain}${path}?q=${q}` : domain + path;
 }
 
+function isStale(tabId, mkey) {
+  return tabId != null && S.tabLatestKey.get(tabId) !== mkey;
+}
+
+function cancelQueued(tabId, keepMkey = null) {
+  if (tabId == null) return;
+  for (let i = S.queue.length - 1; i >= 0; i--) {
+    const item = S.queue[i];
+    if (item.tabId === tabId && (keepMkey === null || item.mkey !== keepMkey)) {
+      S.queue.splice(i, 1);
+      item.cancelled = true;
+      item.resolve({ __cancelled: true });
+    }
+  }
+}
+
+function drainQueue() {
+  while (S.running < (C.CLASSIFY_CONCURRENCY || 2) && S.queue.length > 0) {
+    let idx = S.queue.findIndex((x) => x.tabId === S.activeTabId);
+    if (idx < 0) idx = 0;
+    const item = S.queue.splice(idx, 1)[0];
+    if (item.cancelled || isStale(item.tabId, item.mkey)) {
+      item.resolve({ __cancelled: true });
+      continue;
+    }
+    S.running += 1;
+    Promise.resolve()
+      .then(() => item.fn())
+      .then(item.resolve, item.reject)
+      .finally(() => {
+        S.running = Math.max(0, S.running - 1);
+        drainQueue();
+      });
+  }
+}
+
+function enqueueClassify(tabId, mkey, fn) {
+  return new Promise((resolve, reject) => {
+    S.queue.push({ tabId, mkey, fn, resolve, reject, cancelled: false });
+    drainQueue();
+  });
+}
+
 // Google/YouTube rewrite the address while a page loads, which used to start a second check of the same page;
 // with the server's 2-checks-at-once limit the next page then hit "Slow down". Same tab + page = same request.
 function classify(tabId, href, page, opts = {}) {
-  const k = `${tabId}|${memKey(href)}${opts.card ? "|card" : ""}`;
+  const mkey = memKey(href);
+  if (tabId != null) {
+    S.tabLatestKey.set(tabId, mkey);
+    cancelQueued(tabId, mkey);
+  }
+  const k = `${tabId}|${mkey}${opts.card ? "|card" : ""}`;
   if (!S.inflight.has(k)) S.inflight.set(k, classifyNow(tabId, href, page, opts).finally(() => S.inflight.delete(k)));
   return S.inflight.get(k);
 }
@@ -236,15 +288,24 @@ async function classifyNow(tabId, href, page, { card = false, images = null } = 
   };
   let res;
   try {
-    try {
-      res = await api("POST", "/v1/classify", body, { timeoutMs: C.CLASSIFY_TIMEOUT_MS });
-    } catch (e) {
-      if (e.status !== 429) throw e;
-      // "too many at once" clears as soon as another check finishes: one short retry before the pause page
-      await new Promise((r) => setTimeout(r, 1500));
-      res = await api("POST", "/v1/classify", body, { timeoutMs: C.CLASSIFY_TIMEOUT_MS });
-    }
+    res = await enqueueClassify(tabId, mkey, async () => {
+      let attempt = 0;
+      while (true) {
+        if (isStale(tabId, mkey)) return { __cancelled: true };
+        try {
+          return await api("POST", "/v1/classify", body, { timeoutMs: C.CLASSIFY_TIMEOUT_MS });
+        } catch (e) {
+          if (e.status !== 429) throw e;
+          const d = (e.json && e.json.detail) || {};
+          if (d.why === "day" || attempt >= 3) throw e;
+          attempt += 1;
+          const waitMs = Math.min(Math.max(Number(d.retry_after_s) || 2, 2), 8) * 1000;
+          await new Promise((r) => setTimeout(r, waitMs));
+        }
+      }
+    });
   } catch (e) {
+    if (isStale(tabId, mkey)) return { action: "cancelled" };
     if (e.status === 429) {
       const d = (e.json && e.json.detail) || {};
       S.paused.set(tabId, href);
@@ -256,6 +317,7 @@ async function classifyNow(tabId, href, page, { card = false, images = null } = 
     await go(tabId, ui("cant-check"));
     return { action: "redirect" };
   }
+  if ((res && res.__cancelled) || isStale(tabId, mkey)) return { action: "cancelled" };
   const category = (res.categories && res.categories[0]) || "none";
   S.tabs.set(tabId, { key: mkey, category, verdict: res.verdict, card });
   await logEvent({ label: res.label, category, verdict: res.verdict, count_only: !!res.count_only,
@@ -285,6 +347,10 @@ async function pageStart(tabId, href) {
   if (!device_key) { await go(tabId, ui("pairing")); return { cover: true }; }
   const { domain } = L.cleanUrl(href);
   const mkey = memKey(href);
+  if (tabId != null) {
+    S.tabLatestKey.set(tabId, mkey);
+    cancelQueued(tabId, mkey);
+  }
   if (allowlisted(domain)) { S.tabs.set(tabId, { key: mkey, category: "education", verdict: "allow" }); shield(tabId, "study"); return { cover: false }; }
   const hit = S.cache.get(mkey);
   if (hit && hit.exp > Date.now()) {
@@ -335,7 +401,17 @@ browser.webNavigation.onHistoryStateUpdated.addListener(async (d) => {
   browser.tabs.sendMessage(d.tabId, { type: "recheck" }).catch(() => {});
 });
 
-browser.tabs.onRemoved.addListener((id) => S.tabs.delete(id));
+browser.tabs.onActivated.addListener(({ tabId }) => { S.activeTabId = tabId; });
+browser.tabs.query({ active: true, currentWindow: true }).then(([t]) => {
+  if (t) S.activeTabId = t.id;
+}).catch(() => {});
+
+browser.tabs.onRemoved.addListener((id) => {
+  S.tabs.delete(id);
+  S.tabLatestKey.delete(id);
+  cancelQueued(id);
+  if (S.activeTabId === id) S.activeTabId = null;
+});
 
 // A tab's badge resets on navigation, so mark AEGIS's own screens once they have loaded.
 browser.tabs.onUpdated.addListener((tabId, info, tab) => {
