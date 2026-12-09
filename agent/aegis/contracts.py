@@ -291,6 +291,14 @@ class AlertEvidence(Resp):
 
 # ---------- health ----------
 
+class Version(Resp):
+    """Latest AEGIS beta and where to get it (no auth: the browser's update check and the dashboard's download card)."""
+    latest: str
+    beta: bool = True
+    download_page: str
+    downloads: dict[str, str]                 # "windows", "linux"
+
+
 class Health(Resp):
     status: Literal["ok"] = "ok"
     worker: Literal["online", "offline"]

@@ -109,6 +109,24 @@
         }
       }
     },
+    "/v1/version": {
+      "get": {
+        "summary": "Version",
+        "operationId": "version_v1_version_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Version"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/classify": {
       "post": {
         "summary": "Classify",
@@ -3224,6 +3242,38 @@
           "snippet"
         ],
         "title": "VaultRelease"
+      },
+      "Version": {
+        "properties": {
+          "latest": {
+            "type": "string",
+            "title": "Latest"
+          },
+          "beta": {
+            "type": "boolean",
+            "title": "Beta",
+            "default": true
+          },
+          "download_page": {
+            "type": "string",
+            "title": "Download Page"
+          },
+          "downloads": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Downloads"
+          }
+        },
+        "type": "object",
+        "required": [
+          "latest",
+          "download_page",
+          "downloads"
+        ],
+        "title": "Version",
+        "description": "Latest AEGIS beta and where to get it (no auth: the browser's update check and the dashboard's download card)."
       }
     }
   }

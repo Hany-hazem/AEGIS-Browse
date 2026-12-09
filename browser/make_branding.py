@@ -133,6 +133,52 @@ def main(src: Path) -> None:
     t = mc.read_text()
     if marker not in t:
         mc.write_text(t + f'\n{marker}\nimply_option("MOZ_APP_UA_NAME", "Firefox")\n')
+    # No fox: Firefox's mascot illustrations (Settings promos, AI controls, error pages) and the "About" icon become
+    # the AEGIS shield. Overwritten on every run, so a source refresh can't bring the fox back.
+    shield = ('<path d="M32 4L54 12V30C54 44 44.5 54.5 32 60C19.5 54.5 10 44 10 30V12L32 4Z" fill="#0B2F39"/>'
+              '<path d="M32 4L54 12V30C54 44 44.5 54.5 32 60V4Z" fill="#0F4C5C"/>'
+              '<path d="M32 5.6L52.5 13V30C52.5 43.2 43.6 53 32 58.3C20.4 53 11.5 43.2 11.5 30V13L32 5.6Z" '
+              'stroke="#2DD4BF" stroke-opacity="0.85" stroke-width="2.2" stroke-linejoin="round" fill="none"/>'
+              '<path d="M21 45L32 17L43 45" stroke="#F6F4EE" stroke-width="5.5" stroke-linecap="round" '
+              'stroke-linejoin="round" fill="none"/><path d="M25.6 35H38.4" stroke="#2DD4BF" stroke-width="4.5" '
+              'stroke-linecap="round"/>')
+    art = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140"><circle cx="70" cy="70" r="66" '
+           'fill="#2DD4BF" fill-opacity="0.14"/><g transform="translate(30 28) scale(1.25)">' + shield + '</g>{badge}</svg>\n')
+    warn = ('<circle cx="104" cy="104" r="17" fill="#D97706" stroke="#FFFFFF" stroke-width="3"/>'
+            '<path d="M104 94V106" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>'
+            '<circle cx="104" cy="113.5" r="2.6" fill="#FFFFFF"/>')
+    files = {"toolkit/themes/shared/illustrations/kit-happy.svg": "", "toolkit/themes/shared/illustrations/kit-in-circle.svg": "",
+             "toolkit/themes/shared/illustrations/error-malformed-url.svg": "", "browser/themes/shared/preferences/fox-ai.svg": "",
+             "browser/themes/shared/sidebar/foxy.svg": "", "browser/themes/shared/privatebrowsing/fox-tail.svg": "",
+             "toolkit/themes/shared/illustrations/kit-concerned.svg": warn,
+             "toolkit/themes/shared/illustrations/security-error.svg": warn,
+             "toolkit/themes/shared/illustrations/no-connection.svg": warn}
+    for rel, badge in files.items():
+        (src / rel).write_text(art.format(badge=badge))
+    (src / "browser/themes/shared/sidebar/firefox.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" stroke="context-fill" '
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M32 5L53 12.5V30C53 43.5 44 53.5 32 59C20 53.5 11 43.5 '
+        '11 30V12.5L32 5Z" stroke-width="5"/><path d="M22.5 43L32 19L41.5 43M26.5 34H37.5" stroke-width="5.5"/></svg>\n')
+
+    # Help -> AEGIS: support and feedback links go to the project's GitHub issues instead of Mozilla's sites
+    # (app.* prefs can't be set by policy). The topic Firefox appends becomes an issue search.
+    fx = src / "browser/app/profile/firefox.js"
+    t = fx.read_text()
+    gh = "https://github.com/Hany-hazem/AEGIS-Browse/issues"
+    t2 = re.sub(r'pref\("app\.support\.baseURL", "[^"]*"\);', f'pref("app.support.baseURL", "{gh}?q=");', t)
+    t2 = re.sub(r'pref\("app\.feedback\.baseURL", "[^"]*"\);', f'pref("app.feedback.baseURL", "{gh}/new");', t2)
+    if t2 != t:
+        fx.write_text(t2)
+
+    # About > Updates: there is no Firefox updater; the AEGIS extension checks the AEGIS server and the new tab shows
+    # a download link when a newer beta is out
+    ftl = src / "browser/locales/en-US/browser/preferences/preferences.ftl"
+    t = ftl.read_text()
+    t2 = t.replace("    .message = Updates are managed by your operating system",
+                   "    .message = AEGIS is in beta. It checks for new versions itself, and your new tab page shows a download link when one is out.")
+    if t2 != t:
+        ftl.write_text(t2)
+
     # What My Parent Sees opens at 330px (Firefox's 18em squeezed the ledger); a width the user drags to still wins,
     # since Firefox keeps it as an inline style
     marker = "/* AEGIS sidebar width */"

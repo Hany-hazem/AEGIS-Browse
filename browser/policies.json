@@ -54,6 +54,10 @@
       "browser.tabs.firefox-view": {
         "Value": false,
         "Status": "locked"
+      },
+      "browser.preferences.moreFromMozilla": {
+        "Value": false,
+        "Status": "locked"
       }
     },
     "BlockAboutConfig": true,

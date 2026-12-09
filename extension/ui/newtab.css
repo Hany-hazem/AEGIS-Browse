@@ -371,3 +371,25 @@
     transition: none;
   }
 }
+
+/* Beta label and update link in the band */
+.nt-beta {
+  margin-inline-start: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(45, 212, 191, 0.55);
+  color: #5eead4;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.nt-band .nt-update {
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #fde68a;
+  text-decoration: none;
+}
+
+.nt-band .nt-update:hover {
+  background: rgba(251, 191, 36, 0.14);
+}

@@ -382,7 +382,16 @@ async function reportTick() {
   } catch (_) { /* next tick retries */ }
 }
 
+// Beta update check (no Firefox updater): the AEGIS server names the latest version and where to download it.
+async function checkUpdate() {
+  try {
+    const v = await api("GET", "/v1/version", undefined, { auth: false });
+    S.update = L.newerVersion(v.latest, browser.runtime.getManifest().version) ? { latest: v.latest, url: v.download_page } : null;
+  } catch (_) { /* offline: keep the last answer */ }
+}
+
 browser.alarms.onAlarm.addListener((a) => {
+  if (a.name === "update") checkUpdate();
   if (a.name === "minute") tickMinute().catch(() => {});
   if (a.name === "report") reportTick();
   if (a.name === "feeds") refreshFeeds();
@@ -431,6 +440,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     case "ledger.get": return api("GET", "/v1/ledger");
     case "ledger.note": return api("POST", `/v1/ledger/${encodeURIComponent(msg.entry_id)}/note`, { text: String(msg.text || "").slice(0, 500) });
     case "config.get": return Promise.resolve(S.config);
+    case "update.get": return Promise.resolve(S.update || null);
     case "ads.count": return Promise.resolve(S.ads && S.ads.date === today() ? S.ads.n : 0);
     case "health.get": return api("GET", "/v1/health", undefined, { auth: false });
     case "ask": return askAegis(msg);
@@ -557,9 +567,11 @@ browser.runtime.onInstalled.addListener(async () => {
   S.config = config || null;
   fetchConfig();
   refreshFeeds();
+  checkUpdate();
   AegisImages.warm();  // load the image model once at start, not on the first page
   browser.alarms.create("minute", { periodInMinutes: 1 });
   browser.alarms.create("report", { delayInMinutes: 1, periodInMinutes: C.REPORT_EVERY_MIN });
   browser.alarms.create("feeds", { periodInMinutes: C.FEED_REFRESH_MIN });
   browser.alarms.create("vault", { periodInMinutes: 360 });
+  browser.alarms.create("update", { delayInMinutes: 1, periodInMinutes: 360 });
 })();

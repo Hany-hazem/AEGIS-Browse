@@ -88,3 +88,19 @@ Start: `agent/scripts/run_models.sh` (or `systemctl --user restart aegis-models`
   - agent `uv run --extra worker pytest`: 97/97; extension `node --test`: 9/9; headless Firefox e2e against Render: **20/20**.
   - Windows build rebuilt from `main` (148 MB zip, Task 3 branding + UI). Windows Server 2022 VM against Render: paired; safe pages open; alcohol, scam, injection, self-harm, view-source and Reader copies go to AEGIS screens; 1xbet list-blocked; `file:///` and about:support blocked; unsigned `.xpi` refused; PDF opens inline; `-safe-mode` and `MOZ_SAFE_MODE_RESTART=1` still run the extension. **1 alert (scam, evidence released); the self-harm alert did not fire** (see Known issues). Screenshots: `~/projects/aegis-firefox/vm/shots-8dec/`, raw results `vm/online/results/` (7 Dec run kept in `results-7dec/`).
   - Model calls during the run: judges 0.5–0.8 s, System 2 ~0.5 s per call (worker journal).
+
+## Beta releases (Dec 9)
+
+- **No Firefox updater.** The extension calls `GET /v1/version` (public) at startup and every 6 h. When `latest` is newer than its own manifest version, the new tab shows "AEGIS x.y.z is out: download" linking to `download_page`.
+- **To ship a new beta:**
+  1. Bump `extension/manifest.json`.
+  2. Rebuild both packages.
+  3. Create a GitHub release with the assets `AEGIS-beta-windows-x64.zip` and `AEGIS-beta-linux-x86_64.tar.xz`. These names must match the settings defaults.
+  4. Set `AEGIS_LATEST` on Render to the new version and redeploy.
+- **Dashboard:** a "Download AEGIS" button (top bar, and on the sign-in page) links to the `releases/latest/download/...` URLs. The repo is private, so whoever downloads needs a GitHub account with access.
+- **Firefox remnants removed by `make_branding.py`:**
+  - The fox illustrations (Settings promos, AI controls, error pages) are now the AEGIS shield.
+  - The About icon is now the shield.
+  - Support and feedback links (`app.support.baseURL`, `app.feedback.baseURL`) go to GitHub issues.
+  - The "More from Mozilla" pane is hidden by a locked policy pref.
+  - The About > Updates text says AEGIS is in beta and checks for updates itself.

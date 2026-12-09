@@ -24,7 +24,7 @@ from aegis.agents import ask as ask_agent, digest as digest_agent, escalation, e
 from aegis.api import auth, parent_auth
 from aegis.contracts import (SCHEMA_MAJOR, Alert, Lang, AskRequest, AskResponse, FallbackToggle, AlertEvidence, Alerts, ClassifyRequest, ClassifyResponse, DailyReport,
                              Digest, DeviceConfig, Health, Ledger, LedgerEntry, LedgerNote, PairConfirm, Period, ReportAck,
-                             Settings, Stats, TeenNote, VaultRelease)
+                             Settings, Stats, TeenNote, VaultRelease, Version)
 from aegis.guardrails import policy
 from aegis.guardrails.publish import publish
 from aegis.guardrails.redaction import Cleaner
@@ -162,6 +162,13 @@ def _global_budget() -> None:
 def health() -> Health:
     st = registry.status()
     return Health(worker=st["worker"], models=st["models"], openrouter=router.fallback_state())
+
+
+@app.get("/v1/version", response_model=Version)
+def version() -> Version:
+    s = get_settings()
+    return Version(latest=s.aegis_latest, download_page=s.aegis_download_page,
+                   downloads={"windows": s.aegis_download_windows, "linux": s.aegis_download_linux})
 
 
 @app.websocket("/v1/worker")

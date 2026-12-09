@@ -1,3 +1,4 @@
+import DownloadCard from "./DownloadCard";
 import React, { useState } from "react";
 import { ApiError } from "../api/client";
 
@@ -66,7 +67,7 @@ export default function AuthScreen({ client, lang, setLang, t, onAuthenticated, 
           <div className="brand">
             <img src="/aegis.svg" alt="" className="brand-logo" width="36" height="36" />
             <div>
-              <div className="brand-title">{t("appName")}</div>
+              <div className="brand-title">{t("appName")}<span className="beta-pill">{t("betaBadge")}</span></div>
               <div className="brand-sub">{t("tagline")}</div>
             </div>
           </div>
@@ -199,6 +200,7 @@ export default function AuthScreen({ client, lang, setLang, t, onAuthenticated, 
           </form>
         ) : null}
       </div>
+      <DownloadCard t={t} />
     </div>
   );
 }

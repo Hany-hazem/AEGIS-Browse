@@ -26,6 +26,8 @@
       searchPlaceholder: "Search safely or type an address",
       safeTag: "SafeSearch on",
       ads: (n) => `${n} ${n === 1 ? "ad" : "ads"} blocked today`,
+      beta: "Beta",
+      update: (v) => `AEGIS ${v} is out: download`,
       profile: { "8-12": "Child profile", "13-15": "Teen profile", "16-17": "Teen profile" },
     },
     ar: {
@@ -49,6 +51,8 @@
       searchPlaceholder: "دوّر بأمان أو اكتب عنوان موقع",
       safeTag: "البحث الآمن شغال",
       ads: (n) => `${n} إعلان اتقفل النهارده`,
+      beta: "تجريبي",
+      update: (v) => `نسخة AEGIS ${v} نزلت: نزّلها`,
       profile: { "8-12": "ملف طفل", "13-15": "ملف مراهق", "16-17": "ملف مراهق" },
     },
   };
@@ -58,6 +62,7 @@
   let bookmarks = [];
   let ageBand = "";
   let adsBlocked = 0;
+  let update = null;
 
   function flattenBookmarks(nodes, out = []) {
     for (const n of nodes || []) {
@@ -90,6 +95,13 @@
     $("nt-heading").textContent = c.heading;
     $("nt-q").placeholder = c.searchPlaceholder;
     $("nt-safe-tag").textContent = c.safeTag;
+    $("nt-beta").textContent = c.beta;
+    const up = $("nt-update");
+    up.hidden = !update;
+    if (update) {
+      up.textContent = c.update(update.latest);
+      up.href = /^https:\/\//.test(update.url) ? update.url : "about:blank";  // the server's link, https only
+    }
     $("nt-ads").hidden = !adsBlocked;
     $("nt-ads").textContent = adsBlocked ? c.ads(adsBlocked) : "";
     const prof = $("nt-profile");
@@ -219,6 +231,7 @@
       const cfg = await U.runtimeSend({ type: "config.get" }).catch(() => null);
       ageBand = (cfg && cfg.age_band) || "";
       adsBlocked = Number(await U.runtimeSend({ type: "ads.count" }).catch(() => 0)) || 0;
+      update = await U.runtimeSend({ type: "update.get" }).catch(() => null);
     } catch (_) { /* ignore */ }
     try {
       const st = await U.runtimeSend({ type: "pair.status" }).catch(() => null);

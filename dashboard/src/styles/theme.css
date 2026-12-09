@@ -675,3 +675,38 @@ table.simple-table td {
   border-color: rgba(255, 255, 255, 0.16);
   color: #eef6f7;
 }
+
+/* Download card + Beta badge */
+.download-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.download-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.download-actions a {
+  text-decoration: none;
+}
+
+.beta-pill {
+  margin-inline-start: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(45, 212, 191, 0.55);
+  color: #5eead4;
+  font-size: 0.72rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.auth-wrap .beta-pill {
+  color: var(--primary);
+  border-color: var(--primary-border);
+}

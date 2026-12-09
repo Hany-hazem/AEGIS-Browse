@@ -10,6 +10,7 @@ import StatsView from "./components/StatsView";
 import LedgerView from "./components/LedgerView";
 import AlertsView from "./components/AlertsView";
 import SettingsView from "./components/SettingsView";
+import DownloadCard from "./components/DownloadCard";
 
 const TABS = [
   { id: "home", key: "navHome" },
@@ -30,6 +31,7 @@ export default function App() {
   const [deviceId, setDeviceId] = useState("");
   const [devicesLoaded, setDevicesLoaded] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showDownload, setShowDownload] = useState(false);
   const [tab, setTab] = useState("home");
 
   const client = useMemo(() => createClient({ demo: demoMode, lang }), [demoMode, lang]);
@@ -141,6 +143,7 @@ export default function App() {
               <div className="brand-title">
                 {t("appName")}
                 {displayName ? ` · ${displayName}` : ""}
+                <span className="beta-pill">{t("betaBadge")}</span>
               </div>
               <div className="brand-sub">{t("tagline")}</div>
             </div>
@@ -164,6 +167,10 @@ export default function App() {
                 ))}
               </select>
             ) : null}
+
+            <button type="button" className="btn btn-sm" onClick={() => setShowDownload((x) => !x)} aria-expanded={showDownload}>
+              {t("downloadBtn")}
+            </button>
 
             <button
               type="button"
@@ -191,6 +198,12 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {showDownload || (devicesLoaded && !deviceId) ? (
+        <div className="main-content" style={{ paddingBottom: 0 }}>
+          <DownloadCard t={t} />
+        </div>
+      ) : null}
 
       {showOnboarding || (devicesLoaded && !deviceId) ? (
         <main className="main-content">

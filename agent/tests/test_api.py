@@ -151,3 +151,11 @@ def test_cache_key_formula_is_pinned(monkeypatch):
                                                          main_text="Hello  World 2026", text_total_chars=16)})
     p = evaluator.prepare(req, Settings().model_dump())
     assert p.key == "a88790db275dcd9dc6583511b726427d4ffc5291f5aee38b0308bf6310bb2910"
+
+
+def test_version_is_public_and_points_at_both_builds(client):
+    r = client.get("/v1/version")
+    assert r.status_code == 200
+    v = r.json()
+    assert v["beta"] is True and v["latest"].count(".") == 2
+    assert set(v["downloads"]) == {"windows", "linux"} and all(u.startswith("https://") for u in v["downloads"].values())
