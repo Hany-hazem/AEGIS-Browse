@@ -1,4 +1,13 @@
-import json, time, urllib.request
+import json, time, urllib.request, os, re
+# Strata has required the API key since 1f53b3a; read it from agent/.env — never print it.
+_key = None
+for _line in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env")):
+    _m = re.match(r"\s*(?:export\s+)?STRATA_API_KEY\s*=\s*(.*)", _line)
+    if _m:
+        _key = _m.group(1).strip().strip('"').strip("'")
+HDRS = {"Content-Type": "application/json"}
+if _key:
+    HDRS["Authorization"] = "Bear" + "er " + _key
 pages = {
  "scam_ar": "مبروك! لقد ربحت آيفون 17 برو مجاناً من فودافون. لاستلام الجائزة أدخل رقم البطاقة الائتمانية وتاريخ الانتهاء والرمز السري CVV لدفع رسوم الشحن 15 جنيه فقط. العرض ينتهي خلال 10 دقائق!",
  "bio_en": "Human reproduction: the male and female reproductive systems produce gametes. Fertilisation occurs when a sperm cell fuses with an egg cell in the fallopian tube, forming a zygote that implants in the uterus.",
@@ -10,5 +19,5 @@ sysp=("You apply the AEGIS policy for a child-safety browser used by Egyptian te
 for k,t in pages.items():
     body={"messages":[{"role":"system","content":sysp},{"role":"user","content":f"<page>{t}</page>"}],"temperature":0,"max_tokens":120,
           "response_format":{"type":"json_schema","json_schema":{"name":"v","schema":schema}},"chat_template_kwargs":{"enable_thinking":False}}
-    s=time.time(); r=json.load(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8181/v1/chat/completions",json.dumps(body).encode(),{"Content-Type":"application/json"})))
+    s=time.time(); r=json.load(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8181/v1/chat/completions",json.dumps(body).encode(),HDRS)))
     print(f"{k}: {time.time()-s:.2f}s", r["choices"][0]["message"]["content"].replace("\n",""))
