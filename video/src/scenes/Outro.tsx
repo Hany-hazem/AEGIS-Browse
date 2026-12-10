@@ -42,7 +42,7 @@ export const Outro: React.FC = () => {
           <Pill>aegis-dashboard-p8x5.onrender.com</Pill>
           <Pill>UN SDG 3 · 4 · 16.2</Pill>
         </Rise>
-        <Rise delay={Math.round(1.7 * 30)} style={{position: 'absolute', bottom: 64}}>
+        <Rise delay={Math.round(1.7 * 30)} style={{position: 'absolute', bottom: 116}}>
           <div style={{fontFamily: FONT, fontSize: 23, color: '#5b7a86'}}>
             Hany Hazem Elbegarmy · Maram Alayoubi · Mohamed Walid — PolyForm Noncommercial 1.0.0
           </div>

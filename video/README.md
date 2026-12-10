@@ -6,7 +6,8 @@ worker + GPU models — captured by the scripts in this folder.
 
 Final video: `out/aegis-demo.mp4` (1920x1080, 30 fps, **~5:00**, English narration
 by Hany's cloned voice — the same narrator as the ELsayes videos — plus a
-synthesized music bed).
+synthesized music bed and burned-in subtitles, `public/aegis-demo.srt` for soft-sub
+players).
 
 ## Pipeline (same recipe as the ELsayes presentation videos)
 
@@ -42,7 +43,11 @@ synthesized music bed).
 5. **Timings** — `node scripts/build_timings.mjs` turns measured narration durations
    into `src/timings.ts` (scene boundaries + music-ducking windows). The PLAN's
    `extra` values are budgeted so the cut lands at ~5:00.
-6. **Render** — `npm run render` (Remotion 4, h264 crf 18, yuv420p — same config as
+6. **Subtitles** — `python3 scripts/make_captions.py` aligns the voice track to the
+   exact `narration.json` text with faster-whisper (`small.en`, word timestamps) and
+   writes `src/captions.ts` (burned-in caption overlay, timed to the spoken word)
+   plus `public/aegis-demo.srt` (sidecar). Re-run after any narration change.
+7. **Render** — `npm run render` (Remotion 4, h264 crf 18, yuv420p — same config as
    ELsayes). QA with `npx remotion still AegisDemo out/test/f<N>.png --frame=<N>`.
 
 ## Structure
@@ -92,6 +97,7 @@ npm install
 python3 scripts/music.py --seconds 320   # -> public/music.wav
 python3 scripts/narrate.py               # needs VoiceStudio container + profile 794d3115
 node scripts/build_timings.mjs           # -> src/timings.ts
+python3 scripts/make_captions.py         # needs faster-whisper; -> src/captions.ts + .srt
 npm run render                           # -> out/aegis-demo.mp4
 ```
 

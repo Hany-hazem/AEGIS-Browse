@@ -26,7 +26,7 @@ const Shot: React.FC<{src: string; cap: string}> = ({src, cap}) => {
         muted
         style={{width: '100%', height: '100%', objectFit: 'contain', transform: `scale(${scale})`}}
       />
-      <div style={{position: 'absolute', left: 44, bottom: 38}}>
+      <div style={{position: 'absolute', left: 44, top: 24}}>
         <Rise delay={8}>
           <Pill fg={C.text} bg="rgba(4,20,27,0.88)" border={C.cardBorder} style={{fontSize: 23}}>
             {cap}

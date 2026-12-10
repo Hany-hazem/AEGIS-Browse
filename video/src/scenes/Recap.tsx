@@ -21,10 +21,14 @@ const Stat: React.FC<{s: (typeof STATS)[number]; appear: number}> = ({s, appear}
   const {fps, durationInFrames} = useVideoConfig();
   const at = Math.round(appear * durationInFrames);
   const spr = spring({frame: f - at, fps, config: {damping: 200}, durationInFrames: 20});
+  // Ghost slots: before the narration mentions a stat its card sits dimmed in
+  // place, so a paused frame never shows a half-rendered, empty grid.
+  const k = clamp01(spr * 1.5);
+  const GHOST = 0.13;
   return (
     <div
       style={{
-        opacity: clamp01(spr * 1.5), transform: `translateY(${(1 - spr) * 26}px)`,
+        opacity: GHOST + (1 - GHOST) * k, transform: `translateY(${(1 - spr) * 26 * k}px)`,
         background: C.card, border: `1px solid ${C.cardBorder}`, borderRadius: 16,
         padding: '26px 30px', minWidth: 0,
         display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14,

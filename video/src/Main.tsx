@@ -19,6 +19,7 @@ import {Settings} from './scenes/Settings';
 import {Privacy} from './scenes/Privacy';
 import {Recap} from './scenes/Recap';
 import {Outro} from './scenes/Outro';
+import {Captions} from './components/Captions';
 
 const SCENE_MAP: Record<string, React.FC> = {
   intro: Intro,
@@ -80,6 +81,7 @@ export const Main: React.FC = () => {
           <Audio src={staticFile(`voice/${s.voice}.wav`)} />
         </Sequence>
       ))}
+      <Captions />
     </AbsoluteFill>
   );
 };

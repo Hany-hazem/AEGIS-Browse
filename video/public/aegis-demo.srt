@@ -1,0 +1,359 @@
+1
+00:00:00,367 --> 00:00:02,467
+This is Aegis Browser.
+
+2
+00:00:02,487 --> 00:00:05,658
+A safety browser for Egyptian children and teens,
+
+3
+00:00:05,678 --> 00:00:07,567
+that protects without spying.
+
+4
+00:00:08,533 --> 00:00:11,173
+Every safety filter makes a trade off.
+
+5
+00:00:11,193 --> 00:00:14,333
+Block too much and learning stops.
+
+6
+00:00:14,353 --> 00:00:16,893
+Watch too much and privacy dies.
+
+7
+00:00:16,913 --> 00:00:18,533
+Aegis chooses a third way.
+
+8
+00:00:19,200 --> 00:00:22,740
+Every unknown page is checked before it opens.
+
+9
+00:00:22,760 --> 00:00:26,142
+Deterministic rules first, then two safety judges,
+
+10
+00:00:26,162 --> 00:00:30,540
+then a full language model that understands context.
+
+11
+00:00:30,560 --> 00:00:32,720
+All of it running on our own A I servers.
+
+12
+00:00:33,833 --> 00:00:36,373
+Here is the whole system.
+
+13
+00:00:36,393 --> 00:00:39,873
+The extension checks every page before it paints.
+
+14
+00:00:39,893 --> 00:00:42,154
+A local A P I runs the pipeline
+
+15
+00:00:42,174 --> 00:00:46,642
+; four models on our own servers do the thinking: two judges,
+
+16
+00:00:46,662 --> 00:00:51,153
+an injection detector, and a big language model.
+
+17
+00:00:51,173 --> 00:00:53,573
+Repeat pages come back from cache in milliseconds.
+
+18
+00:00:54,967 --> 00:00:58,627
+A scam page in Arabic, asking for the card code?
+
+19
+00:00:58,647 --> 00:01:03,067
+Blocked, with the evidence sealed in an encrypted vault.
+
+20
+00:01:03,087 --> 00:01:05,987
+A prompt injection hidden in a pizza menu?
+
+21
+00:01:06,007 --> 00:01:07,147
+Caught.
+
+22
+00:01:07,167 --> 00:01:09,567
+A party drinks page?
+
+23
+00:01:09,587 --> 00:01:11,987
+The values layer blocks it.
+
+24
+00:01:12,007 --> 00:01:16,547
+But a school lesson on respecting elders, from the Egyptian curriculum?
+
+25
+00:01:16,567 --> 00:01:17,927
+Allowed.
+
+26
+00:01:17,947 --> 00:01:20,927
+Aegis knows the difference between a risk and a classroom.
+
+27
+00:01:22,653 --> 00:01:26,683
+Cyberbullying in a game lobby is severe, and escalates.
+
+28
+00:01:26,703 --> 00:01:30,063
+Self-harm content gets care, never punishment.
+
+29
+00:01:30,913 --> 00:01:34,993
+Gambling, dating, immodest pages.
+
+30
+00:01:35,013 --> 00:01:37,313
+The values layer blocks them.
+
+31
+00:01:37,333 --> 00:01:38,453
+A pirate movie page?
+
+32
+00:01:38,473 --> 00:01:40,673
+Counted for the parent.
+
+33
+00:01:40,693 --> 00:01:44,548
+Even the tricky ones: a lesson with hidden instructions is blocked,
+
+34
+00:01:44,568 --> 00:01:48,153
+while a page that simply explains prompt injection is allowed.
+
+35
+00:01:49,300 --> 00:01:52,070
+When something severe happens, the parent decides.
+
+36
+00:01:52,920 --> 00:01:59,160
+Break glass: the exact page text is released only to a logged, audited emergency.
+
+37
+00:01:59,180 --> 00:02:02,380
+And the teen sees the very same entry in their shared ledger.
+
+38
+00:02:04,707 --> 00:02:05,006
+So how does the vault work?
+
+39
+00:02:05,007 --> 00:02:07,235
+When a severe page is blocked,
+
+40
+00:02:07,255 --> 00:02:12,947
+its exact text is sealed: encrypted at rest, keyed to that one alert.
+
+41
+00:02:12,967 --> 00:02:17,747
+Only the parent, in a real emergency, can break the glass.
+
+42
+00:02:17,767 --> 00:02:20,767
+One release, one audit entry.
+
+43
+00:02:20,787 --> 00:02:24,167
+And the teen sees the same entry appear in their ledger.
+
+44
+00:02:24,187 --> 00:02:25,367
+Consent, not surveillance.
+
+45
+00:02:26,467 --> 00:02:29,587
+Self harm content never gets a scary block screen.
+
+46
+00:02:29,607 --> 00:02:30,827
+It gets care.
+
+47
+00:02:30,847 --> 00:02:32,647
+Egyptian helplines, one tap away.
+
+48
+00:02:33,500 --> 00:02:36,740
+This is what the teen actually sees.
+
+49
+00:02:36,760 --> 00:02:41,120
+A scam page gets a calm care screen, not a scary error.
+
+50
+00:02:41,140 --> 00:02:46,260
+A values-blocked page offers the Egyptian Knowledge Bank instead, free.
+
+51
+00:02:46,280 --> 00:02:50,360
+Self-harm content opens a help screen with real helplines.
+
+52
+00:02:50,380 --> 00:02:54,280
+And when the checker is down, an honest screen says so.
+
+53
+00:02:54,300 --> 00:02:56,100
+No shame, no dead ends.
+
+54
+00:02:57,633 --> 00:03:00,693
+And what if the safety system itself goes down?
+
+55
+00:03:00,713 --> 00:03:02,213
+We tested it live.
+
+56
+00:03:02,233 --> 00:03:06,733
+The worker stopped: a brand new page no longer opens silently.
+
+57
+00:03:06,753 --> 00:03:08,513
+It fails closed.
+
+58
+00:03:08,533 --> 00:03:12,657
+The page stays shut, an honest screen says the checker is unavailable,
+
+59
+00:03:12,677 --> 00:03:15,273
+and study sites keep working.
+
+60
+00:03:15,293 --> 00:03:18,493
+The worker came back: checking resumed on its own.
+
+61
+00:03:19,267 --> 00:03:20,847
+This is not a mock up.
+
+62
+00:03:20,867 --> 00:03:25,347
+The demo suite runs eight scenarios against the live A P I.
+
+63
+00:03:25,367 --> 00:03:28,124
+Classification, escalation, vault release,
+
+64
+00:03:28,144 --> 00:03:31,887
+and a daily digest written in Egyptian Arabic.
+
+65
+00:03:31,907 --> 00:03:33,467
+All of it passing, just now.
+
+66
+00:03:34,300 --> 00:03:37,860
+And the parent dashboard is calm by design.
+
+67
+00:03:37,880 --> 00:03:40,380
+No scores, no surveillance.
+
+68
+00:03:40,400 --> 00:03:42,575
+Green, yellow, or red per area,
+
+69
+00:03:42,595 --> 00:03:46,751
+with a digest the A I writes in English or Egyptian Arabic,
+
+70
+00:03:46,771 --> 00:03:50,240
+and a shared ledger both sides see word for word.
+
+71
+00:03:52,667 --> 00:03:55,867
+Parents stay in control, without hovering.
+
+72
+00:03:55,887 --> 00:03:58,307
+Pick an age band: eight to twelve,
+
+73
+00:03:58,327 --> 00:04:02,007
+thirteen to fifteen, or sixteen to seventeen.
+
+74
+00:04:02,027 --> 00:04:04,767
+Choose how strict the values layer is.
+
+75
+00:04:04,787 --> 00:04:08,827
+Pick the digest language: English or Egyptian Arabic.
+
+76
+00:04:08,847 --> 00:04:11,787
+Every rule lives in a config file in the repo.
+
+77
+00:04:11,807 --> 00:04:15,067
+Auditable, reviewable, nobody's mood of the day.
+
+78
+00:04:16,133 --> 00:04:18,073
+Privacy is the architecture.
+
+79
+00:04:18,093 --> 00:04:22,573
+No browsing history, no raw pages, no chat logs.
+
+80
+00:04:22,593 --> 00:04:26,373
+The server keeps only aggregate labels and counts.
+
+81
+00:04:26,393 --> 00:04:28,073
+Query strings never leave the device.
+
+82
+00:04:29,100 --> 00:04:30,450
+Let's repeat the numbers.
+
+83
+00:04:31,620 --> 00:04:34,850
+Twenty-four fixture pages: twenty-four correct verdicts,
+
+84
+00:04:34,870 --> 00:04:37,900
+every one through the full pipeline.
+
+85
+00:04:37,920 --> 00:04:41,880
+The demo suite: seven of seven checks passing.
+
+86
+00:04:41,900 --> 00:04:46,140
+A daily digest written by the model, in Egyptian Arabic.
+
+87
+00:04:46,160 --> 00:04:49,700
+Four models, one family, zero third-party trackers.
+
+88
+00:04:50,533 --> 00:04:51,613
+Aegis Browser.
+
+89
+00:04:51,633 --> 00:04:55,793
+For UN SDG three, four, and sixteen point two.
+
+90
+00:04:55,813 --> 00:04:56,713
+Protects without spying.

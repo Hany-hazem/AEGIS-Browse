@@ -34,7 +34,7 @@ export const Settings: React.FC = () => {
             />
             <div style={{position: 'absolute', left: 24, bottom: 20}}>
               <Pill fg={C.text} bg="rgba(4,20,27,0.88)" border={C.cardBorder} style={{fontSize: 19}}>
-                the settings screen — live, in the device&apos;s own language
+                settings screen — live, in Arabic
               </Pill>
             </div>
           </div>
