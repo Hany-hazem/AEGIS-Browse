@@ -71,3 +71,14 @@ If §12 should credit the tools' contribution anywhere (some hackathons ask how 
 6. Video: is your cloned voice approved for the submission video?
 7. Does the submission want any mention of the AI tooling (Claude Code / Antigravity / Hermes) in the build process?
 8. Confirm the two judge-facing links: the live dashboard and the `v0.3.3-beta` release are what judges should open.
+
+---
+
+## H. Hany's answers (10 Dec) — applied
+
+1. **Task split confirmed from the PR history** — #18 "task2: parent dashboard, login/accounts, settings, and Egyptian Arabic" = **Mohamed Walid**; #17 "task3: redesign browser UI, add ledger sidebar, study new-tab page, RTL" = **Maram Alayoubi**; #12 "Task 1 + Task 4" = Hany. §12 updated to the named split; Word doc rebuilt (commit `660ab24`).
+2. **Full Claude Code history checked** — every one of the 14 commits touching `agent/aegis/config/` is Hany's (Dec 5–9, `git log --all`); the logs show the "academic teammate" was only a plan-stage idea from the 5 Dec brief that never materialised, and the 48 tips were drafted in parallel implementer worktrees under Hany's direction (7 Dec). §12 now attributes the rules/texts and the labelled test set to Hany. **Known gap kept honest:** ADR-32 calls the alert-template wording "placeholder until reviewed" — no native-speaker review ever happened; the proposal claims "cited", never "reviewed".
+3. **Task-2 remainder ships 10 Dec** — re-verify the live dashboard after it lands, before the judges open the links (Q8).
+4. **Q4 explained** (the three brief-mandated next-step items); awaiting Hany's yes/no. Verified none of the three exists in the dashboard today (`AuthScreen.jsx` has no password-reset or Google-sign-in flow).
+5. **SDG dropped from the video (v6)** — pills removed from `Intro.tsx` + `Outro.tsx`; `s10_outro` re-recorded as "Aegis Browser. Protects without spying." (2.745 s, whisper alignment 100% — the old 50% "UN SDG" anomaly is gone; worst video alignment improved 50% → 83%); timings rebuilt (17 scenes, 294.5 s, TOTAL_FRAMES 8834) and captions regenerated (89 cues); gates green (tsc, forbidden phrases, ducking 17 windows / 34 keys strictly increasing). **v6 artifact: 294.485 s, 39,288,273 B, h264 1920×1080@30 + aac, decode-clean, mean −21.4 dB / max −3.9 dB.** Frame QA at t = 3.0 / 288 / 291 / 293.5 s: zero SDG mentions anywhere; outro caption reads "Aegis Browser."; the final card's credit line (Hany · Maram · Mohamed) matches §12. Proposal §11 (SDG fit) untouched — the question was video-only.
+6. **Voice approved.** 7. **No AI-tool credit in the proposal.** 8. **Links verified live 10 Dec:** dashboard HTTP 200 (1.3 s); `v0.3.3-beta` carries all five assets (Windows setup.exe 105,110,794 B + zip 148,473,247 B, Linux .deb 100,835,688 B + tar.xz 100,981,248 B, SHA256SUMS 382 B).
