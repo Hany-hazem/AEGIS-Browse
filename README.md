@@ -42,6 +42,7 @@ Built for **AOU Egypt AI Hackathon 2026 — Track 2: Agentic AI**, supporting **
 
 ## Documentation
 
+- [Proposal](docs/proposal.md) — the written hackathon submission (Word build: `python3 docs/build_proposal.py` → `docs/AEGIS-Browse_Proposal.docx`)
 - [Architecture Overview](docs/architecture.md) — system diagrams and data flow
 - [API Contracts](docs/contracts.md) — endpoints, schemas, and privacy guarantees
 - [Architecture Decision Records](docs/decisions.md) — design decisions and trade-offs
