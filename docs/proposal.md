@@ -5,7 +5,7 @@ Theme: *AI for Sustainable Innovation*
 
 | | |
 |---|---|
-| **Team** | Hany Hazem Elbegarmy ([@Hany-hazem](https://github.com/Hany-hazem)), Maram Alayoubi ([@maram-alayoubi26](https://github.com/maram-alayoubi26)), Mohamed Walid ([@35663mohamed363-oss](https://github.com/35663mohamed363-oss)) + an academic teammate (rules, texts, labelling) |
+| **Team** | Hany Hazem Elbegarmy ([@Hany-hazem](https://github.com/Hany-hazem)), Maram Alayoubi ([@maram-alayoubi26](https://github.com/maram-alayoubi26)), Mohamed Walid ([@35663mohamed363-oss](https://github.com/35663mohamed363-oss)) |
 | **Repository** | https://github.com/Hany-hazem/AEGIS-Browse |
 | **Live parent dashboard** | https://aegis-dashboard-p8x5.onrender.com (HTTP 200, verified 10 Dec; live + demo mode) |
 | **Browser beta builds** | GitHub Releases, `v0.3.3-beta` (Windows x64 `.zip`, Linux x86-64 `.tar.xz`) |
@@ -47,7 +47,7 @@ Traditional parental-control software works like spyware. It sends parents every
 
 Three parts ([diagram](architecture.md), [system-overview](diagrams/system-overview.html)):
 
-1. **The teen's browser** — a rebranded Firefox ESR build ("AEGIS", Night Shield chrome) with enterprise policies (`policies.json`: camera/mic/location denied, strict tracking protection, settings locked) and a built-in, non-removable extension: Sentinel guardrails (phishing/malware feeds, category lists — rules, no AI), Readability page extraction with URL cleaning, on-device NSFWJS image blurring, a 7-day local event log (labels + counts only), an encrypted local evidence vault (AES-GCM, non-extractable key, severe pages only, 14 days), the "What My Parent Sees" ledger sidebar, and **Ask AEGIS**, a scoped teen safety helper.
+1. **The teen's browser** — a rebranded Firefox ESR build ("AEGIS", Night Shield chrome) with enterprise policies (`policies.json`: camera, mic and location blocked by default — school video-call origins excepted — strict tracking protection locked, settings locked) and a built-in, non-removable extension: Sentinel guardrails (phishing/malware feeds, category lists — rules, no AI), Readability page extraction with URL cleaning, on-device NSFWJS image blurring, a 7-day local event log (labels + counts only), an encrypted local evidence vault (AES-GCM, non-extractable key, severe pages only, 14 days), the "What My Parent Sees" ledger sidebar, and **Ask AEGIS**, a scoped teen safety helper.
 2. **A small cloud server** — FastAPI on Render's free tier (`/v1/classify`, `/v1/reports`, `/v1/digest`, `/v1/stats`, `/v1/ledger`, `/v1/alerts`, `/v1/ask`), with the three agents, code guardrails (redaction gate, number check, ledger/audit), a model router with circuit breakers and a verdict cache, and a worker registry. Neon free Postgres holds accounts, pairing, ledger, audit, alerts, settings and the verdict cache — never page text or URLs.
 3. **An AI server that dials out** — our AI PC (Ryzen 9 9900X, 28 GB VRAM across an RTX 4070 Ti SUPER + RTX 3060) runs all four models and connects to the API over a **WebSocket heartbeat** — no home port opened, no tunnel. If it is off, an OpenRouter fallback covers judges and System 2 only; if nothing can judge, pages **fail closed** with a "we can't check this page right now" screen. The allowlist and Classroom still open.
 
@@ -87,7 +87,7 @@ A fourth, narrower surface: **Ask AEGIS** (`/v1/ask`) — the teen can ask an on
 | Injection detector | `horizon-pig-base` (Horizon-Labs prompt-injection-guard-base, mmBERT, int8 ONNX) | Our AI server, CPU |
 | System 2, Digest, Escalation summary | `qwen4-35b-a3b` (Qwen4-35B-A3B, UD-Q5_K_XL) | Our AI server, RTX 4070 Ti SUPER (Strata inference server) |
 | Images | NSFWJS MobileNetV2 + TensorFlow.js | The teen's browser |
-| Fallback (judges + System 2 only) | Free Nemotron 3.5 Super on OpenRouter, reasoning off; on for the demo server only, since free models now need `data_collection: allow` (ADR-21) | OpenRouter |
+| Fallback (judges + System 2 only) | `nvidia/nemotron-3.5-super-vl:free` (free Nemotron 3.5 Super) on OpenRouter, reasoning off; on for the demo server only, since free models now need `data_collection: allow` (ADR-21) | OpenRouter |
 
 All four models load and run concurrently on the AI PC (measured 5 Dec: 13.8/16.4 GB and 11.7/12.3 GB VRAM on the two cards, ~31/59 GB system RAM; Qwen4 decoding stays ~31 tok/s while judge 1 runs). The judges are deliberately **different vendors on different base models** — that independence is what makes break-glass meaningful. The API runs on Render's free tier with Postgres on Neon's free tier; the AI PC dials out over a WebSocket heartbeat, so no home port is opened. Rate limits are enforced in code and in config: 20 checks/min and 500/day per device, 2 concurrent checks per worker, a global cap of 1,500 checks/day (also our bandwidth ceiling: ~3.5 GB/month worst case on Render's free egress), with a load-aware queue so the family's own AI server serves the family first. Alert summaries are code templates (`config/alert_templates.yaml`, ADR-15/ADR-32) with no model-written text.
 
@@ -134,15 +134,15 @@ Every row was measured on the real stack; sources are dated in [measurements.md]
 - **SDG 3 — Good Health and Well-being:** self-harm pages get a care screen with helplines 16328/16000 first; the digest is calm and non-punitive for parents and teens.
 - **SDG 4 — Quality Education:** a blocked page offers a safe alternative (Egyptian Knowledge Bank and school platforms); a classroom lesson about a sensitive topic is allowed, not blocked — learning doesn't stop.
 - **SDG 16.2 — End abuse, exploitation and violence against children:** scam, cyberbullying and grooming protection with evidence released only in a logged emergency the teen can inspect.
-- **Sustainable:** the whole system runs on free tiers (Render, Neon) and one home AI server — no paid cloud, no user dataset collected, nothing trained. Every rule, tip, hotline and safe link is hand-written, cited (48 tips, ADR-37) and editable on GitHub by a parent, a teacher or the academic teammate. The documentation is the deliverable too: contracts, ADRs, measurements and a runbook, so another team can run or fork it.
+- **Sustainable:** the whole system runs on free tiers (Render, Neon) and one home AI server — no paid cloud, no user dataset collected, nothing trained. Every rule, tip, hotline and safe link is hand-written, cited (48 tips, ADR-37) and editable on GitHub — a parent, a teacher or a researcher can propose changes in the browser. The documentation is the deliverable too: contracts, ADRs, measurements and a runbook, so another team can run or fork it.
 
 ## 12. Team and roles
 
 | Who | Builds |
 |---|---|
-| **Hany Hazem Elbegarmy** | Task 1: the agentic workflow (three agents + guardrails), Agent API, model router and plumbing, the AI-PC worker and heartbeat, model selection and measurement, the Firefox build and deployment |
-| **Maram Alayoubi · Mohamed Walid** | Tasks 2–4: parent dashboard, login/accounts and parent settings; browser front end (themes, new tab, blocked/checking/help screens, ledger sidebar); extension middleware (extraction, counting, blocks, vault, NSFWJS) |
-| **Academic teammate** | Rules and texts, with sources: age-band rules (AAP/WHO/UNICEF), the Egyptian values layer, the cited tip library, safe-alternative links, help-screen texts, and labelling the test set |
+| **Hany Hazem Elbegarmy** | Task 1: the agentic workflow (three agents + guardrails), Agent API, model router and plumbing, the AI-PC worker and heartbeat, model selection and measurement, the Firefox build and deployment. Task 4: the extension middleware (extraction, counting, blocks, vault, NSFWJS) |
+| **Maram Alayoubi · Mohamed Walid** | Tasks 2–3: the parent dashboard, login/accounts and parent settings; the browser front end (themes, new tab, blocked/checking/help screens, ledger sidebar) |
+| **The team** | Rules and texts, with sources: age-band rules (AAP/WHO/UNICEF), the Egyptian values layer, the cited tip library, safe-alternative links, help-screen texts, and labelling the test set |
 
 ## 13. Next steps (after the hackathon)
 
@@ -151,7 +151,7 @@ Every row was measured on the real stack; sources are dated in [measurements.md]
 3. **Review and grow the test set** — held-out labels reviewed by Hany; the 30-page labelled set (incl. Egyptian news/politics) finished; re-run the keyword baseline on it.
 4. **More devices and surfaces** — mobile and macOS builds; OS-level lockdown guidance; verdict-cache sharing across families as hashes only.
 5. **Richer perception** — video thumbnail analysis beyond nudity, and audio cues for video pages.
-6. **Cut-list features** — monthly/yearly digests, manual unlock, ledger pending-send windows (each already designed and dropped for time, each listed in the briefs).
+6. **Cut-list features** — manual unlock (ADR-15) and monthly/yearly digests (the 1-year report retention of ADR-30 exists for them); plus switching the ledger's pending-send window on — the mechanism is built (ADR-17) but sits at 0 for the demo.
 
 ---
 
