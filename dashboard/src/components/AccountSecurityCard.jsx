@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { ApiError } from "../api/client";
 
-export default function AccountSecurityCard({ client, t }) {
+export default function AccountSecurityCard({ client, t, onChanged }) {
   const [status, setStatus] = useState(null);
+  const [statusLoaded, setStatusLoaded] = useState(false);
   const [setupData, setSetupData] = useState(null);
   const [qrUrl, setQrUrl] = useState("");
   const [enableCode, setEnableCode] = useState("");
@@ -24,12 +25,17 @@ export default function AccountSecurityCard({ client, t }) {
   const [msg, setMsg] = useState("");
 
   const loadStatus = useCallback(async () => {
-    if (client.isDemo) return;
+    if (client.isDemo) {
+      setStatusLoaded(true);
+      return;
+    }
     try {
       const s = await client.getTotpStatus();
       setStatus(s);
     } catch {
       setStatus(null);
+    } finally {
+      setStatusLoaded(true);
     }
   }, [client]);
 
@@ -80,6 +86,7 @@ export default function AccountSecurityCard({ client, t }) {
       setQrUrl("");
       setEnableCode("");
       await loadStatus();
+      if (onChanged) onChanged();
     } catch (e2) {
       showApiError(e2);
     } finally {
@@ -100,6 +107,7 @@ export default function AccountSecurityCard({ client, t }) {
       setRecoveryCodes(null);
       setMsg(t("totpDisabledMsg"));
       await loadStatus();
+      if (onChanged) onChanged();
     } catch (e2) {
       showApiError(e2);
     } finally {
@@ -124,6 +132,7 @@ export default function AccountSecurityCard({ client, t }) {
       setPwTotp("");
       setMsg(t("pwChangedMsg"));
       await loadStatus();
+      if (onChanged) onChanged();
     } catch (e2) {
       showApiError(e2);
     } finally {
@@ -146,7 +155,31 @@ export default function AccountSecurityCard({ client, t }) {
     }
   }
 
-  if (client.isDemo || !status || !status.has_account) return null;
+  if (client.isDemo) {
+    return (
+      <div className="card" style={{ marginTop: 20 }}>
+        <h2 style={{ marginBottom: 4 }}>{t("secHeading")}</h2>
+        <p className="muted" style={{ marginBottom: 0 }}>{t("profileDemoNote")}</p>
+      </div>
+    );
+  }
+
+  if (!statusLoaded) {
+    return (
+      <div className="card muted" style={{ marginTop: 20 }}>
+        {t("submitting")}
+      </div>
+    );
+  }
+
+  if (!status || !status.has_account) {
+    return (
+      <div className="card" style={{ marginTop: 20 }}>
+        <h2 style={{ marginBottom: 4 }}>{t("secHeading")}</h2>
+        <p className="muted" style={{ marginBottom: 0 }}>{t("profileTokenNote")}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="card" style={{ marginTop: 20 }}>

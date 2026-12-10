@@ -274,3 +274,49 @@ def test_password_reset_via_totp_and_rate_limit(client):
     assert client.post("/v1/auth/password/reset-totp", json={
         "email": "rtotp@example.com", "code": rec[2], "new_password": "password-0000",
     }).status_code == 429
+
+
+def test_profile_get_and_update_name_and_email(client):
+    client.post("/v1/auth/register", json={"email": "other@example.com", "password": "other-password-1"})
+    reg = client.post("/v1/auth/register", json={
+        "email": "me@example.com", "password": "me-password-1", "display_name": "Original Family",
+    })
+    hdr = {"Authorization": f"Bearer {reg.json()['token']}"}
+
+    me = client.get("/v1/auth/me", headers=hdr)
+    assert me.status_code == 200
+    body = me.json()
+    assert body["has_account"] is True
+    assert body["email"] == "me@example.com"
+    assert body["display_name"] == "Original Family"
+    assert body["totp_enabled"] is False
+    assert body["recovery_codes_remaining"] == 0
+    assert body["created_at"]
+
+    # Update display name
+    up_name = client.patch("/v1/auth/me", headers=hdr, json={"display_name": "  Updated Family  "})
+    assert up_name.status_code == 200
+    assert up_name.json()["display_name"] == "Updated Family"
+    assert client.get("/v1/auth/me", headers=hdr).json()["display_name"] == "Updated Family"
+    l1 = client.post("/v1/auth/login", json={"email": "me@example.com", "password": "me-password-1"})
+    assert l1.status_code == 200 and l1.json()["display_name"] == "Updated Family"
+
+    # Email change requires current_password
+    assert client.patch("/v1/auth/me", headers=hdr, json={"email": "newme@example.com"}).status_code == 401
+    assert client.patch("/v1/auth/me", headers=hdr, json={
+        "email": "newme@example.com", "current_password": "wrong-password",
+    }).status_code == 401
+
+    # Email conflict rejected even with valid password
+    assert client.patch("/v1/auth/me", headers=hdr, json={
+        "email": "other@example.com", "current_password": "me-password-1",
+    }).status_code == 409
+
+    # Valid email change succeeds and updates login credentials
+    up_email = client.patch("/v1/auth/me", headers=hdr, json={
+        "email": "NEWME@example.com", "current_password": "me-password-1",
+    })
+    assert up_email.status_code == 200
+    assert up_email.json()["email"] == "newme@example.com"
+    assert client.post("/v1/auth/login", json={"email": "me@example.com", "password": "me-password-1"}).status_code == 401
+    assert client.post("/v1/auth/login", json={"email": "newme@example.com", "password": "me-password-1"}).status_code == 200

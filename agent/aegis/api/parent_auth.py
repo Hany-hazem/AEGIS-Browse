@@ -129,7 +129,9 @@ class _Req(BaseModel):
 
     @field_validator("email", check_fields=False)
     @classmethod
-    def _email(cls, v: str) -> str:
+    def _email(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
         v = v.strip().lower()
         if not _EMAIL.match(v):
             raise ValueError("invalid email")
@@ -186,6 +188,17 @@ class PasswordResetTotpBody(_Req):
     email: str = Field(max_length=254)
     code: str = Field(min_length=1, max_length=32)
     new_password: str = Field(min_length=8, max_length=128)
+
+
+class ProfileUpdateBody(_Req):
+    display_name: str | None = Field(default=None, min_length=1, max_length=100)
+    email: str | None = Field(default=None, max_length=254)
+    current_password: str | None = Field(default=None, min_length=1, max_length=128)
+
+    @field_validator("display_name", mode="before")
+    @classmethod
+    def _strip_profile_name(cls, v: object) -> object:
+        return v.strip() if isinstance(v, str) else v
 
 
 def _need_secret() -> None:
@@ -315,6 +328,69 @@ def login_totp(body: LoginTotpBody, request: Request) -> dict:
         "totp_enabled": True,
         "recovery_used": rec_used,
     }
+
+
+def _profile_dict(row: ParentRow | None, fam: Family | None) -> dict:
+    created = (row.created_at if row else None) or (fam.created_at if fam else None)
+    return {
+        "has_account": row is not None,
+        "email": row.email if row else None,
+        "display_name": row.display_name if row else (fam.display_name if fam else ""),
+        "totp_enabled": bool(row.totp_enabled) if row else False,
+        "recovery_codes_remaining": len(row.recovery_codes_hash or []) if row else 0,
+        "created_at": created.isoformat() if created else None,
+        "password_changed_at": row.password_changed_at.isoformat() if row and row.password_changed_at else None,
+    }
+
+
+@router.get("/me")
+def get_me(p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
+    with session() as s:
+        row = s.scalar(select(ParentRow).where(ParentRow.family_id == p.family_id))
+        fam = s.get(Family, p.family_id)
+        return _profile_dict(row, fam)
+
+
+@router.patch("/me")
+def update_me(body: ProfileUpdateBody, request: Request,
+              p: auth.ParentPrincipal = Depends(auth.parent)) -> dict:
+    _throttle_ip(request, "profile", 20)
+    if body.display_name is None and body.email is None:
+        raise HTTPException(400, "no profile fields to update")
+    stored_hash: str | None = None
+    if body.email is not None:
+        with session() as s:
+            row = s.scalar(select(ParentRow).where(ParentRow.family_id == p.family_id))
+            if row is None:
+                raise HTTPException(404, "parent account not found")
+            if body.email != row.email:
+                stored_hash = row.password_hash
+        if stored_hash is not None:
+            if not body.current_password:
+                raise HTTPException(401, "current password required to change email")
+            if not _verify(body.current_password, stored_hash):
+                raise HTTPException(401, "wrong password")
+    with session() as s:
+        row = s.scalar(select(ParentRow).where(ParentRow.family_id == p.family_id))
+        fam = s.get(Family, p.family_id)
+        if row is None and fam is None:
+            raise HTTPException(404, "parent account not found")
+        if body.email is not None and row is not None and body.email != row.email:
+            taken = s.scalar(select(ParentRow.parent_id).where(ParentRow.email == body.email))
+            if taken is not None:
+                raise HTTPException(409, "email already registered")
+            row.email = body.email
+        if body.display_name is not None:
+            if row is not None:
+                row.display_name = body.display_name
+            if fam is not None:
+                fam.display_name = body.display_name
+        try:
+            s.commit()
+        except IntegrityError:
+            s.rollback()
+            raise HTTPException(409, "email already registered") from None
+        return _profile_dict(row, fam)
 
 
 @router.get("/totp/status")

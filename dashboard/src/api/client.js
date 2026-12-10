@@ -47,6 +47,8 @@ function createMockState() {
     alerts: structuredClone(mockAlerts),
     evidence: structuredClone(mockEvidence),
     health: structuredClone(mockHealth),
+    profileName: "Demo Family",
+    profileEmail: "demo@example.com",
     devices: [
       {
         device_id: DEMO_DEVICE_ID,
@@ -289,6 +291,30 @@ export function createClient({ demo = false, lang = "en" } = {}) {
       async disableTotp() {
         return { enabled: false };
       },
+      async getProfile() {
+        return {
+          has_account: false,
+          email: mockState.profileEmail,
+          display_name: mockState.profileName,
+          totp_enabled: false,
+          recovery_codes_remaining: 0,
+          created_at: "2026-12-01T00:00:00Z",
+          password_changed_at: null,
+        };
+      },
+      async updateProfile(patch) {
+        if (patch?.display_name !== undefined) mockState.profileName = patch.display_name;
+        if (patch?.email !== undefined) mockState.profileEmail = patch.email;
+        return {
+          has_account: false,
+          email: mockState.profileEmail,
+          display_name: mockState.profileName,
+          totp_enabled: false,
+          recovery_codes_remaining: 0,
+          created_at: "2026-12-01T00:00:00Z",
+          password_changed_at: null,
+        };
+      },
     };
   }
 
@@ -351,6 +377,14 @@ export function createClient({ demo = false, lang = "en" } = {}) {
     },
     disableTotp(password, code) {
       return request("POST", "/v1/auth/totp/disable", { body: { password, code } });
+    },
+    getProfile() {
+      return request("GET", "/v1/auth/me");
+    },
+    async updateProfile(patch) {
+      const res = await request("PATCH", "/v1/auth/me", { body: patch });
+      if (res?.display_name) setStoredSession(getStoredSession().token, res.display_name);
+      return res;
     },
     async signInWithToken(rawToken, displayName = "Dev Family") {
       const cleaned = String(rawToken || "").trim().replace(/^Bearer\s+/i, "");

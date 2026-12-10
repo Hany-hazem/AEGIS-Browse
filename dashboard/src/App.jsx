@@ -10,6 +10,7 @@ import StatsView from "./components/StatsView";
 import LedgerView from "./components/LedgerView";
 import AlertsView from "./components/AlertsView";
 import SettingsView from "./components/SettingsView";
+import ProfileView from "./components/ProfileView";
 import DownloadCard from "./components/DownloadCard";
 import ChildrenCard from "./components/ChildrenCard";
 
@@ -19,6 +20,7 @@ const TABS = [
   { id: "ledger", key: "navLedger" },
   { id: "alerts", key: "navAlerts" },
   { id: "settings", key: "navSettings" },
+  { id: "profile", key: "navProfile" },
 ];
 
 export default function App() {
@@ -112,6 +114,13 @@ export default function App() {
     setTab("home");
   }
 
+  function handleDisplayNameChanged(nextName) {
+    setDisplayName(nextName);
+    if (!demoMode) {
+      setStoredSession(getStoredSession().token, nextName);
+    }
+  }
+
   if (!signedIn && !demoMode) {
     return (
       <AuthScreen
@@ -195,6 +204,14 @@ export default function App() {
               {theme === "dark" ? t("themeLight") : t("themeDark")}
             </button>
 
+            <button
+              type="button"
+              className={`btn btn-sm ${tab === "profile" ? "btn-primary" : ""}`}
+              onClick={() => { setShowOnboarding(false); setTab("profile"); }}
+            >
+              {t("navProfile")}
+            </button>
+
             <button type="button" className="btn btn-sm" onClick={handleSignOut}>
               {t("signOut")}
             </button>
@@ -202,13 +219,13 @@ export default function App() {
         </div>
       </header>
 
-      {showDownload || (devicesLoaded && !deviceId) ? (
+      {showDownload || (tab !== "profile" && devicesLoaded && !deviceId) ? (
         <div className="main-content" style={{ paddingBottom: 0 }}>
           <DownloadCard t={t} />
         </div>
       ) : null}
 
-      {showOnboarding || (devicesLoaded && !deviceId) ? (
+      {tab !== "profile" && (showOnboarding || (devicesLoaded && !deviceId)) ? (
         <main className="main-content">
           <OnboardingFlow
             client={client}
@@ -222,23 +239,33 @@ export default function App() {
         </main>
       ) : (
         <>
-          <nav className="nav-tabs" aria-label="Dashboard sections">
-            <div className="nav-tabs-inner">
-              {TABS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`nav-tab ${tab === item.id ? "active" : ""}`}
-                  onClick={() => setTab(item.id)}
-                >
-                  {t(item.key)}
-                </button>
-              ))}
-            </div>
-          </nav>
+          {deviceId ? (
+            <nav className="nav-tabs" aria-label="Dashboard sections">
+              <div className="nav-tabs-inner">
+                {TABS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={`nav-tab ${tab === item.id ? "active" : ""}`}
+                    onClick={() => setTab(item.id)}
+                  >
+                    {t(item.key)}
+                  </button>
+                ))}
+              </div>
+            </nav>
+          ) : null}
 
           <main className="main-content">
-            {!devicesLoaded || !deviceId ? (
+            {tab === "profile" ? (
+              <ProfileView
+                client={client}
+                t={t}
+                displayName={displayName}
+                onDisplayNameChanged={handleDisplayNameChanged}
+                onBackToPairing={!deviceId ? () => { setTab("home"); setShowOnboarding(true); } : null}
+              />
+            ) : !devicesLoaded || !deviceId ? (
               <div className="card muted">{t("submitting")}</div>
             ) : tab === "home" ? (
               <DigestView

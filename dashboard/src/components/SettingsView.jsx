@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
 import categoriesDoc from "../mock/categories.json";
-import AccountSecurityCard from "./AccountSecurityCard";
 
 const AGE_BANDS = ["8-12", "13-15", "16-17"];
 const DIGEST_PERIODS = ["day", "week", "month", "year"];
@@ -288,8 +287,6 @@ export default function SettingsView({ client, deviceId, t, onLanguageChanged })
           </button>
         </form>
       ) : null}
-
-      <AccountSecurityCard client={client} t={t} />
     </div>
   );
 }
