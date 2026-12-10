@@ -274,6 +274,22 @@ labels, severe 4/4).
 - Same-day variance is real: the label-review run at 12:41 measured System 2 at p50 1.57 s with a 3.72 s worst (the two severe scam pages); minutes later this run measured 1.10–1.74 s. Strata load moves these numbers minute to minute — quote the band, not a point: **System 2 pages answer in roughly 1.1–3.7 s, typically ~1.1–1.6 s**. The 7–8 Dec figures (p50 1.31 s / p95 2.37 s) sit inside that band.
 - 8/14 pages routed to System 2 (57%, CI 33–79%); it changed the judges-only verdict on 3/8 — the escalation earns its latency.
 
+## Strata token/s, current stack, 10 Dec 2026 (afternoon)
+
+Re-measured three times on the adopted layout (Strata alone on the 4070 Ti, 256K context, shared with
+other agent traffic; worker-shaped requests, temperature 0, thinking off):
+
+- **Prompt-read (prefill) ~5,450–5,530 tok/s** by the slope method (an 18K-token page vs a 0.4K page, same
+  28-token verdict; three runs: 5,532 / 5,503 / 5,448). The 8 Dec layout table recorded **3,772 tok/s** —
+  the current server reads prompts ~1.5× faster.
+- **Free-generation decode ~175–178 tok/s** (three runs, 340–408 tokens each) vs **89 tok/s** recorded on
+  8 Dec and 28–32 tok/s in the llama.cpp era — roughly 2× the Strata figure, 6× the old one.
+- The short-page System 2 verdict is unchanged: 0.66–0.67 s (the 8 Dec row says 0.65–0.79 s) — that path is
+  bounded by the judges and routing, not by decode speed.
+- Method notes: schema-JSON answers arrive as one buffered chunk (no incremental streaming), free text
+  streams; `cached_tokens: 0` on every run, so these are cold reads. Older rows above are dated history —
+  the layout numbers move with the Strata version and the load on the card.
+
 ## To measure next
 
 - [x] Render (Frankfurt) round trip from Cairo: ~0.3 s per HTTPS request incl. handshake; worker WebSocket overhead: see the egress section
@@ -281,3 +297,4 @@ labels, severe 4/4).
 - [x] Keyword-filter baseline on the held-out set: 6/14, severe recall 0/4 (7 Dec)
 - [x] Held-out labels reviewed by Hany (10 Dec): the frozen set was re-run through the live pipeline (both System 1 judges + injection detector + System 2, fresh cache) — all 14 draft labels matched, severe 4/4 with real model answers (the one fail-closed page retested clean in 1.2 s); vocabulary checked online; the sheet is `docs/heldout_review_sheet.md` and Hany confirmed it with no changes. No relabel, no re-freeze.
 - [x] System 2 latency re-measured on the current stack (10 Dec): judges p50 510 ms; System 2 p50 1.10 s / p95 1.74 s (same-day band up to 3.7 s under Strata load)
+- [x] Strata token/s re-measured (10 Dec): prefill ~5,500 tok/s, decode ~176 tok/s — both faster than the 8 Dec rows (3,772 / 89)
