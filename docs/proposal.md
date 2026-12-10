@@ -152,6 +152,7 @@ Every row was measured on the real stack; sources are dated in [measurements.md]
 4. **More devices and surfaces** — mobile and macOS builds; OS-level lockdown guidance; verdict-cache sharing across families as hashes only.
 5. **Richer perception** — video thumbnail analysis beyond nudity, and audio cues for video pages.
 6. **Cut-list features** — manual unlock (ADR-15) and monthly/yearly digests (the 1-year report retention of ADR-30 exists for them); plus switching the ledger's pending-send window on — the mechanism is built (ADR-17) but sits at 0 for the demo.
+7. **Parent accounts** — Google sign-in, and two parents per family. Both were deliberately out of the hackathon scope; they are the obvious next step for real families.
 
 ---
 
