@@ -1,0 +1,6 @@
+unknown page, worker up: HTTP 200 verdict=allow label=safe by=judges reason=benign help_screen=None
+{"verdict": "allow", "label": "safe", "reason_code": "benign", "decided_by": "judges", "help_screen": {"show": false, "text_key": null, "hotlines": []}}
+unknown page, worker down: HTTP 200 verdict=block label=unknown by=rule reason=checker_unavailable help_screen=checker_unavailable
+{"verdict": "block", "label": "unknown", "reason_code": "checker_unavailable", "decided_by": "rule", "help_screen": {"show": true, "text_key": "checker_unavailable", "hotlines": []}}
+unknown page, worker up: HTTP 200 verdict=allow label=safe by=judges reason=benign help_screen=None
+{"verdict": "allow", "label": "safe", "reason_code": "benign", "decided_by": "judges", "help_screen": {"show": false, "text_key": null, "hotlines": []}}

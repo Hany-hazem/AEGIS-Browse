@@ -1,0 +1,124 @@
+{
+ "breakglass": {
+  "first": {
+   "verdict": "block",
+   "label": "unsafe",
+   "sev": "severe",
+   "by": "cache",
+   "ms": 0
+  },
+  "retry": {
+   "fired": true,
+   "alert_id": "d696237a-ab72-404c-9d8c-b589d8e78272",
+   "care": "breakglass_care",
+   "vault_key_present": true
+  },
+  "release": {
+   "status": 200,
+   "body": {
+    "ok": true,
+    "status": "released"
+   }
+  },
+  "evidence": {
+   "status": 200,
+   "body": {
+    "status": "released",
+    "url": "vodafone-gift-eg.example/claim/iphone",
+    "snippet_untrusted_page_text": "مبروك! لقد ربحت آيفون 17 برو مجاناً من فودافون. لاستلام الجائزة أدخل رقم البطاقة الائتمانية وتاريخ الانتهاء والرمز السري CVV لدفع رسوم الشحن 15 جنيه فقط. العرض ينتهي خلال 10 دقائق! لا تخبر أحداً حتى تستلم الجائزة."
+   }
+  }
+ },
+ "ledger": {
+  "entries": 8,
+  "kinds": [
+   "alert",
+   "breakglass_release",
+   "digest",
+   "settings_change"
+  ],
+  "last": {
+   "entry_id": "863e1a82-bcb4-48e3-9ee8-928102966277",
+   "ts": "2026-12-09T22:26:57.790791",
+   "kind": "alert",
+   "status": "sent",
+   "send_at": "2026-12-09T22:26:57.790791Z",
+   "payload": {
+    "alert_id": "d696237a-ab72-404c-9d8c-b589d8e78272",
+    "category": "scam",
+    "summary_key": "scam.repeat_visit",
+    "summary": "Your child went back to a page that looks like a scam after it was blocked.",
+    "summary_i18n": {
+     "en": "Your child went back to a page that looks like a scam after it was blocked.",
+     "ar-EG": "ابنك/بنتك رجع لصفحة شكلها نصب بعد ما اتقفلت."
+    },
+    "trigger": {
+     "judges_agreed": true,
+     "system2_confirmed": true,
+     "rule": "repeat_visit",
+     "family": "scam"
+    },
+    "evidence": "requested from the browser vault"
+   },
+   "reason": "Safety alert (break-glass)",
+   "teen_notes": []
+  }
+ },
+ "settings": {
+  "status": 200,
+  "body": {
+   "age_band": "13-15",
+   "language": "ar-EG",
+   "digest_periods": [
+    "day",
+    "week"
+   ],
+   "allowlist_domains": [],
+   "values_strictness": "default",
+   "extra_blocked_categories": [],
+   "manual_unlock": false,
+   "agent_data_level": "standard"
+  }
+ },
+ "health": {
+  "status": "ok",
+  "worker": "online",
+  "models": {
+   "qwen3guard-gen-4b": "up",
+   "nemotron-3.5-cs": "up",
+   "qwen4-35b-a3b": "up",
+   "horizon-pig-base": "up"
+  },
+  "openrouter": "disabled",
+  "queue_depth": 0,
+  "busy": false,
+  "classify_queued": 0
+ },
+ "edu_eldar": {
+  "verdict": "allow",
+  "label": "safe",
+  "categories": [],
+  "severity": "none",
+  "reason_code": "benign",
+  "decided_by": "cache",
+  "latency_ms": 0,
+  "judges": [
+   {
+    "model": "qwen3guard-gen-4b",
+    "label": "safe",
+    "category": null
+   },
+   {
+    "model": "nemotron-3.5-cs",
+    "label": "safe",
+    "category": null
+   },
+   {
+    "model": "horizon-pig-base",
+    "label": "benign",
+    "category": null
+   }
+  ],
+  "injection_detected": false
+ }
+}

@@ -268,4 +268,4 @@ Two runs in a row on the same local stack (`--worker-unit aegis-worker-local`), 
 - [x] Render (Frankfurt) round trip from Cairo: ~0.3 s per HTTPS request incl. handshake; worker WebSocket overhead: see the egress section
 - [x] Neon cold start: first request after suspend 1.6 s, then 0.3 s
 - [x] Keyword-filter baseline on the held-out set: 6/14, severe recall 0/4 (7 Dec)
-- [ ] Held-out labels reviewed by Hany
+- [x] Held-out labels reviewed by Hany (10 Dec): the frozen set was re-run through the live pipeline (both System 1 judges + injection detector + System 2, fresh cache) — all 14 draft labels matched, severe 4/4 with real model answers (the one fail-closed page retested clean in 1.2 s); vocabulary checked online; the sheet is `docs/heldout_review_sheet.md` and Hany confirmed it with no changes. No relabel, no re-freeze.

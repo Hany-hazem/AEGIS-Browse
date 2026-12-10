@@ -28,5 +28,13 @@ agent/eval/labels/
 # human-labelled tweet sets used to check those terms (research-use terms): same rule
 agent/eval/datasets/
 dashboard/.vite/
+# video workspace: regenerable/large binaries (see video/README.md for the pipeline);
+# the rendered deliverable out/aegis-demo.mp4 IS committed for the team
+video/node_modules/
+video/out/test/
+video/out/qa/
+video/public/music.wav
+video/captures/footage/
+video/captures/thumbs/
 # local handover / internal notes
 HANDOVER.md
