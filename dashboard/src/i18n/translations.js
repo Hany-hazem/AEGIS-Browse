@@ -157,6 +157,8 @@ export const TRANSLATIONS = {
     profileBackToPairing: "Back to device pairing",
     profileDemoNote: "You are in Demo mode. Display name edits stay in memory; sign in with a real account to manage passwords or two-factor authentication.",
     profileTokenNote: "Signed in with a family JWT token. Password and two-factor authentication settings require an email/password parent account.",
+    profileLoadError: "Could not load your profile from the server. Please try again.",
+    securityLoadError: "Could not load account security settings from the server. Please try again.",
 
     // Periods
     periodDay: "Day",
@@ -503,6 +505,8 @@ export const TRANSLATIONS = {
     profileBackToPairing: "رجوع لربط الجهاز",
     profileDemoNote: "أنت في وضع التجربة. تعديل الاسم محفوظ مؤقتاً؛ سجل دخول بحساب حقيقي لإدارة كلمة المرور أو التحقق بخطوتين.",
     profileTokenNote: "تم الدخول بتوكن العيلة (JWT). إعدادات كلمة المرور والتحقق بخطوتين متاحة لحسابات البريد وكلمة المرور.",
+    profileLoadError: "مقدرناش نحمّل ملفك من السيرفر. جرّب تاني.",
+    securityLoadError: "مقدرناش نحمّل إعدادات أمان الحساب من السيرفر. جرّب تاني.",
 
     periodDay: "يوم",
     periodWeek: "أسبوع",

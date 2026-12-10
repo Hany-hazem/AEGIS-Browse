@@ -5,6 +5,7 @@ import { ApiError } from "../api/client";
 export default function AccountSecurityCard({ client, t, onChanged }) {
   const [status, setStatus] = useState(null);
   const [statusLoaded, setStatusLoaded] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [setupData, setSetupData] = useState(null);
   const [qrUrl, setQrUrl] = useState("");
   const [enableCode, setEnableCode] = useState("");
@@ -24,33 +25,46 @@ export default function AccountSecurityCard({ client, t, onChanged }) {
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
 
+  function apiErrorMessage(e) {
+    if (e instanceof ApiError) {
+      if (e.status === 429) return t("errRateLimit");
+      if (e.status === 401) return t("errUnauthorized");
+      if (typeof e.detail === "string" && e.detail) return e.detail;
+    }
+    return t("errGeneric");
+  }
+
+  function loadErrorMessage(e) {
+    if (e instanceof ApiError && e.status === 401) return t("errUnauthorized");
+    if (e instanceof ApiError && e.status === 429) return t("errRateLimit");
+    return t("securityLoadError");
+  }
+
   const loadStatus = useCallback(async () => {
     if (client.isDemo) {
       setStatusLoaded(true);
       return;
     }
+    setLoadError("");
+    setStatusLoaded(false);
     try {
       const s = await client.getTotpStatus();
       setStatus(s);
-    } catch {
+      setLoadError("");
+    } catch (e) {
       setStatus(null);
+      setLoadError(loadErrorMessage(e));
     } finally {
       setStatusLoaded(true);
     }
-  }, [client]);
+  }, [client, t]);
 
   useEffect(() => {
     loadStatus();
   }, [loadStatus]);
 
   function showApiError(e) {
-    if (e instanceof ApiError) {
-      if (e.status === 429) setErr(t("errRateLimit"));
-      else if (typeof e.detail === "string") setErr(e.detail);
-      else setErr(t("errGeneric"));
-    } else {
-      setErr(t("errGeneric"));
-    }
+    setErr(apiErrorMessage(e));
   }
 
   async function handleStartSetup() {
@@ -168,6 +182,18 @@ export default function AccountSecurityCard({ client, t, onChanged }) {
     return (
       <div className="card muted" style={{ marginTop: 20 }}>
         {t("submitting")}
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="card" style={{ marginTop: 20 }}>
+        <h2 style={{ marginBottom: 4 }}>{t("secHeading")}</h2>
+        <div className="error-box" role="alert">{loadError}</div>
+        <button type="button" className="btn btn-sm" onClick={loadStatus}>
+          {t("refreshBtn")}
+        </button>
       </div>
     );
   }

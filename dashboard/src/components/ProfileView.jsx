@@ -20,22 +20,32 @@ export default function ProfileView({ client, t, displayName, onDisplayNameChang
   const [emailPw, setEmailPw] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [savingEmail, setSavingEmail] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [err, setErr] = useState("");
   const [msg, setMsg] = useState("");
 
+  function loadErrorMessage(e) {
+    if (e instanceof ApiError && e.status === 401) return t("errUnauthorized");
+    if (e instanceof ApiError && e.status === 429) return t("errRateLimit");
+    return t("profileLoadError");
+  }
+
   const loadProfile = useCallback(async () => {
     setLoading(true);
+    setLoadError("");
     try {
       const res = await client.getProfile();
       setProfile(res);
+      setLoadError("");
       if (res?.display_name !== undefined) setNameInput(res.display_name);
       if (res?.email !== undefined && res.email !== null) setEmailInput(res.email);
-    } catch {
+    } catch (e) {
       setProfile(null);
+      setLoadError(loadErrorMessage(e));
     } finally {
       setLoading(false);
     }
-  }, [client]);
+  }, [client, t]);
 
   useEffect(() => {
     loadProfile();
@@ -44,7 +54,8 @@ export default function ProfileView({ client, t, displayName, onDisplayNameChang
   function showApiError(e) {
     if (e instanceof ApiError) {
       if (e.status === 429) setErr(t("errRateLimit"));
-      else if (typeof e.detail === "string") setErr(e.detail);
+      else if (e.status === 401) setErr(t("errUnauthorized"));
+      else if (typeof e.detail === "string" && e.detail) setErr(e.detail);
       else setErr(t("errGeneric"));
     } else {
       setErr(t("errGeneric"));
@@ -138,6 +149,15 @@ export default function ProfileView({ client, t, displayName, onDisplayNameChang
                   : t("totpStatusDisabled")}
               </span>
             ) : null}
+          </div>
+        ) : null}
+
+        {!loading && loadError && !profile ? (
+          <div style={{ marginBottom: 16 }}>
+            <div className="error-box" role="alert">{loadError}</div>
+            <button type="button" className="btn btn-sm" onClick={loadProfile}>
+              {t("refreshBtn")}
+            </button>
           </div>
         ) : null}
 
