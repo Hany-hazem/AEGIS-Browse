@@ -134,10 +134,10 @@ export const SCENES: SceneTiming[] = [
   "id": "outro",
   "voice": "s10_outro",
   "from": 8705,
-  "dur": 237,
+  "dur": 129,
   "voiceFrom": 8716,
-  "voiceDur": 191
+  "voiceDur": 82
  }
 ];
-export const NARRATION_WINDOWS = [{"from":11,"to":233},{"from":256,"to":556},{"from":576,"to":992},{"from":1015,"to":1620},{"from":1649,"to":2432},{"from":2455,"to":3250},{"from":3279,"to":3676},{"from":3698,"to":4371},{"from":4394,"to":4582},{"from":4605,"to":5287},{"from":5329,"to":5955},{"from":5978,"to":6406},{"from":6429,"to":6909},{"from":6980,"to":7652},{"from":7684,"to":8049},{"from":8073,"to":8694},{"from":8716,"to":8906}];
-export const TOTAL_FRAMES = 8942;
+export const NARRATION_WINDOWS = [{"from":11,"to":233},{"from":256,"to":556},{"from":576,"to":992},{"from":1015,"to":1620},{"from":1649,"to":2432},{"from":2455,"to":3250},{"from":3279,"to":3676},{"from":3698,"to":4371},{"from":4394,"to":4582},{"from":4605,"to":5287},{"from":5329,"to":5955},{"from":5978,"to":6406},{"from":6429,"to":6909},{"from":6980,"to":7652},{"from":7684,"to":8049},{"from":8073,"to":8694},{"from":8716,"to":8798}];
+export const TOTAL_FRAMES = 8834;

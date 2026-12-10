@@ -89,7 +89,6 @@ export const CAPTIONS: Cue[] = [
   { start: 277.920, end: 281.880, text: "The demo suite: seven of seven checks passing." },
   { start: 281.900, end: 286.140, text: "A daily digest written by the model, in Egyptian Arabic." },
   { start: 286.160, end: 289.700, text: "Four models, one family, zero third-party trackers." },
-  { start: 290.533, end: 291.613, text: "Aegis Browser." },
-  { start: 291.633, end: 295.793, text: "For UN SDG three, four, and sixteen point two." },
-  { start: 295.813, end: 296.713, text: "Protects without spying." },
+  { start: 290.533, end: 291.933, text: "Aegis Browser." },
+  { start: 291.953, end: 293.073, text: "Protects without spying." },
 ];

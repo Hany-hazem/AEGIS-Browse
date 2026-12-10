@@ -46,7 +46,6 @@ export const Intro: React.FC = () => {
           delay={Math.round(2.2 * fps)}
           style={{position: 'absolute', bottom: 70, display: 'flex', gap: 16}}
         >
-          <Pill>UN SDG 3 · 4 · 16.2</Pill>
           <Pill>Firefox · runs on our own AI servers</Pill>
         </Rise>
       </div>

@@ -347,13 +347,9 @@ A daily digest written by the model, in Egyptian Arabic.
 Four models, one family, zero third-party trackers.
 
 88
-00:04:50,533 --> 00:04:51,613
+00:04:50,533 --> 00:04:51,933
 Aegis Browser.
 
 89
-00:04:51,633 --> 00:04:55,793
-For UN SDG three, four, and sixteen point two.
-
-90
-00:04:55,813 --> 00:04:56,713
+00:04:51,953 --> 00:04:53,073
 Protects without spying.
