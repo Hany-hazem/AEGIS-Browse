@@ -41,6 +41,20 @@ class ParentRow(Base):
     password_hash: Mapped[str] = mapped_column(String(200))
     family_id: Mapped[str] = mapped_column(String(36), ForeignKey("families.family_id"))
     display_name: Mapped[str] = mapped_column(String(100), default="Family")
+    totp_secret_enc: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    totp_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    recovery_codes_hash: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    password_changed_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    created_at: Mapped[datetime] = mapped_column(default=now)
+
+
+class PasswordResetToken(Base):
+    __tablename__ = "password_reset_tokens"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    parent_id: Mapped[str] = mapped_column(String(36), ForeignKey("parents.parent_id"), index=True)
+    expires_at: Mapped[datetime] = mapped_column()
+    used: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(default=now)
 
 
@@ -73,18 +87,33 @@ class Device(Base):
 
 
 # Columns added after the first deploy: create_all() makes new tables but never alters old ones.
-_ADDED = {"devices": {"child_id": "VARCHAR(36)", "label": "VARCHAR(40)", "platform": "VARCHAR(20)",
-                      "last_seen": "TIMESTAMP WITH TIME ZONE"}}
+_ADDED = {
+    "devices": {
+        "child_id": "VARCHAR(36)",
+        "label": "VARCHAR(40)",
+        "platform": "VARCHAR(20)",
+        "last_seen": "TIMESTAMP WITH TIME ZONE",
+    },
+    "parents": {
+        "totp_secret_enc": ("BYTEA", "BLOB"),
+        "totp_enabled": ("BOOLEAN NOT NULL DEFAULT FALSE", "BOOLEAN NOT NULL DEFAULT 0"),
+        "totp_last_step": "INTEGER",
+        "recovery_codes_hash": "JSON",
+        "password_changed_at": "TIMESTAMP WITH TIME ZONE",
+    },
+}
 
 
 def _add_missing_columns(eng) -> None:  # noqa: ANN001
     insp = inspect(eng)
+    is_pg = eng.dialect.name == "postgresql"
     for table, cols in _ADDED.items():
         have = {c["name"] for c in insp.get_columns(table)}
         with eng.begin() as c:
             for name, typ in cols.items():
                 if name not in have:
-                    c.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {typ}"))
+                    ddl = typ[0 if is_pg else 1] if isinstance(typ, tuple) else typ
+                    c.execute(text(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}"))
 
 
 def siblings(device_id: str) -> list[str]:

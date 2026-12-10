@@ -8,7 +8,8 @@ from datetime import date, timedelta
 
 from sqlalchemy import delete, select, update
 
-from aegis.store.db import AlertRow, DailyReportRow, LedgerNoteRow, LedgerRow, PairCode, VerdictCacheRow, now, session
+from aegis.store.db import (AlertRow, DailyReportRow, LedgerNoteRow, LedgerRow, PairCode, PasswordResetToken,
+                            VerdictCacheRow, now, session)
 
 log = logging.getLogger("aegis.retention")
 EVIDENCE_DAYS = 30
@@ -34,6 +35,9 @@ def purge() -> None:
         dig = s.execute(delete(LedgerRow).where(LedgerRow.entry_id.in_(old))).rowcount
         cac = s.execute(delete(VerdictCacheRow).where(VerdictCacheRow.expires_at < t)).rowcount
         pc = s.execute(delete(PairCode).where((PairCode.used.is_(True)) | (PairCode.expires_at < t))).rowcount
+        prt = s.execute(delete(PasswordResetToken).where((PasswordResetToken.used.is_(True))
+                                                         | (PasswordResetToken.expires_at < t))).rowcount
         s.commit()
     _last_run = t.date()  # only once it worked: a DB error retries on the next report, not tomorrow (idempotent)
-    log.info("retention: evidence expired=%d reports=%d digests=%d cache=%d pair_codes=%d", ev, rep, dig, cac, pc)
+    log.info("retention: evidence expired=%d reports=%d digests=%d cache=%d pair_codes=%d reset_tokens=%d",
+             ev, rep, dig, cac, pc, prt)

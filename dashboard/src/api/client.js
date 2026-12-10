@@ -262,6 +262,33 @@ export function createClient({ demo = false, lang = "en" } = {}) {
         });
         return { ok: true, changed };
       },
+      async verifyLoginTotp() {
+        return { token: "demo", display_name: "Demo Family", totp_enabled: false };
+      },
+      async forgotPassword() {
+        return { ok: true, email_configured: false };
+      },
+      async resetPassword() {
+        return { ok: true };
+      },
+      async resetPasswordWithTotp() {
+        return { ok: true };
+      },
+      async changePassword() {
+        return { ok: true };
+      },
+      async getTotpStatus() {
+        return { enabled: false, recovery_codes_remaining: 0, has_account: false };
+      },
+      async setupTotp() {
+        return { secret: "DEMO", otpauth_uri: "" };
+      },
+      async enableTotp() {
+        return { enabled: true, recovery_codes: [] };
+      },
+      async disableTotp() {
+        return { enabled: false };
+      },
     };
   }
 
@@ -275,13 +302,55 @@ export function createClient({ demo = false, lang = "en" } = {}) {
       setStoredSession(res.token, res.display_name || displayName);
       return res;
     },
-    async login(email, password) {
+    async login(email, password, totpCode) {
+      const body = { email, password };
+      if (totpCode) body.totp_code = totpCode;
       const res = await request("POST", "/v1/auth/login", {
-        body: { email, password },
+        body,
         auth: false,
       });
-      setStoredSession(res.token, res.display_name || "");
+      if (res.token) setStoredSession(res.token, res.display_name || "");
       return res;
+    },
+    async verifyLoginTotp(challengeToken, code) {
+      const res = await request("POST", "/v1/auth/login/totp", {
+        body: { challenge_token: challengeToken, code },
+        auth: false,
+      });
+      if (res.token) setStoredSession(res.token, res.display_name || "");
+      return res;
+    },
+    forgotPassword(email) {
+      return request("POST", "/v1/auth/password/forgot", { body: { email }, auth: false });
+    },
+    resetPassword(token, newPassword) {
+      return request("POST", "/v1/auth/password/reset", {
+        body: { token, new_password: newPassword },
+        auth: false,
+      });
+    },
+    resetPasswordWithTotp(email, code, newPassword) {
+      return request("POST", "/v1/auth/password/reset-totp", {
+        body: { email, code, new_password: newPassword },
+        auth: false,
+      });
+    },
+    changePassword(currentPassword, newPassword, totpCode) {
+      const body = { current_password: currentPassword, new_password: newPassword };
+      if (totpCode) body.totp_code = totpCode;
+      return request("POST", "/v1/auth/password/change", { body });
+    },
+    getTotpStatus() {
+      return request("GET", "/v1/auth/totp/status");
+    },
+    setupTotp() {
+      return request("POST", "/v1/auth/totp/setup");
+    },
+    enableTotp(code) {
+      return request("POST", "/v1/auth/totp/enable", { body: { code } });
+    },
+    disableTotp(password, code) {
+      return request("POST", "/v1/auth/totp/disable", { body: { password, code } });
     },
     async signInWithToken(rawToken, displayName = "Dev Family") {
       const cleaned = String(rawToken || "").trim().replace(/^Bearer\s+/i, "");

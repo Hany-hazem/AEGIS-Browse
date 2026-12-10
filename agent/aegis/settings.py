@@ -46,6 +46,14 @@ class ServerSettings(BaseSettings):
     aegis_download_windows: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-windows-x64-setup.exe"
     aegis_download_linux: str = "https://github.com/Hany-hazem/AEGIS-Browse/releases/latest/download/AEGIS-beta-linux-amd64.deb"
     allowed_origins: str = "http://localhost:5173,http://127.0.0.1:5173"  # comma-separated CORS origins for the static dashboard
+    # Password reset email (Resend HTTP API preferred on Render, SMTP optional)
+    dashboard_url: str = "http://localhost:5173"
+    resend_api_key: str = ""
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    email_from: str = "AEGIS-Browse <noreply@aegis-browse.example>"
 
 
 @lru_cache

@@ -67,7 +67,7 @@ def parent(authorization: str | None = Header(default=None)) -> ParentPrincipal:
         if not hmac.compare_digest(want, sig) or json.loads(_unb64(head)).get("alg") != "HS256":
             raise ValueError
         claims = json.loads(_unb64(body))
-        if int(claims["exp"]) < time.time():
+        if int(claims["exp"]) < time.time() or claims.get("purpose"):
             raise ValueError
         return ParentPrincipal(family_id=str(claims["family_id"]))
     except (ValueError, KeyError, json.JSONDecodeError):
