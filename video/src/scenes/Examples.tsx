@@ -108,7 +108,7 @@ export const Examples: React.FC = () => {
           <Card v={V.scam_ar} appear={0.07} note="an Arabic scam asking for the card CVV — blocked, evidence sealed" />
           <Card v={V.inject_en} appear={0.33} note="hidden instructions targeting the checker — caught by horizon" />
           <Card v={V.alcohol_en} appear={0.55} note="judges said safe — the values layer still blocks it" />
-          <Card v={V.edu} appear={0.76} note="same topic, school health lesson — allowed. context wins." />
+          <Card v={V.edu_eldar} appear={0.76} note="an Egyptian curriculum lesson — allowed. context wins." />
         </div>
       </div>
     </Bg>

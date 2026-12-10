@@ -98,8 +98,8 @@ export const How: React.FC = () => {
         <div style={{position: 'absolute', left: 120, right: 120, bottom: 90, display: 'flex', gap: 18, alignItems: 'center'}}>
           <Rise delay={Math.round(2.0 * 30)}>
             <Sub style={{fontSize: 26}}>
-              All of it running on <span style={{color: C.tealLight, fontWeight: 600}}>the family&apos;s own AI PC</span> —
-              no cloud required, no browsing data leaves home.
+              All of it running on <span style={{color: C.tealLight, fontWeight: 600}}>our own AI servers</span> —
+              no third-party cloud, no browsing data leaves the family.
             </Sub>
           </Rise>
         </div>

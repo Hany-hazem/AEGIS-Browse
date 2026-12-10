@@ -6,82 +6,138 @@ export const SCENES: SceneTiming[] = [
   "id": "intro",
   "voice": "s01_intro",
   "from": 0,
-  "dur": 260,
-  "voiceFrom": 15,
+  "dur": 232,
+  "voiceFrom": 11,
   "voiceDur": 209
  },
  {
   "id": "tradeoff",
   "voice": "s02_tradeoff",
-  "from": 260,
-  "dur": 346,
-  "voiceFrom": 275,
+  "from": 232,
+  "dur": 320,
+  "voiceFrom": 243,
   "voiceDur": 301
  },
  {
   "id": "how",
   "voice": "s03_how",
-  "from": 606,
-  "dur": 492,
-  "voiceFrom": 621,
-  "voiceDur": 441
+  "from": 552,
+  "dur": 439,
+  "voiceFrom": 563,
+  "voiceDur": 416
+ },
+ {
+  "id": "arch",
+  "voice": "s11_arch",
+  "from": 991,
+  "dur": 732,
+  "voiceFrom": 1002,
+  "voiceDur": 704
  },
  {
   "id": "examples",
   "voice": "s04_examples",
-  "from": 1099,
-  "dur": 605,
-  "voiceFrom": 1114,
-  "voiceDur": 545
+  "from": 1723,
+  "dur": 790,
+  "voiceFrom": 1734,
+  "voiceDur": 767
+ },
+ {
+  "id": "moreverdicts",
+  "voice": "s13_more",
+  "from": 2513,
+  "dur": 716,
+  "voiceFrom": 2524,
+  "voiceDur": 687
  },
  {
   "id": "breakglass",
   "voice": "s05_breakglass",
-  "from": 1704,
-  "dur": 448,
-  "voiceFrom": 1719,
+  "from": 3229,
+  "dur": 420,
+  "voiceFrom": 3240,
   "voiceDur": 397
+ },
+ {
+  "id": "vault",
+  "voice": "s12_vault",
+  "from": 3649,
+  "dur": 696,
+  "voiceFrom": 3660,
+  "voiceDur": 673
  },
  {
   "id": "help",
   "voice": "s06_help",
-  "from": 2152,
-  "dur": 246,
-  "voiceFrom": 2167,
+  "from": 4344,
+  "dur": 211,
+  "voiceFrom": 4355,
   "voiceDur": 189
+ },
+ {
+  "id": "ext",
+  "voice": "s15_ext",
+  "from": 4555,
+  "dur": 723,
+  "voiceFrom": 4566,
+  "voiceDur": 683
+ },
+ {
+  "id": "resilience",
+  "voice": "s14_res",
+  "from": 5279,
+  "dur": 736,
+  "voiceFrom": 5290,
+  "voiceDur": 714
  },
  {
   "id": "proof",
   "voice": "s07_proof",
-  "from": 2398,
-  "dur": 486,
-  "voiceFrom": 2413,
+  "from": 6015,
+  "dur": 451,
+  "voiceFrom": 6026,
   "voiceDur": 429
  },
  {
   "id": "dashboard",
   "voice": "s08_dashboard",
-  "from": 2883,
-  "dur": 661,
-  "voiceFrom": 2898,
+  "from": 6466,
+  "dur": 551,
+  "voiceFrom": 6477,
   "voiceDur": 481
+ },
+ {
+  "id": "settings",
+  "voice": "s16_set",
+  "from": 7017,
+  "dur": 704,
+  "voiceFrom": 7028,
+  "voiceDur": 673
  },
  {
   "id": "privacy",
   "voice": "s09_privacy",
-  "from": 3544,
-  "dur": 417,
-  "voiceFrom": 3559,
+  "from": 7722,
+  "dur": 388,
+  "voiceFrom": 7733,
   "voiceDur": 366
+ },
+ {
+  "id": "recap",
+  "voice": "s17_recap",
+  "from": 8110,
+  "dur": 644,
+  "voiceFrom": 8121,
+  "voiceDur": 621
  },
  {
   "id": "outro",
   "voice": "s10_outro",
-  "from": 3961,
-  "dur": 379,
-  "voiceFrom": 3976,
-  "voiceDur": 274
+  "from": 8754,
+  "dur": 221,
+  "voiceFrom": 8765,
+  "voiceDur": 175
  }
 ];
-export const NARRATION_WINDOWS = [{"from":15,"to":224},{"from":275,"to":576},{"from":621,"to":1062},{"from":1114,"to":1659},{"from":1719,"to":2116},{"from":2167,"to":2356},{"from":2413,"to":2842},{"from":2898,"to":3379},{"from":3559,"to":3925},{"from":3976,"to":4250}];
-export const TOTAL_FRAMES = 4340;
+export const NARRATION_WINDOWS = [{"from":11,"to":220},{"from":243,"to":543},{"from":563,"to":979},{"from":1002,"to":1705},{"from":1734,"to":2501},{"from":2524,"to":3211},{"from":3240,"to":3637},{"from":3660,"to":4333},{"from":4355,"to":4543},{"from":4566,"to":5248},{"from":5290,"to":6003},{"from":6026,"to":6454},{"from":6477,"to":6957},{"from":7028,"to":7700},{"from":7733,"to":8098},{"from":8121,"to":8742},{"from":8765,"to":8939}];
+export const TOTAL_FRAMES = 8975;

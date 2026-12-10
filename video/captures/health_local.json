@@ -1,1 +1,14 @@
-{"status":"ok","worker":"online","models":{"qwen3guard-gen-4b":"down","nemotron-3.5-cs":"down","qwen4-35b-a3b":"up","horizon-pig-base":"up"},"openrouter":"disabled","queue_depth":0,"busy":false,"classify_queued":0}
+{
+    "status": "ok",
+    "worker": "online",
+    "models": {
+        "qwen3guard-gen-4b": "up",
+        "nemotron-3.5-cs": "up",
+        "qwen4-35b-a3b": "up",
+        "horizon-pig-base": "up"
+    },
+    "openrouter": "disabled",
+    "queue_depth": 0,
+    "busy": false,
+    "classify_queued": 0
+}

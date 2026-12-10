@@ -4,20 +4,28 @@ import {readFileSync, writeFileSync} from 'node:fs';
 
 const dur = JSON.parse(readFileSync('public/voice/durations.json', 'utf8'));
 const FPS = 30;
-const LEAD = 0.5;
+const LEAD = 0.35;
 
-// extra: seconds of visual-only time after the voice ends (footage tours need it)
+// extra: seconds of visual-only time after the voice ends (footage tours need it).
+// Budgeted so total ≈ 5:00 with 282.8s of measured narration.
 const PLAN = [
-  {id: 'intro', voice: 's01_intro', extra: 1.2},
-  {id: 'tradeoff', voice: 's02_tradeoff', extra: 1.0},
-  {id: 'how', voice: 's03_how', extra: 1.2},
-  {id: 'examples', voice: 's04_examples', extra: 1.5},
-  {id: 'breakglass', voice: 's05_breakglass', extra: 1.2},
-  {id: 'help', voice: 's06_help', extra: 1.4},
-  {id: 'proof', voice: 's07_proof', extra: 1.4},
-  {id: 'dashboard', voice: 's08_dashboard', extra: 5.5},
-  {id: 'privacy', voice: 's09_privacy', extra: 1.2},
-  {id: 'outro', voice: 's10_outro', extra: 3.0},
+  {id: 'intro', voice: 's01_intro', extra: 0.4},
+  {id: 'tradeoff', voice: 's02_tradeoff', extra: 0.3},
+  {id: 'how', voice: 's03_how', extra: 0.4},
+  {id: 'arch', voice: 's11_arch', extra: 0.6},
+  {id: 'examples', voice: 's04_examples', extra: 0.4},
+  {id: 'moreverdicts', voice: 's13_more', extra: 0.6},
+  {id: 'breakglass', voice: 's05_breakglass', extra: 0.4},
+  {id: 'vault', voice: 's12_vault', extra: 0.4},
+  {id: 'help', voice: 's06_help', extra: 0.4},
+  {id: 'ext', voice: 's15_ext', extra: 1.0},
+  {id: 'resilience', voice: 's14_res', extra: 0.4},
+  {id: 'proof', voice: 's07_proof', extra: 0.4},
+  {id: 'dashboard', voice: 's08_dashboard', extra: 2.0},
+  {id: 'settings', voice: 's16_set', extra: 0.7},
+  {id: 'privacy', voice: 's09_privacy', extra: 0.4},
+  {id: 'recap', voice: 's17_recap', extra: 0.4},
+  {id: 'outro', voice: 's10_outro', extra: 1.2},
 ];
 
 let t = 0;

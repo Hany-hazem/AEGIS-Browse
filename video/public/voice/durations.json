@@ -1,12 +1,19 @@
 {
  "s01_intro": 6.974,
  "s02_tradeoff": 10.033,
- "s03_how": 14.713,
- "s04_examples": 18.183,
+ "s03_how": 13.872,
+ "s11_arch": 23.462,
+ "s04_examples": 25.58,
+ "s13_more": 22.911,
  "s05_breakglass": 13.236,
+ "s12_vault": 22.438,
  "s06_help": 6.288,
+ "s15_ext": 22.764,
+ "s14_res": 23.796,
  "s07_proof": 14.289,
  "s08_dashboard": 16.021,
+ "s16_set": 22.423,
  "s09_privacy": 12.196,
- "s10_outro": 9.123
+ "s17_recap": 20.707,
+ "s10_outro": 5.817
 }

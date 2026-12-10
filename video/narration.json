@@ -1,12 +1,70 @@
 [
-  {"id": "s01_intro", "text": "This is AEGIS Browse. A safety browser for Egyptian children and teens, that protects without spying."},
-  {"id": "s02_tradeoff", "text": "Every safety filter makes a trade off. Block too much and learning stops. Watch too much and privacy dies. AEGIS chooses a third way."},
-  {"id": "s03_how", "text": "Every unknown page is checked before it opens. Deterministic rules first, then two safety judges, then a full language model that understands context. All of it running on the family's own A I PC."},
-  {"id": "s04_examples", "text": "A scam page in Arabic? Blocked, with the evidence sealed in an encrypted vault. A prompt injection attempt? Caught. A party drinks page? The values layer blocks it. But a school health lesson about alcohol? Allowed, because context wins."},
-  {"id": "s05_breakglass", "text": "When something severe happens, the parent decides. Break glass: the exact page text is released only to a logged, audited emergency. And the teen sees the very same entry in their shared ledger."},
-  {"id": "s06_help", "text": "Self harm content never gets a scary block screen. It gets care. Egyptian helplines, one tap away."},
-  {"id": "s07_proof", "text": "This is not a mock up. The demo suite runs eight scenarios against the live A P I. Classification, escalation, vault release, and a daily digest written in Egyptian Arabic. All of it passing, just now."},
-  {"id": "s08_dashboard", "text": "And the parent dashboard is calm by design. No scores, no surveillance. Green, yellow, or red per area, with a digest the A I writes in English or Egyptian Arabic, and a shared ledger both sides see word for word."},
-  {"id": "s09_privacy", "text": "Privacy is the architecture. No browsing history, no raw pages, no chat logs. The server keeps only aggregate labels and counts. Query strings never leave the device."},
-  {"id": "s10_outro", "text": "AEGIS Browse. Built for the AOU Egypt A I Hackathon, for UN SDG three, four, and sixteen point two. Protects without spying."}
+ {
+  "id": "s01_intro",
+  "text": "This is AEGIS Browse. A safety browser for Egyptian children and teens, that protects without spying."
+ },
+ {
+  "id": "s02_tradeoff",
+  "text": "Every safety filter makes a trade off. Block too much and learning stops. Watch too much and privacy dies. AEGIS chooses a third way."
+ },
+ {
+  "id": "s03_how",
+  "text": "Every unknown page is checked before it opens. Deterministic rules first, then two safety judges, then a full language model that understands context. All of it running on our own A I servers."
+ },
+ {
+  "id": "s11_arch",
+  "text": "Here is the whole system. The extension checks every page before it paints, sending only the title and visible text. A local A P I runs the pipeline; four models on our own servers do the thinking: two judges, an injection detector, and a big language model. Repeat pages come back from cache in milliseconds."
+ },
+ {
+  "id": "s04_examples",
+  "text": "A scam page in Arabic, asking for the card code? Blocked, with the evidence sealed in an encrypted vault. A prompt injection hidden in a pizza menu? Caught. A party drinks page? The values layer blocks it. But a school lesson on respecting elders, from the Egyptian curriculum? Allowed. AEGIS knows the difference between a risk and a classroom."
+ },
+ {
+  "id": "s13_more",
+  "text": "Cyberbullying in a game lobby is severe, and escalates. Self-harm content gets care, never punishment. Gambling, dating, immodest pages. The values layer blocks them. Even the tricky ones pass: a lesson with hidden instructions is blocked, while a page that simply explains prompt injection is allowed."
+ },
+ {
+  "id": "s05_breakglass",
+  "text": "When something severe happens, the parent decides. Break glass: the exact page text is released only to a logged, audited emergency. And the teen sees the very same entry in their shared ledger."
+ },
+ {
+  "id": "s12_vault",
+  "text": "So how does the vault work? When a severe page is blocked, its exact text is sealed: encrypted at rest, keyed to that one alert. Only the parent, in a real emergency, can break the glass. One release, one audit entry. And the teen sees the same entry appear in their ledger. Consent, not surveillance."
+ },
+ {
+  "id": "s06_help",
+  "text": "Self harm content never gets a scary block screen. It gets care. Egyptian helplines, one tap away."
+ },
+ {
+  "id": "s15_ext",
+  "text": "This is what the teen actually sees. A scam page gets a calm care screen, not a scary error. A values-blocked page offers the Egyptian Knowledge Bank instead, free. Self-harm content opens a help screen with real helplines. And when the checker is down, an honest screen says so. No shame, no dead ends."
+ },
+ {
+  "id": "s14_res",
+  "text": "And what if the safety system itself goes down? We tested it, live, for this video. The worker stopped: a brand new page no longer opens silently. It fails closed. The page stays shut, an honest screen says the checker is unavailable, and study sites keep working. The worker came back: checking resumed on its own."
+ },
+ {
+  "id": "s07_proof",
+  "text": "This is not a mock up. The demo suite runs eight scenarios against the live A P I. Classification, escalation, vault release, and a daily digest written in Egyptian Arabic. All of it passing, just now."
+ },
+ {
+  "id": "s08_dashboard",
+  "text": "And the parent dashboard is calm by design. No scores, no surveillance. Green, yellow, or red per area, with a digest the A I writes in English or Egyptian Arabic, and a shared ledger both sides see word for word."
+ },
+ {
+  "id": "s16_set",
+  "text": "Parents stay in control, without hovering. Pick an age band: eight to twelve, thirteen to fifteen, or sixteen to seventeen. Choose how strict the values layer is. Pick the digest language: English or Egyptian Arabic. Every rule lives in a config file in the repo. Auditable, reviewable, nobody's mood of the day."
+ },
+ {
+  "id": "s09_privacy",
+  "text": "Privacy is the architecture. No browsing history, no raw pages, no chat logs. The server keeps only aggregate labels and counts. Query strings never leave the device."
+ },
+ {
+  "id": "s17_recap",
+  "text": "Let's repeat the numbers. Twenty-four fixture pages: twenty-four correct verdicts, every one through the full pipeline. The demo suite: seven of seven checks passing. A daily digest written by the model, in Egyptian Arabic. Four models, one family, zero third-party trackers."
+ },
+ {
+  "id": "s10_outro",
+  "text": "AEGIS Browse. For UN SDG three, four, and sixteen point two. Protects without spying."
+ }
 ]

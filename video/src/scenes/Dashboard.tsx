@@ -4,10 +4,10 @@ import {C} from '../theme';
 import {Pill, Rise} from '../components/ui';
 
 const SHOTS = [
-  {src: 'clips/dash_home.mp4', cap: 'the parent dashboard — calm by design · real data from the demo run', secs: 3.8},
-  {src: 'clips/dash_stats.mp4', cap: 'stats: aggregate counts per category — never raw pages', secs: 3.8},
-  {src: 'clips/dash_ledger.mp4', cap: 'the shared ledger — the teen sees the same entries, word for word', secs: 3.8},
-  {src: 'clips/dash_alerts.mp4', cap: 'alerts + break-glass evidence, sealed in the vault', secs: 6.0},
+  {src: 'clips/dash_home.mp4', cap: 'the parent dashboard — calm by design · real data from the demo run', secs: 3.0},
+  {src: 'clips/dash_stats.mp4', cap: 'stats: aggregate counts per category — never raw pages', secs: 3.0},
+  {src: 'clips/dash_ledger.mp4', cap: 'the shared ledger — the teen sees the same entries, word for word', secs: 3.0},
+  {src: 'clips/dash_alerts.mp4', cap: 'alerts + break-glass evidence, sealed in the vault', secs: 5.6},
   {src: 'clips/dash_ar.mp4', cap: 'full RTL — the whole dashboard in Egyptian Arabic', secs: null}, // remainder
 ];
 
