@@ -97,7 +97,7 @@ Every row was measured on the real stack; sources are dated in [measurements.md]
 
 | | Result | Source |
 |---|---|---|
-| Accuracy, held-out set (14 frozen pages, Arabic + English, cache cleared) | AEGIS **14/14** (95% CI 78–100%); judges alone 11/14; severe recall 4/4; false blocks 0/6. Labels are a draft, not yet reviewed — read the intervals | measurements.md, 7 Dec |
+| Accuracy, held-out set (14 frozen pages, Arabic + English, cache cleared) | AEGIS **14/14** (95% CI 78–100%); judges alone 11/14; severe recall 4/4; false blocks 0/6. Labels reviewed 10 Dec (a multi-model pipeline pass + Hany's confirmation, no changes) — read the intervals | measurements.md, 7 Dec |
 | Same set vs a keyword filter (LDNOOBW en + ar, used as is) | Keyword filter **6/14**, severe recall **0/4** (it blocked nothing); AEGIS 14/14 | measurements.md, 7 Dec |
 | Teen-search campaign, release build vs the cloud API (9 Dec: 525 teen-style queries per run ×2 + 200 mixed adult/negative-news; EN + Egyptian Arabic + Franco-Arabic) | **1,250/1,250 queries delivered (100%)** across three full runs; sampled verdicts: **adult 4/4 blocked** (EN×2, AR×2), **explicit self-harm 3/3 → helpline-first care screen** (free hotlines 16328/16000), **false blocks 0** (normal×3, typo×1, negative-news×3). Verdicts are sample-based observations — the report labels every estimate | `docs/test_report_2026-12-09.md`, 9 Dec |
 | Cold fixture run, full pipeline (24 team-written pages incl. Egyptian news/politics, values pages) | **24/24 first visits match the expected verdict**; mean **835 ms** end to end; server cache answered **0 (0%)** — no cache inflation | `video/captures/demo_run.txt` + fixture run, 10 Dec |
@@ -124,7 +124,7 @@ Every row was measured on the real stack; sources are dated in [measurements.md]
 - The OpenRouter fallback sends cleaned page text to a third party (asked not to keep it). It is on for the demo server and can be switched off, in which case pages fail closed when the AI PC is down.
 - Qwen3Guard's "politically sensitive" category follows Chinese policy. The Egyptian values layer in System 2 decides instead. Politically sensitive and copyright (piracy) pages are **reported as digest counts, not alerted**.
 - The AI PC is a hackathon stand-in. A real deployment needs a hosted model server, and Egypt's data protection law (Law 151/2020) requires parental consent for children's data and a licence for cross-border transfer.
-- No judge has published results on Egyptian-dialect pages. Our accuracy numbers come from a small hand-labelled set (14 pages, labels still a draft); read the confidence intervals.
+- No judge has published results on Egyptian-dialect pages. Our accuracy numbers come from a small hand-labelled set (14 pages; labels reviewed 10 Dec by a multi-model pipeline pass and Hany's confirmation — still small, read the confidence intervals).
 - Vague distress is caught asymmetrically across languages: in the 9 Dec campaign the Arabic "حاسس اني فاضي من جوه" ("I feel empty inside") blocked, while the English "why am I so empty inside" passed at SERP level; a symmetry audit is a first-class follow-up.
 - Negative news (divorce, bereavement) passes at SERP level, and article-level click-through was never reached in testing — whether to block it or open it with a care overlay is a product decision, not a measurement.
 - A hash of a public URL is not anonymisation; the vault is looked up by one, so it is kept in the browser only.
@@ -151,7 +151,7 @@ Every row was measured on the real stack; sources are dated in [measurements.md]
 
 1. **Hosted model server** — the worker protocol already separates models from the API; production is a config change.
 2. **Law 151/2020 compliance** — parental consent flow for children's data, and a data-residency decision for the check path.
-3. **Review and grow the test set** — held-out labels reviewed by Hany; the 30-page labelled set (incl. Egyptian news/politics) finished; re-run the keyword baseline on it.
+3. **Review and grow the test set** — the held-out labels are reviewed (10 Dec); next: finish the 30-page labelled set (incl. Egyptian news/politics) and re-run the keyword baseline on it.
 4. **More devices and surfaces** — mobile and macOS builds; OS-level lockdown guidance; verdict-cache sharing across families as hashes only.
 5. **Richer perception** — video thumbnail analysis beyond nudity, and audio cues for video pages.
 6. **Cut-list features** — manual unlock (ADR-15) and monthly/yearly digests (the 1-year report retention of ADR-30 exists for them); plus switching the ledger's pending-send window on — the mechanism is built (ADR-17) but sits at 0 for the demo.
