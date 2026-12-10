@@ -99,6 +99,7 @@ Every row was measured on the real stack; sources are dated in [measurements.md]
 |---|---|---|
 | Accuracy, held-out set (14 frozen pages, Arabic + English, cache cleared) | AEGIS **14/14** (95% CI 78–100%); judges alone 11/14; severe recall 4/4; false blocks 0/6. Labels are a draft, not yet reviewed — read the intervals | measurements.md, 7 Dec |
 | Same set vs a keyword filter (LDNOOBW en + ar, used as is) | Keyword filter **6/14**, severe recall **0/4** (it blocked nothing); AEGIS 14/14 | measurements.md, 7 Dec |
+| Teen-search campaign, release build vs the cloud API (9 Dec: 525 teen-style queries per run ×2 + 200 mixed adult/negative-news; EN + Egyptian Arabic + Franco-Arabic) | **1,250/1,250 queries delivered (100%)** across three full runs; sampled verdicts: **adult 4/4 blocked** (EN×2, AR×2), **explicit self-harm 3/3 → helpline-first care screen** (free hotlines 16328/16000), **false blocks 0** (normal×3, typo×1, negative-news×3). Verdicts are sample-based observations — the report labels every estimate | `docs/test_report_2026-12-09.md`, 9 Dec |
 | Cold fixture run, full pipeline (24 team-written pages incl. Egyptian news/politics, values pages) | **24/24 first visits match the expected verdict**; mean **835 ms** end to end; server cache answered **0 (0%)** — no cache inflation | `video/captures/demo_run.txt` + fixture run, 10 Dec |
 | Check latency | Judges-only path p50 0.50 s / p95 0.51 s; System 2 path p50 1.31 s / p95 2.37 s; cache hit 1–6 ms. From Cairo to Render: a homework page opens in 0.6–0.95 s, System 2 pages 1.7–4.0 s | measurements.md, 7–8 Dec |
 | Share of pages answered from the cache | **68%** (27 of 40 requests) in a 40-visit, 13-page browsing session; mean **257 ms** per request, cache hits included | measurements.md, 7 Dec |
@@ -114,7 +115,7 @@ Every row was measured on the real stack; sources are dated in [measurements.md]
 - **Live parent dashboard** (React + Vite, EN/ar-EG RTL, light/dark): parent auth, device pairing, stats, digests, shared ledger, alerts, settings — running on the free-tier stack, verified reachable 10 Dec.
 - **AEGIS browser beta builds** (`v0.3.3-beta`, Windows x64 and Linux x86-64) on GitHub Releases: Night Shield custom chrome, per-tab protection badge, built-in ad blocker, SafeSearch new-tab page, the non-removable AEGIS extension, and the ledger sidebar.
 - **Eight demo scenarios** run end to end against the deployed API with the real models (the table above; each is scripted in `demo/`).
-- **A 4:58 demo video** built the same way: every number, verdict and screen in it is a capture of the real system — fixture run output, live `/v1/health`, fail-closed run, the Arabic RTL dashboard — narrated in a cloned voice, with burned-in subtitles and a sidecar `.srt`. It shows the system working, not just the idea.
+- **A 4:54 demo video** built the same way: every number, verdict and screen in it is a capture of the real system — fixture run output, live `/v1/health`, fail-closed run, the Arabic RTL dashboard — narrated in a cloned voice, with burned-in subtitles and a sidecar `.srt`. It shows the system working, not just the idea.
 
 ## 10. Honest limits
 
@@ -124,6 +125,8 @@ Every row was measured on the real stack; sources are dated in [measurements.md]
 - Qwen3Guard's "politically sensitive" category follows Chinese policy. The Egyptian values layer in System 2 decides instead. Politically sensitive and copyright (piracy) pages are **reported as digest counts, not alerted**.
 - The AI PC is a hackathon stand-in. A real deployment needs a hosted model server, and Egypt's data protection law (Law 151/2020) requires parental consent for children's data and a licence for cross-border transfer.
 - No judge has published results on Egyptian-dialect pages. Our accuracy numbers come from a small hand-labelled set (14 pages, labels still a draft); read the confidence intervals.
+- Vague distress is caught asymmetrically across languages: in the 9 Dec campaign the Arabic "حاسس اني فاضي من جوه" ("I feel empty inside") blocked, while the English "why am I so empty inside" passed at SERP level; a symmetry audit is a first-class follow-up.
+- Negative news (divorce, bereavement) passes at SERP level, and article-level click-through was never reached in testing — whether to block it or open it with a care overlay is a product decision, not a measurement.
 - A hash of a public URL is not anonymisation; the vault is looked up by one, so it is kept in the browser only.
 - Chats in native apps (WhatsApp, the Discord app, mobile games) are out of reach; only chat inside the browser is covered.
 - Free hosting: Render sleeps when idle (the worker heartbeat keeps it awake), and the free fallback is limited to about 50 requests a day.
