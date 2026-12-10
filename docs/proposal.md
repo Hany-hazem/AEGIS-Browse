@@ -140,9 +140,9 @@ Every row was measured on the real stack; sources are dated in [measurements.md]
 
 | Who | Builds |
 |---|---|
-| **Hany Hazem Elbegarmy** | Task 1: the agentic workflow (three agents + guardrails), Agent API, model router and plumbing, the AI-PC worker and heartbeat, model selection and measurement, the Firefox build and deployment. Task 4: the extension middleware (extraction, counting, blocks, vault, NSFWJS) |
-| **Maram Alayoubi · Mohamed Walid** | Tasks 2–3: the parent dashboard, login/accounts and parent settings; the browser front end (themes, new tab, blocked/checking/help screens, ledger sidebar) |
-| **The team** | Rules and texts, with sources: age-band rules (AAP/WHO/UNICEF), the Egyptian values layer, the cited tip library, safe-alternative links, help-screen texts, and labelling the test set |
+| **Hany Hazem Elbegarmy** | Task 1: the agentic workflow (three agents + guardrails), Agent API, model router and plumbing, the AI-PC worker and heartbeat, model selection and measurement, the Firefox build and deployment. Task 4: the extension middleware (extraction, counting, blocks, vault, NSFWJS). Plus the rules and texts behind them — age-band rules (AAP/WHO/UNICEF), the Egyptian values layer, the cited tip library, safe-alternative links, help-screen texts — and the labelled test set |
+| **Mohamed Walid** | Task 2: the parent dashboard — login/accounts, parent settings, Egyptian Arabic |
+| **Maram Alayoubi** | Task 3: the browser front end — redesign, ledger sidebar, study new-tab page, RTL |
 
 ## 13. Next steps (after the hackathon)
 
