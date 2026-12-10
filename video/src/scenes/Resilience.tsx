@@ -20,7 +20,7 @@ const LINES = [
 export const Resilience: React.FC = () => {
   const f = useCurrentFrame();
   const {durationInFrames} = useVideoConfig();
-  const stampIn = clamp01((f - durationInFrames * 0.8) / 14);
+  const stampIn = clamp01((f - durationInFrames * 0.435) / 14);
   return (
     <Bg>
       <div style={{position: 'absolute', inset: 0, padding: '76px 110px', display: 'flex', flexDirection: 'column'}}>
@@ -36,7 +36,7 @@ export const Resilience: React.FC = () => {
         </div>
 
         <div style={{flex: 1, marginTop: 30, position: 'relative'}}>
-          <Terminal lines={LINES} startFrame={12} charsPerFrame={4.2} fontSize={21.5}
+          <Terminal lines={LINES} startFrame={12}  charsPerFrame={0.84} fontSize={21.5}
             title="fc_probe.py — captured from the live API while recording" />
           <div
             style={{
@@ -53,7 +53,7 @@ export const Resilience: React.FC = () => {
         </div>
 
         <div style={{display: 'flex', gap: 16, marginTop: 26, justifyContent: 'center'}}>
-          <Rise delay={Math.round(durationInFrames * 0.86)}>
+          <Rise delay={Math.round(durationInFrames * 0.731)}>
             <div style={{fontFamily: FONT, fontSize: 23, color: C.muted, textAlign: 'center'}}>
               the page stays shut · an honest screen says the checker is unavailable · study sites keep working
             </div>

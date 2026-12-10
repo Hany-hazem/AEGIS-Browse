@@ -1,4 +1,4 @@
-# AEGIS-Browse demo video
+# AEGIS Browser demo video
 
 The demo video: **the system working, not just the idea.** Every number, verdict,
 and screen on camera is real output from this repo's own stack — the local API +

@@ -110,10 +110,11 @@ export const VerdictPill: React.FC<{v: 'block' | 'allow'; scale?: number}> = ({v
   </div>
 );
 
-export const JudgeChips: React.FC<{judges: [string, string, string]}> = ({judges}) => {
-  const names = ['qwen3guard', 'nemotron', 'horizon'];
+export const JudgeChips: React.FC<{judges: [string, string, string]; dir?: 'row' | 'column'; fontSize?: number}> = ({judges, dir = 'row', fontSize = 18}) => {
+  // Full model names, verbatim from /v1/health (captures/health_local.json).
+  const names = ['qwen3guard-gen-4b', 'nemotron-3.5-cs', 'horizon-pig-base'];
   return (
-    <div style={{display: 'flex', gap: 8}}>
+    <div style={{display: 'flex', flexDirection: dir === 'column' ? 'column' : 'row', gap: dir === 'column' ? 5 : 8, alignItems: dir === 'column' ? 'flex-start' : 'center'}}>
       {judges.map((j, i) => {
         const bad = j === 'unsafe' || j === 'injection';
         return (
@@ -123,16 +124,17 @@ export const JudgeChips: React.FC<{judges: [string, string, string]}> = ({judges
               display: 'flex',
               gap: 7,
               alignItems: 'center',
-              padding: '4px 12px',
+              padding: '3px 10px',
               borderRadius: 8,
               background: C.bg2,
               border: `1px solid ${C.cardBorder}`,
               fontFamily: MONO,
-              fontSize: 18,
+              fontSize,
               color: C.muted,
+              whiteSpace: 'nowrap',
             }}
           >
-            <span style={{width: 8, height: 8, borderRadius: 999, background: bad ? C.amber : C.green}} />
+            <span style={{width: 8, height: 8, borderRadius: 999, background: bad ? C.amber : C.green, flexShrink: 0}} />
             {names[i]}={j}
           </div>
         );

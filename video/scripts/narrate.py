@@ -61,7 +61,11 @@ key = api_key()
 for seg in segs:
     sid, text = seg["id"], seg["text"]
     out = out_dir / f"{sid}.wav"
-    if (only and sid not in only) or (out.exists() and not force):
+    if only:
+        # Partial mode: re-synthesize exactly the listed ids (even though their wavs exist).
+        if sid not in only:
+            continue
+    elif out.exists() and not force:
         continue
     raw = out_dir / f"{sid}.raw.wav"
     t0 = time.time()

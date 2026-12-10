@@ -57,7 +57,7 @@ const NoCard: React.FC<{title: string; sub: string; at: number}> = ({title, sub,
 export const Privacy: React.FC = () => {
   const f = useCurrentFrame();
   const {durationInFrames} = useVideoConfig();
-  const keepIn = interpolate(f, [durationInFrames * 0.58, durationInFrames * 0.7], [0, 1], {
+  const keepIn = interpolate(f, [durationInFrames * 0.458, durationInFrames * 0.55], [0, 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });
@@ -71,10 +71,12 @@ export const Privacy: React.FC = () => {
           <H1 style={{marginTop: 12, fontSize: 64}}>what never leaves the device</H1>
         </Rise>
 
-        <div style={{display: 'flex', gap: 28, marginTop: 44, justifyContent: 'center'}}>
-          <NoCard title="no browsing history" sub="no URLs, no timeline of where the teen went" at={0.08} />
-          <NoCard title="no raw pages or query strings" sub="only the title and visible text are classified" at={0.24} />
-          <NoCard title="no chat logs" sub="conversations stay on the device" at={0.4} />
+        {/* cards + keep panel are centered in the space below the header (no dead band at the bottom) */}
+        <div style={{flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center'}}>
+        <div style={{display: 'flex', gap: 28, justifyContent: 'center'}}>
+          <NoCard title="no browsing history" sub="no URLs, no timeline of where the teen went" at={0.18} />
+          <NoCard title="no raw pages or query strings" sub="only the title and visible text are classified" at={0.299} />
+          <NoCard title="no chat logs" sub="conversations stay on the device" at={0.379} />
         </div>
 
         <div
@@ -97,6 +99,7 @@ export const Privacy: React.FC = () => {
             aggregate labels and counts per day — categories, severities, escalation flags. Plus the ledger entries both
             sides wrote, and break-glass releases: the one logged exception, consented and audited.
           </Sub>
+        </div>
         </div>
 
         <div style={{marginTop: 'auto', textAlign: 'center', paddingBottom: 14}}>

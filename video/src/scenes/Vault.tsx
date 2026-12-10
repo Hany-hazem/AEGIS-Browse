@@ -12,9 +12,12 @@ export const Vault: React.FC = () => {
     interpolate(f, [durationInFrames * at, durationInFrames * at + 16], [0, 1], {
       extrapolateLeft: 'clamp', extrapolateRight: 'clamp',
     });
-  const sealIn = lit(0.1);
-  const releaseIn = lit(0.42);
-  const ledgerIn = lit(0.72);
+  // Reveal timings are narration-synced: each panel lights when the voice mentions it
+  // (ratios computed from s12_vault text offsets / measured duration — see scripts).
+  const sealIn = lit(0.23);
+  const releaseIn = lit(0.558);
+  const ledgerIn = lit(0.838);
+  const footerIn = lit(0.899);
 
   return (
     <Bg>
@@ -102,7 +105,7 @@ export const Vault: React.FC = () => {
           </div>
         </div>
 
-        <div style={{textAlign: 'center', paddingBottom: 6, opacity: clamp01(ledgerIn * 1.4)}}>
+        <div style={{textAlign: 'center', paddingBottom: 6, opacity: clamp01(footerIn * 1.4)}}>
           <span style={{fontFamily: FONT, fontStyle: 'italic', fontSize: 27, color: C.tealLight}}>
             consent, not surveillance
           </span>

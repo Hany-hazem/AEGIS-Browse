@@ -4,11 +4,12 @@ import {C} from '../theme';
 import {Pill, Rise} from '../components/ui';
 
 // The teen-facing side: the extension's real screens, recorded standalone from the repo's own UI.
+// Shot boundaries are narration-synced to s15_ext mentions (ratios -> seconds at 24.11s scene).
 const SHOTS = [
-  {src: 'clips/ext_blocked_scam.mp4', cap: 'a scam page → a calm care screen, not a scary error', secs: 4.2},
-  {src: 'clips/ext_values.mp4', cap: 'a values-blocked page → something better: the Egyptian Knowledge Bank, free', secs: 4.2},
-  {src: 'clips/ext_help.mp4', cap: 'self-harm content → real helplines, one tap, free and confidential', secs: 4.6},
-  {src: 'clips/ext_cantcheck.mp4', cap: 'checker down → an honest "can\'t check right now" screen', secs: 4.2},
+  {src: 'clips/ext_blocked_scam.mp4', cap: 'a scam page → a calm care screen, not a scary error', secs: 7.19},
+  {src: 'clips/ext_values.mp4', cap: 'a values-blocked page → something better: the Egyptian Knowledge Bank, free', secs: 5.4},
+  {src: 'clips/ext_help.mp4', cap: 'self-harm content → real helplines, one tap, free and confidential', secs: 5.43},
+  {src: 'clips/ext_cantcheck.mp4', cap: 'checker down → an honest "can\'t check right now" screen', secs: 3.23},
   {src: 'clips/ext_ratelimit.mp4', cap: 'too many new pages → a gentle pause that retries itself', secs: null}, // remainder
 ];
 

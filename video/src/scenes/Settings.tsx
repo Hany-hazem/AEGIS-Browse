@@ -44,7 +44,7 @@ export const Settings: React.FC = () => {
             <div
               style={{
                 background: C.card, border: `1px solid ${C.cardBorder}`, borderRadius: 16, padding: '20px 26px',
-                opacity: cardsIn(0.12) * 1.5 > 1 ? 1 : cardsIn(0.12) * 1.5, transform: `translateY(${(1 - cardsIn(0.12)) * 22}px)`,
+                opacity: cardsIn(0.138) * 1.5 > 1 ? 1 : cardsIn(0.138) * 1.5, transform: `translateY(${(1 - cardsIn(0.138)) * 22}px)`,
               }}
             >
               <div style={{fontFamily: FONT, fontSize: 21, color: C.muted, marginBottom: 10}}>age bands — each with written rules</div>
@@ -72,7 +72,7 @@ export const Settings: React.FC = () => {
             <div
               style={{
                 background: C.card, border: `1px solid ${C.cardBorder}`, borderRadius: 16, padding: '20px 26px',
-                opacity: cardsIn(0.3) * 1.5 > 1 ? 1 : cardsIn(0.3) * 1.5, transform: `translateY(${(1 - cardsIn(0.3)) * 22}px)`,
+                opacity: cardsIn(0.386) * 1.5 > 1 ? 1 : cardsIn(0.386) * 1.5, transform: `translateY(${(1 - cardsIn(0.386)) * 22}px)`,
               }}
             >
               <div style={{fontFamily: FONT, fontSize: 21, color: C.muted}}>the values layer</div>
@@ -83,7 +83,7 @@ export const Settings: React.FC = () => {
             <div
               style={{
                 background: '#04141b', border: `1px solid ${C.cardBorder}`, borderRadius: 16, padding: '20px 26px',
-                opacity: cardsIn(0.5) * 1.5 > 1 ? 1 : cardsIn(0.5) * 1.5, transform: `translateY(${(1 - cardsIn(0.5)) * 22}px)`,
+                opacity: cardsIn(0.505) * 1.5 > 1 ? 1 : cardsIn(0.505) * 1.5, transform: `translateY(${(1 - cardsIn(0.505)) * 22}px)`,
               }}
             >
               <div style={{fontFamily: MONO, fontSize: 17, color: '#5b7a86', marginBottom: 8}}>GET /v1/settings — live, this device</div>

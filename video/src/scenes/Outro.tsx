@@ -30,7 +30,7 @@ export const Outro: React.FC = () => {
         />
         <Rise delay={8}>
           <div style={{fontFamily: FONT, fontWeight: 700, fontSize: 88, color: C.text}}>
-            AEGIS<span style={{color: C.teal}}>-</span>Browse
+            AEGIS <span style={{color: C.teal}}>Browser</span>
           </div>
         </Rise>
         <Rise delay={Math.round(0.5 * 30)}>

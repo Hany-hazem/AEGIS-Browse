@@ -17,6 +17,9 @@ const NOTES: Record<string, string> = {
   about_injection: 'a page that merely explains injection — allowed',
 };
 
+// Card reveals are narration-synced to s13_more mentions (computed from text offsets / duration).
+const APPEAR = [0.01, 0.165, 0.298, 0.326, 0.349, 0.484, 0.707, 0.868];
+
 const Mini: React.FC<{v: Verdict; appear: number}> = ({v, appear}) => {
   const f = useCurrentFrame();
   const {fps, durationInFrames} = useVideoConfig();
@@ -31,7 +34,7 @@ const Mini: React.FC<{v: Verdict; appear: number}> = ({v, appear}) => {
         border: `1px solid ${C.cardBorder}`,
         borderRadius: 14,
         padding: '16px 20px',
-        height: 236,
+        height: '100%',
         minWidth: 0,
         overflow: 'hidden',
         display: 'flex',
@@ -47,8 +50,9 @@ const Mini: React.FC<{v: Verdict; appear: number}> = ({v, appear}) => {
           style={{
             fontFamily: v.ar ? FONT_AR : FONT,
             direction: v.ar ? 'rtl' : 'ltr',
-            fontWeight: 600, fontSize: 22, color: C.text, marginTop: 7,
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            fontWeight: 600, fontSize: 22, color: C.text, marginTop: 7, lineHeight: 1.25,
+            display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2,
+            overflow: 'hidden', maxHeight: 56,
           }}
         >
           {v.title}
@@ -64,9 +68,9 @@ const Mini: React.FC<{v: Verdict; appear: number}> = ({v, appear}) => {
             {v.label} · {v.sev}
           </Pill>
         </div>
-        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 9}}>
-          <div style={{fontFamily: MONO, fontSize: 15, color: '#5b7a86'}}>{v.reason} · {v.by}</div>
-          <JudgeChips judges={v.judges} />
+        <div style={{fontFamily: MONO, fontSize: 15, color: '#5b7a86', marginTop: 9}}>{v.reason} · {v.by}</div>
+        <div style={{marginTop: 8}}>
+          <JudgeChips judges={v.judges} dir="column" fontSize={13} />
         </div>
       </div>
     </div>
@@ -95,12 +99,12 @@ export const MoreVerdicts: React.FC = () => {
           }}
         >
           {ORDER.map((k, i) => (
-            <Mini key={k} v={V[k]} appear={0.06 + i * 0.085} />
+            <Mini key={k} v={V[k]} appear={APPEAR[i]} />
           ))}
         </div>
         <div style={{marginTop: 18, textAlign: 'center', opacity: clamp01((f - durationInFrames * 0.9) / 20)}}>
           <span style={{fontFamily: MONO, fontSize: 18, color: '#5b7a86'}}>
-            every row above is a verbatim line of captures/fake_browser.txt — 24/24, zero cached
+            every card above is a verbatim line of captures/fake_browser.txt — 24/24, zero cached
           </span>
         </div>
       </div>

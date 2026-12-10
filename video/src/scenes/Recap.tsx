@@ -3,7 +3,10 @@ import {spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {C, FONT, MONO} from '../theme';
 import {Bg, H1, Kicker, Rise, clamp01} from '../components/ui';
 
-// The recap: every number on screen came out of a real run (captures/).
+// Stat reveals are narration-synced to s17_recap mentions (computed from text offsets):
+// 24/24 at "twenty-four fixture pages", 835ms at "full pipeline", 7/7 at "seven of seven",
+// 4 at "Four models", 0 at "zero third-party trackers"; "closed" is ambient (unmentioned).
+const APPEAR = [0.098, 0.394, 0.484, 0.793, 0.881, 0.15];
 const STATS: { big: string; sub: string; src: string; color: string }[] = [
   { big: '24/24', sub: 'fixture pages, correct verdicts', src: 'fake_browser.txt — zero cached', color: C.tealLight },
   { big: '835 ms', sub: 'mean check, end to end', src: 'live stack, real GPU box', color: C.teal },
@@ -50,7 +53,7 @@ export const Recap: React.FC = () => {
         <div style={{flex: 1, marginTop: 36, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
           <div style={{display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gridTemplateRows: '210px 210px', gap: 22, width: '100%'}}>
             {STATS.map((s, i) => (
-              <Stat key={i} s={s} appear={0.06 + i * 0.1} />
+              <Stat key={i} s={s} appear={APPEAR[i]} />
             ))}
           </div>
         </div>

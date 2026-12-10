@@ -31,7 +31,7 @@ export const Intro: React.FC = () => {
         />
         <Rise delay={Math.round(0.3 * fps)}>
           <div style={{fontFamily: FONT, fontWeight: 700, fontSize: 104, letterSpacing: 2, color: C.text}}>
-            AEGIS<span style={{color: C.teal}}>-</span>Browse
+            AEGIS <span style={{color: C.teal}}>Browser</span>
           </div>
         </Rise>
         <Rise delay={Math.round(0.9 * fps)}>

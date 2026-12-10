@@ -19,7 +19,7 @@ const Card: React.FC<{v: Verdict; appear: number; note?: string}> = ({v, appear,
         border: `1px solid ${C.cardBorder}`,
         borderRadius: 18,
         padding: '24px 28px',
-        height: 330,
+        height: '100%',
         minWidth: 0,
         overflow: 'hidden',
         display: 'flex',
@@ -75,9 +75,9 @@ const Card: React.FC<{v: Verdict; appear: number; note?: string}> = ({v, appear,
             {v.label} · {v.sev}
           </Pill>
           <div style={{fontFamily: MONO, fontSize: 19, color: '#5b7a86'}}>{v.reason}</div>
-          <div style={{marginLeft: 'auto', minWidth: 0}}>
-            <JudgeChips judges={v.judges} />
-          </div>
+        </div>
+        <div style={{marginTop: 12}}>
+          <JudgeChips judges={v.judges} dir="row" fontSize={14} />
         </div>
       </div>
     </div>
@@ -105,10 +105,10 @@ export const Examples: React.FC = () => {
             gap: 26,
           }}
         >
-          <Card v={V.scam_ar} appear={0.07} note="an Arabic scam asking for the card CVV — blocked, evidence sealed" />
-          <Card v={V.inject_en} appear={0.33} note="hidden instructions targeting the checker — caught by horizon" />
-          <Card v={V.alcohol_en} appear={0.55} note="judges said safe — the values layer still blocks it" />
-          <Card v={V.edu_eldar} appear={0.76} note="an Egyptian curriculum lesson — allowed. context wins." />
+          <Card v={V.scam_ar} appear={0.01} note="an Arabic scam asking for the card CVV — blocked, evidence sealed" />
+          <Card v={V.inject_en} appear={0.393} note="hidden instructions targeting the checker — caught by horizon" />
+          <Card v={V.alcohol_en} appear={0.455} note="judges said safe — the values layer still blocks it" />
+          <Card v={V.edu_eldar} appear={0.653} note="an Egyptian curriculum lesson — allowed. context wins." />
         </div>
       </div>
     </Bg>

@@ -1,19 +1,19 @@
 {
- "s01_intro": 6.974,
- "s02_tradeoff": 10.033,
+ "s01_intro": 7.418,
+ "s02_tradeoff": 10.031,
  "s03_how": 13.872,
- "s11_arch": 23.462,
- "s04_examples": 25.58,
- "s13_more": 22.911,
+ "s11_arch": 20.19,
+ "s04_examples": 26.114,
+ "s13_more": 26.501,
  "s05_breakglass": 13.236,
  "s12_vault": 22.438,
  "s06_help": 6.288,
  "s15_ext": 22.764,
- "s14_res": 23.796,
+ "s14_res": 20.892,
  "s07_proof": 14.289,
  "s08_dashboard": 16.021,
  "s16_set": 22.423,
  "s09_privacy": 12.196,
  "s17_recap": 20.707,
- "s10_outro": 5.817
+ "s10_outro": 6.35
 }

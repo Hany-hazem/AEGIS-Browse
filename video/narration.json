@@ -1,11 +1,11 @@
 [
  {
   "id": "s01_intro",
-  "text": "This is AEGIS Browse. A safety browser for Egyptian children and teens, that protects without spying."
+  "text": "This is Aegis Browser. A safety browser for Egyptian children and teens, that protects without spying."
  },
  {
   "id": "s02_tradeoff",
-  "text": "Every safety filter makes a trade off. Block too much and learning stops. Watch too much and privacy dies. AEGIS chooses a third way."
+  "text": "Every safety filter makes a trade off. Block too much and learning stops. Watch too much and privacy dies. Aegis chooses a third way."
  },
  {
   "id": "s03_how",
@@ -13,15 +13,15 @@
  },
  {
   "id": "s11_arch",
-  "text": "Here is the whole system. The extension checks every page before it paints, sending only the title and visible text. A local A P I runs the pipeline; four models on our own servers do the thinking: two judges, an injection detector, and a big language model. Repeat pages come back from cache in milliseconds."
+  "text": "Here is the whole system. The extension checks every page before it paints. A local A P I runs the pipeline; four models on our own servers do the thinking: two judges, an injection detector, and a big language model. Repeat pages come back from cache in milliseconds."
  },
  {
   "id": "s04_examples",
-  "text": "A scam page in Arabic, asking for the card code? Blocked, with the evidence sealed in an encrypted vault. A prompt injection hidden in a pizza menu? Caught. A party drinks page? The values layer blocks it. But a school lesson on respecting elders, from the Egyptian curriculum? Allowed. AEGIS knows the difference between a risk and a classroom."
+  "text": "A scam page in Arabic, asking for the card code? Blocked, with the evidence sealed in an encrypted vault. A prompt injection hidden in a pizza menu? Caught. A party drinks page? The values layer blocks it. But a school lesson on respecting elders, from the Egyptian curriculum? Allowed. Aegis knows the difference between a risk and a classroom."
  },
  {
   "id": "s13_more",
-  "text": "Cyberbullying in a game lobby is severe, and escalates. Self-harm content gets care, never punishment. Gambling, dating, immodest pages. The values layer blocks them. Even the tricky ones pass: a lesson with hidden instructions is blocked, while a page that simply explains prompt injection is allowed."
+  "text": "Cyberbullying in a game lobby is severe, and escalates. Self-harm content gets care, never punishment. Gambling, dating, immodest pages. The values layer blocks them. A pirate movie page? Counted for the parent. Even the tricky ones: a lesson with hidden instructions is blocked, while a page that simply explains prompt injection is allowed."
  },
  {
   "id": "s05_breakglass",
@@ -41,7 +41,7 @@
  },
  {
   "id": "s14_res",
-  "text": "And what if the safety system itself goes down? We tested it, live, for this video. The worker stopped: a brand new page no longer opens silently. It fails closed. The page stays shut, an honest screen says the checker is unavailable, and study sites keep working. The worker came back: checking resumed on its own."
+  "text": "And what if the safety system itself goes down? We tested it live. The worker stopped: a brand new page no longer opens silently. It fails closed. The page stays shut, an honest screen says the checker is unavailable, and study sites keep working. The worker came back: checking resumed on its own."
  },
  {
   "id": "s07_proof",
@@ -65,6 +65,6 @@
  },
  {
   "id": "s10_outro",
-  "text": "AEGIS Browse. For UN SDG three, four, and sixteen point two. Protects without spying."
+  "text": "Aegis Browser. For UN SDG three, four, and sixteen point two. Protects without spying."
  }
 ]
