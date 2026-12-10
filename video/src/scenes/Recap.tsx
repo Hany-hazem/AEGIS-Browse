@@ -3,10 +3,13 @@ import {spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {C, FONT, MONO} from '../theme';
 import {Bg, H1, Kicker, Rise, clamp01} from '../components/ui';
 
-// Stat reveals are narration-synced to s17_recap mentions (computed from text offsets):
-// 24/24 at "twenty-four fixture pages", 835ms at "full pipeline", 7/7 at "seven of seven",
-// 4 at "Four models", 0 at "zero third-party trackers"; "closed" is ambient (unmentioned).
-const APPEAR = [0.098, 0.394, 0.484, 0.793, 0.881, 0.15];
+// Stat reveals are anchored to WHISPER word timings of s17_recap (scripts/make_captions
+// model, public/voice/s17_recap.wav), 0.4s lead so each card is fully lit as its words
+// start: 24/24 at "Twenty-four..." (2.52s), 835ms at "full pipeline" (7.14s), 7/7 at
+// "The demo suite," (8.82s), 4 at "Four models," (17.04s), 0 at "zero trackers" (19.28s).
+// "closed" is never spoken - it lands last (0.94) so the grid fills strictly one by one
+// in reading order. Cards are invisible until their moment: no ghost/preview state.
+const APPEAR = [0.116, 0.331, 0.409, 0.792, 0.897, 0.94];
 const STATS: { big: string; sub: string; src: string; color: string }[] = [
   { big: '24/24', sub: 'fixture pages, correct verdicts', src: 'fake_browser.txt — zero cached', color: C.tealLight },
   { big: '835 ms', sub: 'mean check, end to end', src: 'live stack, real GPU box', color: C.teal },
@@ -21,14 +24,11 @@ const Stat: React.FC<{s: (typeof STATS)[number]; appear: number}> = ({s, appear}
   const {fps, durationInFrames} = useVideoConfig();
   const at = Math.round(appear * durationInFrames);
   const spr = spring({frame: f - at, fps, config: {damping: 200}, durationInFrames: 20});
-  // Ghost slots: before the narration mentions a stat its card sits dimmed in
-  // place, so a paused frame never shows a half-rendered, empty grid.
   const k = clamp01(spr * 1.5);
-  const GHOST = 0.13;
   return (
     <div
       style={{
-        opacity: GHOST + (1 - GHOST) * k, transform: `translateY(${(1 - spr) * 26 * k}px)`,
+        opacity: k, transform: `translateY(${(1 - spr) * 26}px)`,
         background: C.card, border: `1px solid ${C.cardBorder}`, borderRadius: 16,
         padding: '26px 30px', minWidth: 0,
         display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14,

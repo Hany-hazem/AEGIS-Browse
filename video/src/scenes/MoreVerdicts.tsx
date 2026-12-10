@@ -25,14 +25,11 @@ const Mini: React.FC<{v: Verdict; appear: number}> = ({v, appear}) => {
   const {fps, durationInFrames} = useVideoConfig();
   const at = Math.round(appear * durationInFrames);
   const s = spring({frame: f - at, fps, config: {damping: 200}, durationInFrames: 18});
-  // Ghost slots: dimmed placeholder until the narration mentions this verdict.
-  const k = clamp01(s * 1.5);
-  const GHOST = 0.13;
   return (
     <div
       style={{
-        opacity: GHOST + (1 - GHOST) * k,
-        transform: `translateY(${(1 - s) * 26 * k}px)`,
+        opacity: clamp01(s * 1.5),
+        transform: `translateY(${(1 - s) * 26}px)`,
         background: C.card,
         border: `1px solid ${C.cardBorder}`,
         borderRadius: 14,

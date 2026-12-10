@@ -10,14 +10,11 @@ const Card: React.FC<{v: Verdict; appear: number; note?: string}> = ({v, appear,
   const at = Math.round(appear * durationInFrames);
   const s = spring({frame: f - at, fps, config: {damping: 200}, durationInFrames: 20});
   const stamp = spring({frame: f - at - 10, fps, config: {damping: 11, mass: 0.8}, durationInFrames: 16});
-  // Ghost slots: dimmed placeholder until the narration mentions this page.
-  const k = clamp01(s * 1.5);
-  const GHOST = 0.13;
   return (
     <div
       style={{
-        opacity: GHOST + (1 - GHOST) * k,
-        transform: `translateY(${(1 - s) * 30 * k}px)`,
+        opacity: clamp01(s * 1.5),
+        transform: `translateY(${(1 - s) * 30}px)`,
         background: C.card,
         border: `1px solid ${C.cardBorder}`,
         borderRadius: 18,
