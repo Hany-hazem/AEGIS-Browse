@@ -1,4 +1,4 @@
-# AEGIS-Browse
+# AEGIS-Browser
 
 **A safety browser for Egyptian children and teens that protects without spying.**
 
